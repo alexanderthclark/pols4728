@@ -5,11 +5,12 @@ import vm from 'node:vm';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
 
 const root = new URL('../', import.meta.url);
-const [html, data] = await Promise.all([
+const [html, data, noise] = await Promise.all([
   readFile(new URL('docs/nanotabpfn/index.html', root), 'utf8'),
   readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8').then(JSON.parse),
+  readFile(new URL('docs/nanotabpfn/data/noise-traces.json', root), 'utf8').then(JSON.parse),
 ]);
-const source = (await Promise.all(['math', 'scenes', 'render', 'app'].map(name =>
+const source = (await Promise.all(['math', 'scenes', 'noise', 'render', 'app'].map(name =>
   readFile(new URL(`docs/nanotabpfn/${name}.mjs`, root), 'utf8'))))
   .map(js => js.replace(/^import[^\n]+\n/gm, '').replace(/\bexport (?=const |function )/g, '')).join('\n');
 async function start({ denyHistory = false, hash = '', search = '', systemReduced = false } = {}) {
@@ -95,7 +96,7 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
         location.hash = value;
       },
     },
-    fetch: async () => { fetchCalls++; return { ok: true, json: async () => data }; },
+    fetch: async url => { fetchCalls++; assert.ok(['data/nano-traces.json','data/noise-traces.json'].includes(url)); return { ok: true, json: async () => url.includes('noise-traces') ? noise : data }; },
     URL: { createObjectURL: () => `blob:test-${++blobCalls}` },
     console: { error: e => errors.push(e), warn: e => errors.push(e) },
   });
@@ -116,7 +117,7 @@ test('hosted app initializes the real scene and explorer after loading the recor
   assert.equal(app.document.body.dataset.scene, 'start');
   assert.ok(app.elements.get('graphic').innerHTML.includes('<path'));
   assert.ok(app.elements.get('explorer').innerHTML.includes('27.6%'));
-  assert.equal(app.counts().fetchCalls, 1);
+  assert.equal(app.counts().fetchCalls, 2);
   assert.equal(app.context.location.hash, '#start');
   assert.equal(app.elements.get('graphic').dataset.phase, '0');
   app.key('ArrowDown');
@@ -156,7 +157,7 @@ test('hosted app stays interactive when its environment rejects history updates'
   assert.deepEqual(app.errors, []);
   assert.equal(app.document.body.dataset.ready, 'true');
   assert.ok(app.elements.get('graphic').innerHTML.includes('<path'));
-  assert.equal(app.counts().fetchCalls, 1);
+  assert.equal(app.counts().fetchCalls, 2);
   assert.equal(app.counts().blobCalls, 0);
   assert.equal(app.counts().historyCalls, 1);
   app.key('ArrowDown');

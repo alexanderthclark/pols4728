@@ -1,0 +1,36 @@
+{
+  "noise_trace_sha256": "a42aa03c8a5bfb94c6d1151c08095d55e79f929415f2820cdc1d7ce308f220c6",
+  "script_sha256": "080b9f0319ae121cd456dded15820f0ee5af1590ba79de21aac912e0e62a97ea",
+  "checkpoint_sha256": "65437aa0dffb66af6529fb5aca70d3eae05978add930027027dec06684d6805f",
+  "baseline_matches_original": true,
+  "original_cell_initial_embeddings_unchanged": true,
+  "nested_noise_prefixes_match": true,
+  "evaluation_baseline_matches_original": true,
+  "checks": [
+    {
+      "n_noise": 0,
+      "max_logit_difference": 4.172325134277344e-07,
+      "max_attention_rowsum_error": 1.7881393432617188e-07,
+      "max_value_mixing_difference": 4.76837158203125e-07
+    },
+    {
+      "n_noise": 3,
+      "max_logit_difference": 1.1920928955078125e-07,
+      "max_attention_rowsum_error": 2.384185791015625e-07,
+      "max_value_mixing_difference": 4.76837158203125e-07
+    },
+    {
+      "n_noise": 16,
+      "max_logit_difference": 1.4901161193847656e-07,
+      "max_attention_rowsum_error": 2.384185791015625e-07,
+      "max_value_mixing_difference": 4.76837158203125e-07
+    },
+    {
+      "n_noise": 64,
+      "max_logit_difference": 7.450580596923828e-08,
+      "max_attention_rowsum_error": 3.5762786865234375e-07,
+      "max_value_mixing_difference": 7.152557373046875e-07
+    }
+  ],
+  "runtime_seconds": 107.2248260419583
+}

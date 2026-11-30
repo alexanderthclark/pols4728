@@ -15,5 +15,9 @@ export const scenes=[
  {id:'zero',title:'No survivors in context.',caption:'Set all sixteen observed labels to zero.',view:'intervention',condition:'allzero',note:'The four query outcomes remain hidden'},
  {id:'zero-vector',title:'Different evidence. Different output.',caption:'Inspect the final representation.',view:'comparison',condition:'allzero',note:'Brown bear · lie down'},
  {id:'attention-changes',title:'Weights and values can change.',caption:'Look at both parts of the mixture.',view:'attentionComparison',condition:'allzero',note:'Block 3 · head 1'},
- {id:'performance',title:'Test on new encounters.',caption:'Measure what the trained model learned.',view:'performance',note:'Held-out simulations · 16 context rows'}
+ {id:'performance',title:'Test on new encounters.',caption:'Measure what the trained model learned.',view:'performance',note:'Held-out simulations · 16 context rows'},
+ {id:'noise',title:'Add irrelevant columns.',caption:'Same encounters. Same outcomes. More inputs.',view:'noiseInputs',note:'Independent random noise · frozen model'},
+ {id:'noise-attention',title:'Attention changes.',caption:'Noise enters the mixture. The context rows stay the same.',view:'noiseAttention',note:'Brown · lie down query · block 1 · head 1'},
+ {id:'noise-output',title:'The answer can change.',caption:'The original cells start with identical embeddings.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
+ {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'}
 ];

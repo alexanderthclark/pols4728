@@ -11,7 +11,8 @@ original, shuffled, flipped, and all-zero context labels.
 The model uses the pinned nanoTabPFN architecture and was pretrained locally
 on 48,000 synthetic tasks from a documented teaching prior. These are new
 educational weights, not the paper checkpoint or TabICLv2. The visual uses
-two predictors and no distractors. The recorded evaluation uses 64 fresh
+two predictors through the main walkthrough. A final section adds 3, 16, and
+64 independent noise columns to the same frozen model. The recorded evaluation uses 64 fresh
 datasets with sixteen context rows and 2,000 test encounters apiece.
 
 There is no build step, browser inference, or backend. Serve this directory
@@ -44,3 +45,12 @@ share a vector. The scroll reveal compares four actual initial embeddings with
 their first feature-attention outputs. The shared feature encoder and matching
 column statistics also make brown-zero and lie-down-zero identical initially
 in this particular table; target cells use a different encoder.
+
+The final noise section compares feature attention, context-row attention,
+final query-target embeddings, and predictions. The plotted single draw uses
+seed 472806, nested across column counts. Repeated noise draws and a paired
+64-context, 2,000-test-row evaluation are recorded in `data/noise-traces.json`.
+Three added columns stay within the checkpoint’s 2–5-feature pretraining range;
+sixteen and sixty-four exceed it. Run `examples/nanotabpfn/noise_experiment.py`
+from the repository to reproduce this extension. The existing model download
+contains the unchanged checkpoint; the noise script is linked separately.

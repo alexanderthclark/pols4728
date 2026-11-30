@@ -36,7 +36,8 @@ The context seed 20261129 is fixed before looking at predictions. Its sixteen
 rows contain four examples of each binary bear/response pair, randomly ordered.
 Labels are drawn once, independently, using survival probability logistic(1)
 for matching pairs and logistic(-1) otherwise. The four queries are `(0,0)`,
-`(0,1)`, `(1,0)`, `(1,1)`. The visual has no distractor columns.
+`(0,1)`, `(1,0)`, `(1,1)`. The core visual has no distractor columns; the final
+section adds independent noise columns using the separate experiment below.
 
 Original, shuffled, flipped, and all-zero context labels share the exact same
 feature values, query rows, normalization, and frozen checkpoint. Shuffling
@@ -100,3 +101,46 @@ python verify_export.py
 
 Actual versions and file hashes are recorded in `provenance.json`. The upstream
 Apache 2.0 license is retained in `LICENSE`.
+
+## Independent noise columns
+
+`noise_experiment.py` holds the checkpoint, sixteen context rows, labels, and
+four query predictor pairs fixed. It adds 0, 3, 16, or 64 independent standard
+normal features. Seed 472806 generates one 20-by-64 noise matrix; smaller
+conditions use its column prefixes. The three added columns keep the total of
+five features within the pretraining range. Eighteen and sixty-six total
+features exceed that range, so these are tests of both irrelevant inputs and
+extrapolation to wider tables. They do not establish robustness of larger
+TabPFN models.
+
+Normalization uses each column's sixteen context values. Adding independent
+columns leaves the original feature encodings and target placeholders exactly
+unchanged; feature attention can then change all representations. The compact
+`noise-traces.json` stores the initial and final embeddings of the two true
+predictors and target, all query-target attention weights for every head and
+block, and the four predictions. No attention weights are fabricated or
+selected after looking at results. The JSON identifies column order and tensor
+layouts. Instrumented logits and reconstructed attention outputs are checked
+against the ordinary model forward pass, as in the main trace exporter.
+
+The displayed noise draw is accompanied by 32 independently seeded draws on
+the same context (seeds 472900–472931). Their probability ranges describe
+sensitivity to noise realization, not confidence intervals. Held-out evaluation
+uses the same 64 contexts and 2,000 test outcomes per context as the original
+experiment. Every context and test row receives independent noise; predictions
+are evaluated for each test row, not reused across rows sharing the two true
+predictors. Within each seed, column counts share the same noise prefixes.
+Query batches of 256 share the unchanged context. Sample standard deviations
+and standard errors of paired AUC changes are provided with the full records.
+The no-noise evaluation is checked to reproduce the original mean AUC exactly.
+
+To reproduce this section after obtaining the model files above:
+
+```sh
+python noise_experiment.py
+```
+
+The supplementary script writes
+`docs/nanotabpfn/data/noise-traces.json` and `noise-verification.json`. The latter
+records the data, script, and checkpoint hashes and the numerical checks. The
+original checkpoint, main trace JSON, and original evaluation remain unchanged.
