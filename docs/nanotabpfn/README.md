@@ -54,3 +54,9 @@ Three added columns stay within the checkpoint’s 2–5-feature pretraining ran
 sixteen and sixty-four exceed it. Run `examples/nanotabpfn/noise_experiment.py`
 from the repository to reproduce this extension. The existing model download
 contains the unchanged checkpoint; the noise script is linked separately.
+
+The row-attention scene follows the query target cell. A subsequent scene shows
+all three separate 20-by-16 attention matrices (Brown, Lie down, Target),
+including the 16-by-16 context block and 4-by-16 query block. Each column is a
+20-by-96 token matrix; prior feature attention has already mixed information
+within each row. Query cells never supply keys or values for row attention.

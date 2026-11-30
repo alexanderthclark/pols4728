@@ -5,7 +5,8 @@ export const scenes=[
  {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},
  {id:'same-value-answer',title:'Initially, yes.',caption:'Attention makes it depend on the encounter.',view:'embeddingAnswer',note:'Here, lie down = 0 starts with that same vector too.'},
  {id:'features',title:'First, across the columns.',caption:'The percentages are attention weights for updating the target embedding from the cells in this row.',view:'features',note:'Feature attention · block 1 · head 1'},
- {id:'rows',title:'Then, across the rows.',caption:'Read the labeled encounters.',view:'rows',note:'Block 1 · head 1'},
+ {id:'rows',title:'Then, across the rows.',caption:'The query target reads the sixteen context target embeddings.',view:'rows',note:'Target column shown · block 1 · head 1'},
+ {id:'row-matrices',title:'One column at a time.',caption:'For row attention, each column is a 20 × 96 token matrix.',view:'rowMatrices',note:'16 context rows + 4 queries · block 1 · head 1'},
  {id:'values',title:'The values carry information.',caption:'Attention chooses the mixture.',view:'values',note:'Brown · lie down query · block 1 · head 1'},
  {id:'repeat',title:'Refine. Repeat.',caption:'The table passes through three blocks.',view:'repeat',note:'Feature attention · row attention · MLP'},
  {id:'decode',title:'Read the four answers.',caption:'Decode the query-target vectors.',view:'decode',note:'Probability of survival'},
@@ -18,6 +19,6 @@ export const scenes=[
  {id:'performance',title:'Test on new encounters.',caption:'Measure what the trained model learned.',view:'performance',note:'Held-out simulations · 16 context rows'},
  {id:'noise',title:'Add irrelevant columns.',caption:'Same encounters. Same outcomes. More inputs.',view:'noiseInputs',note:'Independent random noise · frozen model'},
  {id:'noise-attention',title:'Attention changes.',caption:'Noise enters the mixture. The context rows stay the same.',view:'noiseAttention',note:'Brown · lie down query · block 1 · head 1'},
- {id:'noise-output',title:'The answer can change.',caption:'The original cells start with identical embeddings.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
+ {id:'noise-output',title:'The answer can change.',caption:'Initial embeddings match across runs.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
  {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'}
 ];
