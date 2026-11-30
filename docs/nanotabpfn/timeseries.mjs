@@ -86,7 +86,7 @@ function tsForecast(t){
  mass.forEach((p,i)=>{const h=300*p*tsClamp((t-.3)/.45);s+=tsRect(240+i*60,base-h,53,h,tsC.blue,'none')});
  s+=tsLine(225,base+2,675,base+2)+tsText(266,522,'6',24,tsC.muted,'middle')+tsText(446,522,'9',24,tsC.blue,'middle')+tsText(626,522,'12',24,tsC.muted,'middle');
  s+=tsLine(446,385,446,base,tsC.rust,'stroke-dasharray="4 4"')+'</g>';
- s+=tsMath(20,550,860,68,String.raw`\widehat y_{T+h}=\int y\,p\!\left(y\mid D_T,\phi(T+h)\right)\,dy`,27);
+ s+=tsMath(20,550,860,68,String.raw`\widehat y_{T+h}=\int y\,p\!\left(y\mid D_T,\mathbf{x}_{T+h}\right)\,dy`,27);
  return s;
 }
 

@@ -113,3 +113,11 @@ reordering context rows changes forecasts once temporal features are built.
 Its reveal keeps labels attached to their feature rows and distinguishes
 context invariance from reordered query outputs. The context/query split stays
 fixed, and Fourier features must be constructed from time-ordered history first.
+
+A full mathematical and recorded-result review checked the core nano architecture,
+label interventions, noise evaluation, and time-series extension. The feature
+attention graphic retains pre-update source vectors; its bottom vector is the
+full four-head, residual, post-LayerNorm output. Noise comparisons describe the
+original cells' initial embeddings, not the larger input tensor. The forecast
+equation conditions on the complete future feature row, and the time-series
+row-order check holds all preprocessed model inputs fixed.

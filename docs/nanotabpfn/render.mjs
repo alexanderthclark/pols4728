@@ -1,5 +1,5 @@
 import{renderNoise}from'./noise.mjs?v=16';
-import{renderTimeSeries}from'./timeseries.mjs?v=24';
+import{renderTimeSeries}from'./timeseries.mjs?v=26';
 import{renderResidual}from'./residual.mjs?v=22';
 import{clamp,mix,smooth,escape,difference,weighted,stage,last,queryName,maxAbs}from'./math.mjs';
 const C={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5',faint:'#eeeeee'};
@@ -38,8 +38,8 @@ function embeddingAnswer(data,t){
  return body;
 }
 function hero(){return '<image href="../tabular-foundation-models/assets/learning-tables.png" x="0" y="0" width="900" height="600" preserveAspectRatio="xMidYMid meet"/>'}
-function feature(data,t,mobile,condition='original',block=0,head=0,q=3){const c=data.conditions[condition],s=stage(c,`block${block+1}-feature`),before=block?stage(c,`block${block}-mlp`):stage(c,'embed');const v0=before.embeddings[16+q],v1=s.embeddings[16+q],w=s.attention.weights[16+q][head][2];const W=mobile?480:900,x=mobile?30:95,gap=mobile?20:45,cw=(W-2*x-2*gap)/3,yy=mobile?170:185;let b=text(W/2,80,queryName(data.queries.x[q]),mobile?23:28,C.ink,'middle');['Brown','Lie down','Target'].forEach((label,j)=>{const xx=x+j*(cw+gap);b+=text(xx+cw/2,yy-25,label,20,C.muted,'middle');b+=strip(v0[j],xx,yy,cw,40,EM);b+=strip(v1[j],xx,yy,cw,40,EM,t);b+=rect(xx,yy,cw,40,'none',j===2?C.blue:C.rule,j===2?2:1);});
-for(let j=0;j<3;j++){const xx=x+j*(cw+gap)+cw/2,tx=x+2*(cw+gap)+cw/2,y2=yy+175;const opacity=.2+.8*t;b+=`<path d="M${xx} ${yy+45}C${xx} ${yy+100},${tx} ${yy+115},${tx} ${y2}" fill="none" stroke="${C.blue}" stroke-width="${1+8*w[j]}" opacity="${opacity}"/>`;b+=text(xx,yy+80,`${(w[j]*100).toFixed(1)}%`,mobile?18:20,C.blue,'middle');}b+=strip(v1[2],x+2*(cw+gap),yy+183,cw,40);b+=text(W/2,yy+295,'Three cells. One updated target vector.',mobile?18:23,C.muted,'middle');return b}
+function feature(data,t,mobile,condition='original',block=0,head=0,q=3){const c=data.conditions[condition],s=stage(c,`block${block+1}-feature`),before=block?stage(c,`block${block}-mlp`):stage(c,'embed');const v0=before.embeddings[16+q],v1=s.embeddings[16+q],w=s.attention.weights[16+q][head][2];const W=mobile?480:900,x=mobile?30:95,gap=mobile?20:45,cw=(W-2*x-2*gap)/3,yy=mobile?170:185;let b=text(W/2,80,queryName(data.queries.x[q]),mobile?23:28,C.ink,'middle');['Brown','Lie down','Target'].forEach((label,j)=>{const xx=x+j*(cw+gap);b+=text(xx+cw/2,yy-25,label,20,C.muted,'middle');b+=strip(v0[j],xx,yy,cw,40,EM);b+=rect(xx,yy,cw,40,'none',j===2?C.blue:C.rule,j===2?2:1);});
+for(let j=0;j<3;j++){const xx=x+j*(cw+gap)+cw/2,tx=x+2*(cw+gap)+cw/2,y2=yy+175;const opacity=.2+.8*t;b+=`<path d="M${xx} ${yy+45}C${xx} ${yy+100},${tx} ${yy+115},${tx} ${y2}" fill="none" stroke="${C.blue}" stroke-width="${1+8*w[j]}" opacity="${opacity}"/>`;b+=text(xx,yy+80,`${(w[j]*100).toFixed(1)}%`,mobile?18:20,C.blue,'middle');}b+=strip(v1[2],x+2*(cw+gap),yy+183,cw,40);b+=text(W/2,yy+295,'Updated target · all heads + residual + LayerNorm',mobile?18:23,C.muted,'middle');return b}
 function rows(data,t,mobile,condition='original',block=0,head=0,q=3){
  const c=data.conditions[condition],s=stage(c,'block'+(block+1)+'-row'),before=stage(c,'block'+(block+1)+'-feature'),weights=s.attention.weights[2][head][16+q];
  const W=mobile?480:900,x=mobile?35:120,y=105,dy=22,vw=mobile?175:245,bx=mobile?240:460,bw=mobile?185:260,max=Math.max(...weights);
@@ -154,7 +154,7 @@ function performance(data,mobile){const W=mobile?480:900;const e=data.evaluation
 function comprehension(scene){
  let b='';
  if(scene.view==='checkTimeOrder'){
-  b+=text(60,110,'Time features have already been constructed.',28,C.muted);
+  b+=text(60,110,'Time features and model inputs are fixed.',28,C.muted);
   b+=text(60,190,'Shuffle the context rows.',32)+text(60,235,'Do the forecasts change?',32);
   if(scene.answer)b+=text(60,335,'No. Time is carried by the features.',26,C.blue)+text(60,390,'Move each target with its complete feature row.',23,C.muted)+text(60,470,'Reorder query rows: their predictions reorder too.',23,C.muted);
  }else if(scene.view==='checkOrder'){
