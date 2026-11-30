@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { configure, renderScene, renderExplore } from '../docs/nanotabpfn/render.mjs';
+import { scenes } from '../docs/nanotabpfn/scenes.mjs';
+
+const root = new URL('../', import.meta.url);
+const data = JSON.parse(await readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8'));
+let rasterCalls = 0;
+
+// This checks renderer execution and generated numbers, not browser layout.
+// Only the small canvas API used to turn a vector into a raster strip is stubbed.
+globalThis.document = {
+  createElement(name) {
+    assert.equal(name, 'canvas');
+    const canvas = {
+      width: 0, height: 0,
+      getContext(kind) {
+        assert.equal(kind, '2d');
+        return {
+          createImageData(width, height) {
+            assert.ok(Number.isInteger(width) && width > 0);
+            assert.equal(height, 1);
+            return {
+              width, height,
+              data: {
+                set(pixel, offset) {
+                  assert.equal(pixel.length, 4);
+                  assert.ok(Number.isInteger(offset) && offset >= 0 && offset < width * 4);
+                  pixel.forEach(channel => {
+                    assert.ok(Number.isFinite(channel));
+                    assert.ok(channel >= 0 && channel <= 255);
+                  });
+                },
+              },
+            };
+          },
+          putImageData(image, x, y) {
+            assert.equal(image.width, canvas.width);
+            assert.equal(image.height, canvas.height);
+            assert.equal(x, 0);
+            assert.equal(y, 0);
+          },
+        };
+      },
+      toDataURL() {
+        rasterCalls++;
+        return 'data:image/png;base64,iVBORw0KGgo=';
+      },
+    };
+    return canvas;
+  },
+};
+configure(data);
+
+function validSvg(fragment, label) {
+  assert.ok(fragment.startsWith('<title>'), `${label}: missing accessible title`);
+  assert.match(fragment, /<(?:rect|line|path|image|text)\b/, `${label}: empty drawing`);
+  assert.doesNotMatch(fragment, /\b(?:NaN|undefined|Infinity)\b/, `${label}: invalid generated value`);
+  const numeric = /\b(x|y|x1|x2|y1|y2|cx|cy|r|width|height|rx|ry|opacity|stroke-width|font-size|markerWidth|markerHeight|refX|refY)="([^"]*)"/g;
+  for (const [, attribute, value] of fragment.matchAll(numeric)) {
+    assert.notEqual(value, '', `${label}: empty ${attribute}`);
+    assert.ok(Number.isFinite(Number(value)), `${label}: nonfinite ${attribute}=${value}`);
+    if (['width', 'height', 'r', 'rx', 'ry', 'stroke-width'].includes(attribute)) {
+      assert.ok(Number(value) >= 0, `${label}: negative ${attribute}`);
+    }
+    if (attribute === 'opacity') assert.ok(Number(value) >= 0 && Number(value) <= 1);
+  }
+  for (const [, path] of fragment.matchAll(/\bd="([^"]*)"/g)) {
+    assert.match(path, /^[MmLlHhVvCcSsQqTtAaZz\d\s.,+eE-]+$/, `${label}: invalid path data`);
+    for (const number of path.matchAll(/[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi)) {
+      assert.ok(Number.isFinite(Number(number[0])), `${label}: nonfinite path coordinate`);
+    }
+  }
+}
+
+function actualPrediction(fragment, condition, query) {
+  const expected = `${(data.conditions[condition].probabilities[query][1] * 100).toFixed(1)}%`;
+  const text = [...fragment.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+  assert.ok(text.includes(expected), `${condition}/query ${query}: missing actual prediction ${expected}`);
+}
+
+test('every story scene renders at start, middle, and end in desktop and mobile geometry', () => {
+  let checked = 0;
+  for (const mobile of [false, true]) for (const phase of [0, 0.5, 1]) for (const scene of scenes) {
+    const svg = renderScene(data, scene, phase, mobile);
+    validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
+    if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
+    checked++;
+  }
+  assert.equal(checked, scenes.length * 6);
+  assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
+});
+
+test('every explorer condition, view, query, block, and head renders in both geometries', () => {
+  let checked = 0;
+  for (const mobile of [false, true]) for (const condition of Object.keys(data.conditions)) {
+    for (const view of ['embeddings', 'attention', 'values']) for (let query = 0; query < 4; query++) {
+      for (let block = 0; block < 3; block++) for (let head = 0; head < 4; head++) {
+        const options = { mobile, condition, view, query, block, head };
+        const svg = renderExplore(data, options);
+        validSvg(svg, JSON.stringify(options));
+        if (view === 'embeddings') actualPrediction(svg, condition, query);
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked, 2 * 4 * 3 * 4 * 3 * 4);
+});
+

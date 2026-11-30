@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Follow a trained nanoTabPFN through sixteen bear encounters. Change the labels. Watch the representations and predictions change.">
+  <title>Inside nanoTabPFN · POLS 4728</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#explore">Skip to exploration</a>
+  <main>
+    <div id="story" class="story">
+      <section class="stage" aria-label="A prediction through nanoTabPFN">
+        <header><a href="#start">POLS 4728 <span>/ nanoTabPFN</span></a><button class="text-button" id="methods-open">About this model</button></header>
+        <div class="composition">
+          <div class="copy"><h1 id="headline">Inside<br>nanoTabPFN.</h1><p id="caption">Sixteen encounters. One frozen network.</p></div>
+          <figure class="visual"><svg id="graphic" role="img" aria-label="Loading the recorded model run" viewBox="0 0 900 620"><title id="graphic-title">Loading the recorded model run.</title></svg></figure>
+        </div>
+        <div class="stage-foot"><span id="stage-note">Loading the recorded run…</span><span id="scroll-cue">Scroll to follow one prediction</span></div>
+        <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+      </section>
+    </div>
+    <section id="explore" class="explore" aria-labelledby="explore-title">
+      <div class="explore-heading"><h2 id="explore-title">Look closer.</h2><p>The same checkpoint. Your choice of context.</p></div>
+      <div class="controls">
+        <div class="tabs" aria-label="View"><button data-view="embeddings" aria-pressed="true">Embeddings</button><button data-view="attention" aria-pressed="false">Attention</button><button data-view="values" aria-pressed="false">Values</button></div>
+        <label><span class="sr-only">Context labels</span><select id="condition"><option value="shuffled">Shuffled labels</option><option value="flipped">Flipped labels</option><option value="allzero">All-zero labels</option><option value="original">Original labels</option></select></label>
+        <label><span class="sr-only">Query encounter</span><select id="query"><option value="0">Black · fight</option><option value="1">Black · lie down</option><option value="2">Brown · fight</option><option value="3" selected>Brown · lie down</option></select></label>
+      </div>
+      <div class="attention-controls" id="attention-controls" hidden><label>Block <select id="block"><option value="0">1</option><option value="1">2</option><option value="2" selected>3</option></select></label><label>Head <select id="head"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label></div>
+      <figure class="explorer-figure"><svg id="explorer" role="img" aria-label="Compare the recorded representations" viewBox="0 0 900 620"><title id="explorer-title">Compare the recorded representations.</title></svg></figure>
+      <p id="explore-note" class="quiet">Each square is one embedding coordinate. The color scale stays fixed.</p>
+      <div class="closing-links"><a href="#start">Return to the beginning</a><a href="data/nano-traces.json" download>Recorded data</a></div>
+    </section>
+  </main>
+  <dialog id="methods" aria-labelledby="methods-title"><div class="dialog-top"><h2 id="methods-title">About this model</h2><button id="methods-close" aria-label="Close model information">Close</button></div><div id="methods-content"><p>Model information is loading.</p></div></dialog>
+  <div id="tooltip" role="status" hidden></div>
+  <noscript><p class="noscript">This lesson needs JavaScript to display recorded tensors. <a href="data/nano-traces.json">Download the recorded data.</a></p></noscript>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
