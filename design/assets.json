@@ -164,6 +164,14 @@
       "description": "Two round torso-less figures feed small tables into a hand-cranked machine and receive another table. Sparse black outlines on white.",
       "sha256": "423ff4bec57e2a4220e35518fcd69cf3dbb836adc797063fab11f854e76abd47",
       "usage": "Opening title scene. Preserve the full composition and proportions; title and mathematical explanations remain real text."
+    },
+    {
+      "path": "docs/nanotabpfn/render.mjs",
+      "role": "nanotabpfn-title-illustration",
+      "description": "The hero function draws two round, torso-less figures inspecting a small raised table of cells. Sparse monochrome outlines on white; separate responsive compositions preserve the characters and table.",
+      "sha256": "19b64738d68362851316c72ef95cf071c17c20e35478cdcc4e50f0c7fa14130c",
+      "usage": "Programmatic opening illustration of Inside nanoTabPFN. Preserve full composition, white interiors, proportions, and clear space. The title remains real HTML text."
     }
   ]
 }
+

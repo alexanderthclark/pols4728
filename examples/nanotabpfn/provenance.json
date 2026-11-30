@@ -1,0 +1,82 @@
+{
+  "name": "Locally pretrained nanoTabPFN",
+  "config": {
+    "embedding_size": 96,
+    "num_attention_heads": 4,
+    "mlp_hidden_size": 192,
+    "num_layers": 3,
+    "num_outputs": 2
+  },
+  "parameter_count": 356066,
+  "source_commit": "6071eec58a1a3225854480125001d5a62e279f6d",
+  "source_url": "https://github.com/automl/nanoTabPFN/blob/6071eec58a1a3225854480125001d5a62e279f6d/model.py",
+  "source_sha256": "a295d6779c5ecbd84534c0ae670fa69e3e9b22d095505cedcbe47d6e5dba33cb",
+  "checkpoint_sha256": "65437aa0dffb66af6529fb5aca70d3eae05978add930027027dec06684d6805f",
+  "training_seed": 4728,
+  "training_steps": 3000,
+  "training_tasks": 48000,
+  "prior": "Equal mixture of sparse logistic-linear, pair-interaction, random neural, and four-leaf threshold-tree mechanisms; 2\u20135 binary/continuous features; random scaling/location; noisy binary targets; 8/12/16/24 context rows.",
+  "checkpoint_scope": "Educational local pretraining. This is the pinned nanoTabPFN architecture with new weights; not the paper checkpoint, TabPFN, or TabICLv2.",
+  "official_prior_download": "Unavailable: Figshare network DNS lookup failed; synthetic prior is implemented in pretrain.py.",
+  "context_seed": 20261129,
+  "shuffle_seed": 20261130,
+  "context_sampling": "Four of each predictor pair, shuffled once; stochastic labels drawn once from the fixed seed, without inspecting results.",
+  "p_match": 0.7310585786300049,
+  "p_mismatch": 0.2689414213699951,
+  "condition_names": [
+    "original",
+    "shuffled",
+    "flipped",
+    "allzero"
+  ],
+  "feature_names": [
+    "Bear",
+    "Response"
+  ],
+  "feature_encoding": [
+    {
+      "0": "Black",
+      "1": "Brown"
+    },
+    {
+      "0": "Fight",
+      "1": "Lie down"
+    }
+  ],
+  "outcome_names": [
+    "Did not survive",
+    "Survived"
+  ],
+  "stage_order": [
+    "embed",
+    "block1-feature",
+    "block1-row",
+    "block1-mlp",
+    "block2-feature",
+    "block2-row",
+    "block2-mlp",
+    "block3-feature",
+    "block3-row",
+    "block3-mlp"
+  ],
+  "attention_layout": {
+    "feature_weights": "row,head,reader-column,source-column",
+    "row_weights": "column,head,reader-row,context-source-row",
+    "feature_values": "row,head,source-column,head-coordinate",
+    "row_values": "column,head,context-source-row,head-coordinate"
+  },
+  "notes": [
+    "All conditions share one checkpoint and all feature values.",
+    "All-zero context retains both output classes; the default one-class wrapper is bypassed.",
+    "Query-target placeholder is the context-label mean and changes in allzero/flipped conditions.",
+    "No query row supplies a key or value in row attention.",
+    "The visual shows head zero by default without selection based on its pattern.",
+    "Recorded tensors are rounded to six decimals; traces are checked before rounding.",
+    "Attention weights are mixing coefficients, not feature importance."
+  ],
+  "versions": {
+    "python": "3.11.5",
+    "torch": "2.8.0",
+    "numpy": "1.26.4"
+  }
+}

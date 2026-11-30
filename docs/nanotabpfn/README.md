@@ -1,0 +1,37 @@
+# Inside nanoTabPFN
+
+Live lesson: <https://alexanderthclark.github.io/pols4728/nanotabpfn/>
+
+A standalone scrollytelling presentation following a prediction through
+nanoTabPFN, with sixteen simulated bear encounters as context. It shows
+recorded cell embeddings, per-head attention, projected values, and output
+probabilities from one frozen checkpoint. The optional explorer compares
+original, shuffled, flipped, and all-zero context labels.
+
+The model uses the pinned nanoTabPFN architecture and was pretrained locally
+on 48,000 synthetic tasks from a documented teaching prior. These are new
+educational weights, not the paper checkpoint or TabICLv2. The visual uses
+two predictors and no distractors. The recorded evaluation uses 64 fresh
+datasets with sixteen context rows and 2,000 test encounters apiece.
+
+There is no build step, browser inference, or backend. Serve this directory
+with a local HTTP server to preview it:
+
+```sh
+python3 -m http.server 8349 --bind 127.0.0.1
+```
+
+From the repository root, run the numerical and renderer checks with:
+
+```sh
+node --test tests/nanotabpfn-*.test.mjs
+```
+
+`data/nano-traces.json` contains the exact recorded run, rounded to six
+decimal places, plus evaluation and provenance. The
+[model source and reproduction guide](../../examples/nanotabpfn/README.md)
+documents the prior, seeds, checkpoint, masking, and all-zero class handling.
+`downloads/nano-model.zip` provides a standalone model bundle.
+
+The Latin Modern fonts are distributed under the
+[GUST Font License](fonts/GUST-FONT-LICENSE.txt).

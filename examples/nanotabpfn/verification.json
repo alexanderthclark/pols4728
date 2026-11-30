@@ -1,0 +1,27 @@
+{
+  "original": {
+    "serialized_probability_error": 3.5762786865234375e-07,
+    "decoded_serialized_embedding_error": 3.5762786865234375e-07,
+    "serialized_attention_rowsum_error": 5.999999999950489e-06,
+    "query_independence_error": 0.0
+  },
+  "shuffled": {
+    "serialized_probability_error": 3.5762786865234375e-07,
+    "decoded_serialized_embedding_error": 3.5762786865234375e-07,
+    "serialized_attention_rowsum_error": 5.000000000032756e-06,
+    "query_independence_error": 2.9802322387695312e-08
+  },
+  "flipped": {
+    "serialized_probability_error": 2.980232238769531e-07,
+    "decoded_serialized_embedding_error": 2.980232238769531e-07,
+    "serialized_attention_rowsum_error": 6.000000000172534e-06,
+    "query_independence_error": 2.9802322387695312e-08
+  },
+  "allzero": {
+    "serialized_probability_error": 4.76837158203125e-07,
+    "decoded_serialized_embedding_error": 4.917383193969727e-07,
+    "serialized_attention_rowsum_error": 4.000000000115023e-06,
+    "query_independence_error": 1.1920928955078125e-07
+  },
+  "export_sha256": "d14252a9915f7b8043cfc88fe1debde2e3f72bbd69e2e99f55e438cf4b559546"
+}
