@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { scenes } from '../docs/nanotabpfn/scenes.mjs';
 
 const root = new URL('../', import.meta.url);
 const [html, data] = await Promise.all([
@@ -11,11 +12,11 @@ const [html, data] = await Promise.all([
 const source = (await Promise.all(['math', 'scenes', 'render', 'app'].map(name =>
   readFile(new URL(`docs/nanotabpfn/${name}.mjs`, root), 'utf8'))))
   .map(js => js.replace(/^import[^\n]+\n/gm, '').replace(/\bexport (?=const |function )/g, '')).join('\n');
-async function start({ denyHistory = false, hash = '' } = {}) {
+async function start({ denyHistory = false, hash = '', search = '', systemReduced = false } = {}) {
   const markup = html;
-  const elements = new Map(), anchors = [], tabs = [], frames = [], errors = [], events = new Map();
+  const elements = new Map(), anchors = [], tabs = [], frames = [], errors = [], events = new Map(), scrolls = [];
   let historyCalls = 0, fetchCalls = 0, blobCalls = 0;
-  const location = { hash };
+  const location = { hash, search };
   const attributes = text => Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 
   function element(id = '', attrs = {}) {
@@ -42,7 +43,7 @@ async function start({ denyHistory = false, hash = '' } = {}) {
       },
       showModal() { this.open = true; },
       close() { this.open = false; },
-      scrollIntoView() { context.scrollY = elements.get('story').offsetHeight; },
+      scrollIntoView(options) { scrolls.push(options); context.scrollY = elements.get('story').offsetHeight; },
     };
   }
   for (const [tag] of markup.matchAll(/<[^>]+\bid="[^"]+"[^>]*>/g)) {
@@ -79,14 +80,14 @@ async function start({ denyHistory = false, hash = '' } = {}) {
     },
   };
   const context = vm.createContext({
-    document, location, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob,
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document, location, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob, URLSearchParams,
+    matchMedia: query => ({ matches: query.includes('prefers-reduced-motion') && systemReduced, addEventListener() {} }),
     addEventListener(name, fn) {
       if (!events.has(name)) events.set(name, []);
       events.get(name).push(fn);
     },
     requestAnimationFrame: fn => frames.push(fn),
-    scrollTo({ top }) { context.scrollY = top; for (const fn of events.get('scroll') ?? []) fn(); },
+    scrollTo(options) { scrolls.push(options); context.scrollY = options.top; for (const fn of events.get('scroll') ?? []) fn(); },
     history: {
       replaceState(_state, _title, value) {
         historyCalls++;
@@ -102,7 +103,7 @@ async function start({ denyHistory = false, hash = '' } = {}) {
   function flush() { while (frames.length) frames.shift()(); }
   flush();
   return {
-    elements, document, context, tabs, errors, anchors, flush,
+    elements, document, context, tabs, errors, anchors, scrolls, flush,
     counts: () => ({ historyCalls, fetchCalls, blobCalls }),
     key(key) { for (const fn of events.get('keydown') ?? []) fn({ key, preventDefault() {} }); flush(); },
   };
@@ -117,8 +118,37 @@ test('hosted app initializes the real scene and explorer after loading the recor
   assert.ok(app.elements.get('explorer').innerHTML.includes('27.6%'));
   assert.equal(app.counts().fetchCalls, 1);
   assert.equal(app.context.location.hash, '#start');
+  assert.equal(app.elements.get('graphic').dataset.phase, '0');
   app.key('ArrowDown');
   assert.equal(app.document.body.dataset.scene, 'table');
+  assert.equal(app.scrolls.at(-1).behavior, 'smooth');
+});
+
+test('hosted motion=reduce overrides animation at startup, keyboard navigation, and manual scroll', async () => {
+  const app = await start({ search: '?motion=reduce' });
+  assert.deepEqual(app.errors, []);
+  assert.equal(app.document.body.dataset.ready, 'true');
+  assert.equal(app.elements.get('graphic').dataset.phase, '1');
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'table');
+  assert.equal(app.elements.get('graphic').dataset.phase, '1');
+  assert.equal(app.scrolls.at(-1).behavior, 'auto');
+  const span = app.elements.get('story').offsetHeight - app.context.innerHeight;
+  app.context.scrollTo({ top: span * 2.3 / scenes.length });
+  app.flush();
+  assert.equal(app.document.body.dataset.scene, 'embed');
+  assert.equal(app.elements.get('graphic').dataset.phase, '1');
+  app.anchors.find(a => a.href === '#explore').dispatch('click');
+  assert.equal(app.scrolls.at(-1).behavior, 'auto');
+});
+
+test('hosted system motion preference remains effective alongside the URL override', async () => {
+  const app = await start({ search: '?motion=normal', systemReduced: true });
+  assert.deepEqual(app.errors, []);
+  assert.equal(app.elements.get('graphic').dataset.phase, '1');
+  app.key('ArrowDown');
+  assert.equal(app.scrolls.at(-1).behavior, 'auto');
+  assert.equal(app.elements.get('graphic').dataset.phase, '1');
 });
 
 test('hosted app stays interactive when its environment rejects history updates', async () => {
