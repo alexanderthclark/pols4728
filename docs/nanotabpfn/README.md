@@ -35,3 +35,6 @@ documents the prior, seeds, checkpoint, masking, and all-zero class handling.
 
 The Latin Modern fonts are distributed under the
 [GUST Font License](fonts/GUST-FONT-LICENSE.txt).
+
+Use `?motion=reduce` to show completed states without animated navigation; the
+system reduced-motion preference has the same effect.
