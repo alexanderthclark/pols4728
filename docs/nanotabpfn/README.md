@@ -85,10 +85,15 @@ A separate custom one-step lag example illustrates the conditional mean
 the paper’s non-autoregressive multi-horizon method. Old `#ts-horizon` links now lead to this lagged-value example. Equations use the existing
 vendored KaTeX. Sources and version distinctions are in About this model.
 
-The time-feature table allows selecting any of its 40 cells and either attention
-direction. Across columns, five cells at the same timestamp are eligible; across
+The time-feature table allows selecting any of its 56 cells and either attention
+direction. Across columns, seven cells at the same timestamp are eligible; across
 rows, six historical cells in the same column are eligible. These are source
 masks, not measured attention weights. The diagram explicitly assumes one
 feature per token; actual TabPFN-v2 checkpoints can group features. Period 4
 is fixed for this illustration, while TabPFN-TS also estimates seasonal periods
 from historical data before computing sinusoidal input columns.
+
+The time table fills the slide and includes two additional predictor columns,
+with values supplied for future rows. The period explanation is a footnote.
+Across-column attention is now 7-by-7; across-row attention remains 8-by-6.
+The following forecast scene carries the same complete query row forward.

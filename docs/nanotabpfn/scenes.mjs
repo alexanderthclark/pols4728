@@ -25,7 +25,7 @@ export const scenes=[
  {id:'noise-output',title:'The answer can change.',caption:'Initial embeddings match across runs.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
  {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'},
  {id:'ts-start',title:'TabPFN-TS.',caption:'Add time features around a pretrained TabPFN regressor.',view:'tsArchitecture',section:'timeseries',note:'Extension · the paper’s TabPFN-v2 method'},
- {id:'ts-time',title:'Put time in the table.',caption:'Here, the period 4 is fixed. TabPFN-TS also detects periods from history, then constructs sine and cosine columns.',view:'tsTime',section:'timeseries',note:'One-feature-per-token schematic · values shown, embeddings used · H = holiday'},
+ {id:'ts-time',title:'Put time in the table.',caption:'Time features, holidays, and two additional predictors; future predictor values are supplied.',view:'tsTime',section:'timeseries',note:'Period 4 is fixed here. TabPFN-TS uses fixed calendar periods and estimates other periods from history before constructing the sine/cosine features.'},
  {id:'ts-forecast',title:'Forecast the missing targets.',caption:'History supplies the context. Future timestamps supply the queries.',view:'tsForecast',section:'timeseries',note:'Predictive means for squared-error loss · schematic, not a recorded model run'},
  {id:'ts-lags',title:'What about yesterday?',caption:'For a one-step forecast, we can instead build a table of lagged values.',view:'tsLags',section:'timeseries',note:'Illustrative conditional mean · mean-zero noise given the past'}
 ];

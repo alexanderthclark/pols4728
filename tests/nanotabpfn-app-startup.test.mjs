@@ -261,13 +261,13 @@ test('the time-series extension follows noise and supports scroll, math, and exp
 
 test('time cells and attention directions can be selected with click or keyboard', async () => {
   const app = await start({ hash: '#ts-time' }), graphic = app.elements.get('graphic');
-  assert.match(graphic.innerHTML, /data-ts-row="6" data-ts-column="4" data-ts-reader="true"/);
-  graphic.dispatch('click', { type: 'click', target: { closest: () => ({ dataset: { tsRow: '7', tsColumn: '1' } }) } });
-  assert.match(graphic.innerHTML, /data-ts-row="7" data-ts-column="1" data-ts-reader="true"/);
+  assert.match(graphic.innerHTML, /data-ts-row="6" data-ts-column="6" data-ts-reader="true"/);
+  graphic.dispatch('click', { type: 'click', target: { closest: () => ({ dataset: { tsRow: '7', tsColumn: '5' } }) } });
+  assert.match(graphic.innerHTML, /data-ts-row="7" data-ts-column="5" data-ts-reader="true"/);
   assert.equal((graphic.innerHTML.match(/data-ts-source="true"/g) ?? []).length, 6);
   graphic.dispatch('keydown', { type: 'keydown', key: 'Enter', target: { closest: () => ({ dataset: { tsAxis: 'columns' } }) } });
-  assert.equal((graphic.innerHTML.match(/data-ts-source="true"/g) ?? []).length, 5);
-  assert.match(graphic.innerHTML, /data-ts-row="7" data-ts-column="1" data-ts-source="true" data-ts-reader="true"/);
+  assert.equal((graphic.innerHTML.match(/data-ts-source="true"/g) ?? []).length, 7);
+  assert.match(graphic.innerHTML, /data-ts-row="7" data-ts-column="5" data-ts-source="true" data-ts-reader="true"/);
   assert.deepEqual(app.errors, []);
   const old = await start({ hash: '#ts-horizon' });
   assert.equal(old.document.body.dataset.scene, 'ts-lags');

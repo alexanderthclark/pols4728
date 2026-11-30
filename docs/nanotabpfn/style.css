@@ -28,3 +28,10 @@ body[data-section="check"] #caption:empty{display:none}
 
 #graphic [data-ts-row],#graphic [data-ts-axis]{cursor:pointer}
 #graphic [data-ts-row]:focus-visible,#graphic [data-ts-axis]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* Give the expanded temporal-feature table the entire presentation area. */
+body[data-scene="ts-time"] .composition{grid-template-columns:1fr;gap:0;max-width:1450px}
+body[data-scene="ts-time"] .copy{display:none}
+body[data-scene="ts-time"] .visual{max-width:1250px;margin:auto}
+body[data-scene="ts-time"] .stage-foot{height:auto;min-height:40px;align-items:center;font-size:14px}
+body[data-scene="ts-time"] #stage-note{max-width:1150px}

@@ -144,12 +144,12 @@ test('the attention table exposes all 20 rows and only same-column context sourc
 
 test('the time table exposes the correct sources for every cell in both directions', () => {
   const scene = scenes.find(s => s.id === 'ts-time');
-  for (const axis of ['rows', 'columns']) for (let reader = 0; reader < 8; reader++) for (let column = 0; column < 5; column++) {
+  for (const axis of ['rows', 'columns']) for (let reader = 0; reader < 8; reader++) for (let column = 0; column < 7; column++) {
     const svg = renderScene(data, { ...scene, axis, reader, column }, 1, false);
     const cells = [...svg.matchAll(/<g data-ts-row="(\d+)" data-ts-column="(\d+)"([^>]*)>/g)];
-    assert.equal(cells.length, 40);
+    assert.equal(cells.length, 56);
     const sources = cells.filter(m => m[3].includes('data-ts-source="true"'));
-    assert.equal(sources.length, axis === 'rows' ? 6 : 5);
+    assert.equal(sources.length, axis === 'rows' ? 6 : 7);
     assert.ok(sources.every(m => axis === 'rows' ? Number(m[1]) < 6 && Number(m[2]) === column : Number(m[1]) === reader));
     const selected = cells.filter(m => m[3].includes('data-ts-reader="true"'));
     assert.equal(selected.length, 1);
