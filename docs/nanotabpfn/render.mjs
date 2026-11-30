@@ -1,5 +1,5 @@
 import{renderNoise}from'./noise.mjs?v=16';
-import{renderTimeSeries}from'./timeseries.mjs?v=20';
+import{renderTimeSeries}from'./timeseries.mjs?v=24';
 import{renderResidual}from'./residual.mjs?v=22';
 import{clamp,mix,smooth,escape,difference,weighted,stage,last,queryName,maxAbs}from'./math.mjs';
 const C={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5',faint:'#eeeeee'};

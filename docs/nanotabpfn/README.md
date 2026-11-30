@@ -90,10 +90,11 @@ direction. Across columns, seven cells at the same timestamp are eligible; acros
 rows, six historical cells in the same column are eligible. These are source
 masks, not measured attention weights. The diagram explicitly assumes one
 feature per token; actual TabPFN-v2 checkpoints can group features. Period 4
-is chosen in advance for this illustration. The slide footnote states that the
-columns are computed from t and their period is not learned. About this model
-separately explains history-based Fourier period detection in the full method;
-that preprocessing step is not represented by this toy table.
+is chosen in advance for this illustration. The slide footnote identifies both feature families
+constructed by TabPFN-TS: preset calendar cycles and extra cycles detected from
+historical targets by FFT. All selected periods are fixed when the regressor
+is called. The displayed period 4 is chosen for illustration, not an estimated
+period from these six rows. About this model describes the FFT preprocessing.
 
 The time table fills the slide and includes two additional predictor columns,
 with values supplied for future rows. The period explanation is a footnote.

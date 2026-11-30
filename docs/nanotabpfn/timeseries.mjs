@@ -28,7 +28,7 @@ function tsArchitecture(t){
  const mass=[.05,.1,.2,.3,.2,.1,.05];
  mass.forEach((p,i)=>{const h=p*330*tsClamp((t-.35)/.55);s+=tsRect(480+i*36,470-h,31,h,tsC.blue,'none')});
  s+=tsLine(470,472,740,472)+tsText(605,506,'Continuous target',23,tsC.muted,'middle')+'</g>';
- s+=tsText(450,585,'Temporal features adapt the input table.',26,tsC.muted,'middle');
+ s+=tsText(450,585,'TabPFN-TS constructs the time features.',26,tsC.muted,'middle');
  return s;
 }
 
