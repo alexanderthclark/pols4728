@@ -84,13 +84,13 @@ function actualPrediction(fragment, condition, query) {
 test('every story scene renders at start, middle, and end; existing scenes also keep mobile geometry', () => {
   let checked = 0;
   for (const mobile of [false, true]) for (const phase of [0, 0.5, 1]) for (const scene of scenes) {
-    if (mobile && (scene.view.startsWith('noise') || scene.view === 'rowMatrices')) continue;
+    if (mobile && (scene.view.startsWith('noise') || ['rowMatrices','informationFlow'].includes(scene.view))) continue;
     const svg = renderScene(data, scene, phase, mobile);
     validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
     if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
     checked++;
   }
-  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && s.view !== 'rowMatrices').length * 3);
+  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !['rowMatrices','informationFlow'].includes(s.view)).length * 3);
   assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
 });
 

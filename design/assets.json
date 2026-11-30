@@ -169,7 +169,7 @@
       "path": "docs/nanotabpfn/render.mjs",
       "role": "nanotabpfn-title-illustration",
       "description": "The hero function draws two round, torso-less figures inspecting a small raised table of cells. Sparse monochrome outlines on white; separate responsive compositions preserve the characters and table.",
-      "sha256": "1a85921dc78b9aa0792e78c60cf26751d86b3a99cd7bfe8f04b0138057f75cae",
+      "sha256": "3eaef5c7088c9a70b6e37ebda1dc903920e5d4e3ed0a7414be87b5f2faa0b1b6",
       "usage": "Programmatic opening illustration of Inside nanoTabPFN. Preserve full composition, white interiors, proportions, and clear space. The title remains real HTML text."
     }
   ]

@@ -60,3 +60,10 @@ all three separate 20-by-16 attention matrices (Brown, Lie down, Target),
 including the 16-by-16 context block and 4-by-16 query block. Each column is a
 20-by-96 token matrix; prior feature attention has already mixed information
 within each row. Query cells never supply keys or values for row attention.
+
+A separate information-flow scene follows context 2’s Brown cell into its
+updated Target embedding, then into query 4’s Target embedding. These steps
+occur sequentially within one block. The strips show recorded states; the
+arrows identify an available information path, not a decomposition of the
+prediction into source contributions. The introductory attention scenes give
+the per-head matrix dimensions and identify the displayed target-reader row.
