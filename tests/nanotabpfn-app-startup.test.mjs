@@ -215,3 +215,26 @@ test('the attention table changes reader and column with click and keyboard sele
   assert.match(graphic.innerHTML, /data-row-reader="5" data-row-column="1" data-attention-source="true" data-selected-reader="true"/);
   assert.deepEqual(app.errors, []);
 });
+
+test('comprehension answers are reachable by reveal or scrolling, before the noise section', async () => {
+  const app = await start({ hash: '#check-order', search: '?motion=reduce' });
+  const graphic = app.elements.get('graphic'), reveal = app.elements.get('check-reveal');
+  assert.equal(app.document.body.dataset.section, 'check');
+  assert.equal(reveal.hidden, false);
+  assert.doesNotMatch(graphic.innerHTML, /Predictions stay the same/);
+  reveal.dispatch('click'); app.flush();
+  assert.equal(app.document.body.dataset.scene, 'check-order-answer');
+  assert.match(graphic.innerHTML, /Keep each label attached to its row/);
+  assert.equal(reveal.hidden, true);
+  const span = app.elements.get('story').offsetHeight - app.context.innerHeight;
+  const at = id => { app.context.scrollTo({ top: span * (scenes.findIndex(s => s.id === id) + .5) / scenes.length }); app.flush(); };
+  at('check-order');
+  assert.doesNotMatch(graphic.innerHTML, /Predictions stay the same/);
+  at('check-extra-column-answer');
+  assert.match(graphic.innerHTML, /Each new cell becomes another token/);
+  assert.match(app.elements.get('caption').innerHTML, /class="katex"/);
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'noise');
+  assert.equal(app.document.body.dataset.section, '');
+  assert.deepEqual(app.errors, []);
+});

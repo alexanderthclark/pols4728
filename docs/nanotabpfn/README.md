@@ -46,6 +46,13 @@ their first feature-attention outputs. The shared feature encoder and matching
 column statistics also make brown-zero and lie-down-zero identical initially
 in this particular table; target cells use a different encoder.
 
+Before the noise experiment, two comprehension checks ask about permuting
+context rows or predictor columns and adding a predictor. The question scenes
+have a pale red background; scrolling reveals the answers, and a keyboard-accessible
+button offers a direct reveal. Row labels must move with their observations,
+and predictor reordering must match between context and queries. The model has
+no positional encodings; shared encoders and attention permit variable width.
+
 The final noise section compares final query-target embeddings, survival
 predictions, and held-out ROC AUC as irrelevant columns are added. The plotted single draw uses
 seed 472806, nested across column counts. Repeated noise draws and a paired

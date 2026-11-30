@@ -17,6 +17,10 @@ export const scenes=[
  {id:'zero-vector',title:'Different evidence. Different output.',caption:'Inspect the final representation.',view:'comparison',condition:'allzero',note:'Brown bear · lie down'},
  {id:'attention-changes',title:'Weights and values can change.',caption:'Look at both parts of the mixture.',view:'attentionComparison',condition:'allzero',note:'Block 3 · head 1'},
  {id:'performance',title:'Test on new encounters.',caption:'Measure what the trained model learned.',view:'performance',note:'Held-out simulations · 16 context rows'},
+ {id:'check-order',title:'Does order matter?',caption:'',view:'checkOrder',section:'check',reveal:'check-order-answer',note:'Comprehension check'},
+ {id:'check-order-answer',title:'Does order matter?',caption:'',view:'checkOrder',section:'check',answer:true,note:'The embeddings and attention weights reorder with the cells.'},
+ {id:'check-extra-column',title:'One more column?',caption:'',view:'checkColumn',section:'check',reveal:'check-extra-column-answer',note:'Comprehension check'},
+ {id:'check-extra-column-answer',title:'One more column?',caption:'Three predictors + target:',equation:String.raw`A_h \in \mathbb{R}^{4\times4}`,view:'checkColumn',section:'check',answer:true,note:'Feature attention per row · same 96 coordinates per cell'},
  {id:'noise',title:'Add irrelevant columns.',caption:'Same encounters. Same outcomes. More inputs.',view:'noiseInputs',note:'Independent random noise · frozen model'},
  {id:'noise-output',title:'The answer can change.',caption:'Initial embeddings match across runs.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
  {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'}
