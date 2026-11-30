@@ -1,5 +1,5 @@
-import{scenes}from'./scenes.mjs?v=3';
-import{configure,renderScene,renderExplore}from'./render.mjs?v=3';
+import{scenes}from'./scenes.mjs?v=4';
+import{configure,renderScene,renderExplore}from'./render.mjs?v=4';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
 const reduced=matchMedia('(prefers-reduced-motion:reduce)'),small=matchMedia('(max-width:760px)');
