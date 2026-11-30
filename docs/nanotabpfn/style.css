@@ -24,3 +24,4 @@ body[data-section="check"] .stage{background:#fff8f7}
 body[data-section="check"] #caption:empty{display:none}
 #check-reveal{color:var(--blue);font-size:16px;margin-top:1.8rem;text-decoration:underline;text-underline-offset:.25em}
 #check-reveal[hidden]{display:none}
+.ts-math .katex-display{margin:0}

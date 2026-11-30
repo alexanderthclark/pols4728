@@ -23,5 +23,10 @@ export const scenes=[
  {id:'check-extra-column-answer',title:'One more column?',caption:'Three predictors + target:',equation:String.raw`A_h \in \mathbb{R}^{4\times4}`,view:'checkColumn',section:'check',answer:true,note:'Feature attention per row · same 96 coordinates per cell'},
  {id:'noise',title:'Add irrelevant columns.',caption:'Same encounters. Same outcomes. More inputs.',view:'noiseInputs',note:'Independent random noise · frozen model'},
  {id:'noise-output',title:'The answer can change.',caption:'Initial embeddings match across runs.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
- {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'}
+ {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'3 noise columns: within trained width. 16 and 64: beyond it.'},
+ {id:'ts-start',title:'TabPFN-TS.',caption:'Add time features around a pretrained TabPFN regressor.',view:'tsArchitecture',section:'timeseries',note:'Extension · the paper’s TabPFN-v2 method'},
+ {id:'ts-time',title:'Put time in the table.',caption:'The index locates a row. Sine and cosine locate its phase in a cycle.',view:'tsTime',section:'timeseries',note:'Four-step illustration · time features become ordinary cell embeddings'},
+ {id:'ts-forecast',title:'Forecast the missing targets.',caption:'History supplies the context. Future timestamps supply the queries.',view:'tsForecast',section:'timeseries',note:'Predictive means for squared-error loss · schematic, not a recorded model run'},
+ {id:'ts-lags',title:'What about yesterday?',caption:'For a one-step forecast, we can instead build a table of lagged values.',view:'tsLags',section:'timeseries',note:'Illustrative conditional mean · mean-zero noise given the past'},
+ {id:'ts-horizon',title:'One step is different.',caption:'Tomorrow’s outcome can become an input—but it is not observed yet.',view:'tsHorizon',section:'timeseries',note:'Use only information available at the forecast origin.'}
 ];

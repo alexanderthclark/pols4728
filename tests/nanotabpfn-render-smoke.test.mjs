@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+globalThis.katex = createRequire(import.meta.url)('../docs/neural-networks/vendor/katex/katex.min.js');
 import { configure, renderScene, renderExplore } from '../docs/nanotabpfn/render.mjs';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
 
@@ -58,8 +60,10 @@ function validSvg(fragment, label) {
   assert.ok(fragment.startsWith('<title>'), `${label}: missing accessible title`);
   assert.match(fragment, /<(?:rect|line|path|image|text)\b/, `${label}: empty drawing`);
   assert.doesNotMatch(fragment, /\b(?:NaN|undefined|Infinity)\b/, `${label}: invalid generated value`);
+  // KaTeX embeds its own SVG using CSS units; validate our quantitative geometry separately.
+  const drawing = fragment.replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/g, '');
   const numeric = /\b(x|y|x1|x2|y1|y2|cx|cy|r|width|height|rx|ry|opacity|stroke-width|font-size|markerWidth|markerHeight|refX|refY)="([^"]*)"/g;
-  for (const [, attribute, value] of fragment.matchAll(numeric)) {
+  for (const [, attribute, value] of drawing.matchAll(numeric)) {
     assert.notEqual(value, '', `${label}: empty ${attribute}`);
     assert.ok(Number.isFinite(Number(value)), `${label}: nonfinite ${attribute}=${value}`);
     if (['width', 'height', 'r', 'rx', 'ry', 'stroke-width'].includes(attribute)) {
@@ -67,7 +71,7 @@ function validSvg(fragment, label) {
     }
     if (attribute === 'opacity') assert.ok(Number(value) >= 0 && Number(value) <= 1);
   }
-  for (const [, path] of fragment.matchAll(/\bd="([^"]*)"/g)) {
+  for (const [, path] of drawing.matchAll(/\bd="([^"]*)"/g)) {
     assert.match(path, /^[MmLlHhVvCcSsQqTtAaZz\d\s.,+eE-]+$/, `${label}: invalid path data`);
     for (const number of path.matchAll(/[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi)) {
       assert.ok(Number.isFinite(Number(number[0])), `${label}: nonfinite path coordinate`);
@@ -84,13 +88,13 @@ function actualPrediction(fragment, condition, query) {
 test('every story scene renders at start, middle, and end; existing scenes also keep mobile geometry', () => {
   let checked = 0;
   for (const mobile of [false, true]) for (const phase of [0, 0.5, 1]) for (const scene of scenes) {
-    if (mobile && (scene.view.startsWith('noise') || ['informationFlow'].includes(scene.view))) continue;
+    if (mobile && (scene.view.startsWith('noise') || scene.view.startsWith('ts') || ['informationFlow'].includes(scene.view))) continue;
     const svg = renderScene(data, scene, phase, mobile);
     validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
     if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
     checked++;
   }
-  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !['informationFlow'].includes(s.view)).length * 3);
+  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !s.view.startsWith('ts') && !['informationFlow'].includes(s.view)).length * 3);
   assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
 });
 

@@ -12,7 +12,7 @@ const [html, data, noise] = await Promise.all([
   readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8').then(JSON.parse),
   readFile(new URL('docs/nanotabpfn/data/noise-traces.json', root), 'utf8').then(JSON.parse),
 ]);
-const source = (await Promise.all(['math', 'scenes', 'noise', 'render', 'app'].map(name =>
+const source = (await Promise.all(['math', 'scenes', 'noise', 'timeseries', 'render', 'app'].map(name =>
   readFile(new URL(`docs/nanotabpfn/${name}.mjs`, root), 'utf8'))))
   .map(js => js.replace(/^import[^\n]+\n/gm, '').replace(/\bexport (?=const |function )/g, '')).join('\n');
 async function start({ denyHistory = false, hash = '', search = '', systemReduced = false } = {}) {
@@ -236,5 +236,25 @@ test('comprehension answers are reachable by reveal or scrolling, before the noi
   app.key('ArrowDown');
   assert.equal(app.document.body.dataset.scene, 'noise');
   assert.equal(app.document.body.dataset.section, '');
+  assert.deepEqual(app.errors, []);
+});
+
+test('the time-series extension follows noise and supports scroll, math, and explorer navigation', async () => {
+  const app = await start({ hash: '#noise-performance', search: '?motion=reduce' });
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'ts-start');
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'ts-time');
+  assert.match(app.elements.get('graphic').innerHTML, /class="katex"/);
+  const span = app.elements.get('story').offsetHeight - app.context.innerHeight;
+  const at = (id, phase) => { app.context.scrollTo({ top: span * (scenes.findIndex(s => s.id === id) + phase) / scenes.length }); app.flush(); };
+  at('ts-lags', .8);
+  assert.match(app.elements.get('graphic').innerHTML, /Custom one-step TabPFN setup/);
+  assert.match(app.elements.get('graphic').innerHTML, /Toy conditional mean/);
+  app.key('ArrowUp');
+  assert.equal(app.document.body.dataset.scene, 'ts-forecast');
+  at('ts-horizon', .8);
+  app.key('ArrowDown');
+  assert.equal(app.context.scrollY, app.elements.get('story').offsetHeight);
   assert.deepEqual(app.errors, []);
 });

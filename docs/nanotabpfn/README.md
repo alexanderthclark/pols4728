@@ -11,7 +11,7 @@ original, shuffled, flipped, and all-zero context labels.
 The model uses the pinned nanoTabPFN architecture and was pretrained locally
 on 48,000 synthetic tasks from a documented teaching prior. These are new
 educational weights, not the paper checkpoint or TabICLv2. The visual uses
-two predictors through the main walkthrough. A final section adds 3, 16, and
+two predictors through the main walkthrough. A noise experiment adds 3, 16, and
 64 independent noise columns to the same frozen model. The recorded evaluation uses 64 fresh
 datasets with sixteen context rows and 2,000 test encounters apiece.
 
@@ -53,7 +53,7 @@ button offers a direct reveal. Row labels must move with their observations,
 and predictor reordering must match between context and queries. The model has
 no positional encodings; shared encoders and attention permit variable width.
 
-The final noise section compares final query-target embeddings, survival
+The noise section compares final query-target embeddings, survival
 predictions, and held-out ROC AUC as irrelevant columns are added. The plotted single draw uses
 seed 472806, nested across column counts. Repeated noise draws and a paired
 64-context, 2,000-test-row evaluation are recorded in `data/noise-traces.json`.
@@ -76,3 +76,12 @@ occur sequentially within one block. The strips show recorded states; the
 arrows identify an available information path, not a decomposition of the
 prediction into source contributions. The introductory attention scenes give
 the per-head matrix dimensions and identify the displayed target-reader row.
+
+The closing extension introduces the paper’s TabPFN-TS pipeline: temporal
+features, a pretrained TabPFN regressor, and predictive distributions for future
+rows. Its table and probability plots are schematic, not model inference.
+A separate custom one-step lag example illustrates the conditional mean
+`10 + 0.6 * previous_y + 2 * previous_x`; it is explicitly distinguished from
+the paper’s non-autoregressive multi-horizon method. The final scene explains
+why future target lags are not yet available. Equations use the existing
+vendored KaTeX. Sources and version distinctions are in About this model.
