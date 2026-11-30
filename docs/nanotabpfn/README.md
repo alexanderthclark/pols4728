@@ -107,3 +107,9 @@ feature attention, row attention using context sources, then the cellwise MLP.
 Four 24-coordinate heads concatenate and project to a 96-coordinate update.
 The table retains shape 20 × 3 × 96 throughout. `residual.mjs` renders these
 algebra diagrams; they describe the existing checkpoint without new inference.
+
+Immediately after the time table, a pale-red comprehension check asks whether
+reordering context rows changes forecasts once temporal features are built.
+Its reveal keeps labels attached to their feature rows and distinguishes
+context invariance from reordered query outputs. The context/query split stays
+fixed, and Fourier features must be constructed from time-ordered history first.

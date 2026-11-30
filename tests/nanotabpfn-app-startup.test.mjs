@@ -246,6 +246,18 @@ test('the time-series extension follows noise and supports scroll, math, and exp
   app.key('ArrowDown');
   assert.equal(app.document.body.dataset.scene, 'ts-time');
   assert.match(app.elements.get('graphic').innerHTML, /class="katex"/);
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'ts-check-order');
+  assert.equal(app.document.body.dataset.section, 'check');
+  assert.doesNotMatch(app.elements.get('graphic').innerHTML, /No. Time is carried/);
+  app.elements.get('check-reveal').dispatch('click'); app.flush();
+  assert.equal(app.document.body.dataset.scene, 'ts-check-order-answer');
+  assert.match(app.elements.get('graphic').innerHTML, /No. Time is carried by the features/);
+  assert.match(app.elements.get('graphic').innerHTML, /their predictions reorder too/);
+  assert.equal(app.elements.get('check-reveal').hidden, true);
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'ts-forecast');
+  assert.equal(app.document.body.dataset.section, 'timeseries');
   const span = app.elements.get('story').offsetHeight - app.context.innerHeight;
   const at = (id, phase) => { app.context.scrollTo({ top: span * (scenes.findIndex(s => s.id === id) + phase) / scenes.length }); app.flush(); };
   at('ts-lags', .8);
