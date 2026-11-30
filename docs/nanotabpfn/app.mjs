@@ -1,4 +1,4 @@
-import{scenes}from'./scenes.mjs?v=9';
+import{scenes}from'./scenes.mjs?v=10';
 import{configure,renderScene,renderExplore}from'./render.mjs?v=8';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
