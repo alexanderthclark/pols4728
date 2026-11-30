@@ -97,3 +97,10 @@ The time table fills the slide and includes two additional predictor columns,
 with values supplied for future rows. The period explanation is a footnote.
 Across-column attention is now 7-by-7; across-row attention remains 8-by-6.
 The following forecast scene carries the same complete query row forward.
+
+The values scene identifies the head output as `H_h = A_h V_h`. Two following
+slides expand the product dimensions and the exact post-norm residual block:
+feature attention, row attention using context sources, then the cellwise MLP.
+Four 24-coordinate heads concatenate and project to a 96-coordinate update.
+The table retains shape 20 × 3 × 96 throughout. `residual.mjs` renders these
+algebra diagrams; they describe the existing checkpoint without new inference.

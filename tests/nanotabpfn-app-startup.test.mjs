@@ -12,7 +12,7 @@ const [html, data, noise] = await Promise.all([
   readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8').then(JSON.parse),
   readFile(new URL('docs/nanotabpfn/data/noise-traces.json', root), 'utf8').then(JSON.parse),
 ]);
-const source = (await Promise.all(['math', 'scenes', 'noise', 'timeseries', 'render', 'app'].map(name =>
+const source = (await Promise.all(['math', 'scenes', 'noise', 'timeseries', 'residual', 'render', 'app'].map(name =>
   readFile(new URL(`docs/nanotabpfn/${name}.mjs`, root), 'utf8'))))
   .map(js => js.replace(/^import[^\n]+\n/gm, '').replace(/\bexport (?=const |function )/g, '')).join('\n');
 async function start({ denyHistory = false, hash = '', search = '', systemReduced = false } = {}) {
