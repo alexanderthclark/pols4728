@@ -18,18 +18,19 @@ function attentionProduct(){
 function residualBlock(){
  let s=residualMath(160,0,580,55,String.raw`Z,\ Z_f,\ Z_r,\ Z_{\mathrm{next}}\in\mathbb R^{20\times3\times96}`,23,residualC.muted);
  const steps=[
-  ['Across columns',String.raw`Z_f=\operatorname{LN}_1\!\left(Z+\mathcal M_{\mathrm{columns}}(Z)\right)`],
-  ['Across rows',String.raw`Z_r=\operatorname{LN}_2\!\left(Z_f+\mathcal M_{\mathrm{rows}}(Z_f)\right)`],
+  ['Across columns · per row',String.raw`Z_f=\operatorname{LN}_1\!\left(Z+\mathcal M_{\mathrm{columns}}(Z)\right)`,String.raw`A_h\in\mathbb R^{3\times3},\qquad V_h\in\mathbb R^{3\times24}`],
+  ['Across rows · per column',String.raw`Z_r=\operatorname{LN}_2\!\left(Z_f+\mathcal M_{\mathrm{rows}}(Z_f)\right)`,String.raw`A_h\in\mathbb R^{20\times16},\qquad V_h\in\mathbb R^{16\times24}`],
   ['Cellwise feedforward',String.raw`Z_{\mathrm{next}}=\operatorname{LN}_3\!\left(Z_r+\operatorname{MLP}(Z_r)\right)`]
  ];
- steps.forEach(([label,formula],i)=>{
-  const y=93+i*118;
+ steps.forEach(([label,formula,dimensions],i)=>{
+  const y=65+i*137;
   s+=residualText(450,y,label,22,residualC.muted);
   s+=residualMath(35,y+12,830,75,formula,29);
+  if(dimensions)s+=residualMath(100,y+77,700,46,dimensions,21,residualC.muted);
  });
  s+=`<line x1="110" y1="431" x2="790" y2="431" stroke="${residualC.rule}" stroke-width="1"/>`;
- s+=residualText(450,468,'Each attention module combines four heads.',22,residualC.muted);
- s+=residualMath(35,482,830,68,String.raw`\mathcal M=[H_1\mid H_2\mid H_3\mid H_4]W_O+b_O,\qquad H_h=A_hV_h`,25,residualC.blue);
+ s+=residualText(450,468,'Concatenate four heads, then project.',22,residualC.muted);
+ s+=residualMath(35,482,830,94,String.raw`\mathcal M=[H_1\mid H_2\mid H_3\mid H_4]\underbrace{W_O}_{96\times96}+b_O,\qquad H_h=A_hV_h`,25,residualC.blue);
  s+=residualText(450,581,'Separate parameters in each module · MLP: 96 → 192 → 96',21,residualC.muted);
  return s;
 }
