@@ -5,7 +5,6 @@ const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y=
 const nr=(x,y,w,h,fill='none',stroke='none',extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
 function ncolor(v,scale){const target=v<0?[165,79,50]:[35,78,112],t=clamp(Math.abs(v)/scale);return `rgb(${target.map(k=>Math.round(255+(k-255)*t)).join(',')})`}
 function nvector(v,x,y,w,h,scale,label){return v.map((a,i)=>nr(x+i*w/v.length,y,w/v.length+.05,h,ncolor(a,scale),'none',`data-tip="${escape(label)} · coordinate ${i+1}: ${a.toFixed(5)}"`)).join('')}
-const nsum=a=>a.reduce((s,x)=>s+x,0);
 const nappear=(t,i)=>i===0?1:clamp(t*3-i+1);
 
 function noiseInputs(n,t){
@@ -23,20 +22,6 @@ function noiseInputs(n,t){
  });
  b+='<line x1="30" y1="425" x2="865" y2="425" stroke="#d5d5d5" stroke-dasharray="4 5"/>';
  b+=nt(450,600,'The original columns and outcomes stay fixed.',22,NC.muted,'middle');
- return b;
-}
-
-function noiseAttention(n,t){
- const scale=Math.max(...n.conditions.map(c=>maxAbs(c.blocks[0].row_target_weights[3][0])));
- let b=nt(35,65,'Noise columns',21,NC.muted)+nt(220,65,'To noise cells',22,NC.muted)+nt(490,65,'Across 16 context rows',22,NC.muted);
- n.conditions.forEach((c,i)=>{
-  const y=125+i*112,feature=c.blocks[0].feature_target_weights[3][0],mass=nsum(feature.slice(2,-1)),row=c.blocks[0].row_target_weights[3][0];
-  b+=`<g opacity="${nappear(t,i)}">`+nt(85,y+24,c.n_noise,28,NC.ink,'middle');
-  b+=nr(220,y,175,30,'#f0f0f0')+nr(220,y,175*mass,30,NC.rust)+nt(410,y+24,`${(mass*100).toFixed(1)}%`,22,NC.rust);
-  row.forEach((w,j)=>b+=nr(490+j*360/16,y,360/16-1,30,ncolor(w,scale),'none',`data-tip="${c.n_noise} noise columns · context ${j+1}: ${(w*100).toFixed(3)}%"`));
-  b+='</g>';
- });
- b+=nt(450,595,'The same head. The same sixteen context rows.',22,NC.muted,'middle');
  return b;
 }
 
@@ -68,7 +53,6 @@ function noisePerformance(n,t){
 
 export function renderNoise(noise,view,t){
  if(view==='noiseInputs')return noiseInputs(noise,t);
- if(view==='noiseAttention')return noiseAttention(noise,t);
  if(view==='noiseOutputs')return noiseOutputs(noise,t);
  return noisePerformance(noise,t);
 }

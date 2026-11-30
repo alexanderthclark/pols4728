@@ -46,8 +46,8 @@ their first feature-attention outputs. The shared feature encoder and matching
 column statistics also make brown-zero and lie-down-zero identical initially
 in this particular table; target cells use a different encoder.
 
-The final noise section compares feature attention, context-row attention,
-final query-target embeddings, and predictions. The plotted single draw uses
+The final noise section compares final query-target embeddings, survival
+predictions, and held-out ROC AUC as irrelevant columns are added. The plotted single draw uses
 seed 472806, nested across column counts. Repeated noise draws and a paired
 64-context, 2,000-test-row evaluation are recorded in `data/noise-traces.json`.
 Three added columns stay within the checkpoint’s 2–5-feature pretraining range;

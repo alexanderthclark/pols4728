@@ -1,4 +1,4 @@
-import{renderNoise}from'./noise.mjs?v=5';
+import{renderNoise}from'./noise.mjs?v=16';
 import{clamp,mix,smooth,escape,difference,weighted,stage,last,queryName,maxAbs}from'./math.mjs';
 const C={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5',faint:'#eeeeee'};
 let EM=4,DM=4,VM=1,AM=.3;const bitmapCache=new WeakMap();
