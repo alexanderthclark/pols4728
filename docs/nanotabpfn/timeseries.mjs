@@ -33,21 +33,41 @@ function tsArchitecture(t){
 }
 
 const tsRows=Array.from({length:8},(_,i)=>{const n=i+1;return[n,[1,0,-1,0][i%4],[0,-1,0,1][i%4],[4,7].includes(n)?1:0,[13,10,7,12,13,10,'?','?'][i]]});
-function tsTime(t){
- const x=70,w=152,y=110,h=49;let s='';
+function tsTime(t,{reader=6,column=4,axis='rows',interacted=false}={}){
+ const selectedRow=Number.isInteger(reader)&&reader>=0&&reader<8?reader:6;
+ const selectedColumn=Number.isInteger(column)&&column>=0&&column<5?column:4;
+ const direction=axis==='columns'?'columns':'rows',progress=interacted?1:t;
+ const x=110,w=138,y=135,h=42,cellH=37,rowY=i=>y+i*h+(i>=6?16:0);
+ let s='';
+ [['columns','Across columns'],['rows','Across rows']].forEach(([value,label],i)=>{
+  const bx=205+i*260,on=direction===value;
+  s+=`<g data-ts-axis="${value}" role="button" tabindex="0" aria-label="${label}" aria-pressed="${on}">`;
+  s+=tsRect(bx,0,230,45,'#fff','none')+tsText(bx+115,30,label,25,on?tsC.blue:tsC.muted,'middle');
+  if(on)s+=tsLine(bx+15,43,bx+215,43,tsC.blue,'style="stroke-width:2"');
+  s+='</g>';
+ });
  const heads=[String.raw`t`,String.raw`\sin(2\pi t/4)`,String.raw`\cos(2\pi t/4)`,String.raw`H_t`,String.raw`Y_t`];
- heads.forEach((a,j)=>s+=tsMath(x+j*w,35,w,60,a,j===1||j===2?23:28));
+ const names=['Time','Sine','Cosine','Holiday','Target'];
+ heads.forEach((a,j)=>s+=tsMath(x+j*w,72,w-5,54,a,j===1||j===2?21:27));
  tsRows.forEach((row,i)=>{
-  const yy=y+i*h+(i>=6?15:0),query=i>=6;
-  s+=tsRect(x,yy,5*w,h-5,query?'#fff6f2':'#fff',query?tsC.rust:tsC.rule);
+  const yy=rowY(i),query=i>=6;
   row.forEach((v,j)=>{
-   const alpha=j>0&&j<4?tsClamp(t*4-(j-1)*.65):1;
-   s+=tsText(x+(j+.5)*w,yy+30,v,26,j===4?(query?tsC.rust:tsC.blue):tsC.ink,'middle',`opacity="${alpha}"`);
+   const source=direction==='columns'?i===selectedRow:i<6&&j===selectedColumn;
+   const selected=i===selectedRow&&j===selectedColumn;
+   const label=`Inspect time ${i+1}, ${names[j]} = ${v}`;
+   s+=`<g data-ts-row="${i}" data-ts-column="${j}"${source?' data-ts-source="true"':''}${selected?' data-ts-reader="true"':''} role="button" tabindex="0" aria-label="${tsEscape(label)}" aria-pressed="${selected}">`;
+   s+=tsRect(x+j*w,yy,w-5,cellH,'#fff',query?'#bba79d':tsC.rule);
+   if(source)s+=tsRect(x+j*w,yy,w-5,cellH,tsC.pale,tsC.blue,`opacity="${tsClamp(progress*1.5)}"`);
+   if(selected)s+=tsRect(x+j*w,yy,w-5,cellH,'none',tsC.rust,'stroke-width="3"');
+   s+=tsText(x+(j+.5)*w-2.5,yy+26,v,25,selected?tsC.rust:tsC.ink,'middle');
+   s+='</g>';
   });
  });
- s+=tsLine(x, y+6*h+3,x+5*w,y+6*h+3,tsC.muted,'stroke-dasharray="4 5"');
- s+=tsText(450,560,'Time features are known for the future rows.',25,tsC.muted,'middle');
- s+=tsText(450,602,'H = holiday indicator · illustrative four-step cycle',23,tsC.muted,'middle');
+ s+=tsText(93,265,'Context',21,tsC.muted,'end')+tsText(93,448,'Future',21,tsC.muted,'end');
+ s+=tsLine(x-4,rowY(5)+cellH+10,x+5*w-1,rowY(5)+cellH+10,tsC.muted,'stroke-dasharray="4 5"');
+ s+=tsText(450,529,direction==='rows'?'Six context cells in the same column.':'All five cells at this timestamp.',24,tsC.blue,'middle');
+ s+=tsMath(255,546,390,60,direction==='rows'?String.raw`A_h\in\mathbb R^{8\times6}`:String.raw`A_h\in\mathbb R^{5\times5}`,26);
+ s+=tsText(450,615,'Blue: eligible sources. Rust outline: selected cell.',21,tsC.muted,'middle');
  return s;
 }
 
@@ -83,20 +103,8 @@ function tsLags(t){
  return s;
 }
 
-function tsHorizon(t){
- let s=tsMath(90,20,720,65,String.raw`T=4:\qquad Y_4=20,\quad X_4=3`,31);
- s+=tsText(450,119,'Assume future X values are supplied.',24,tsC.muted,'middle');
- const x=60,w=260;
- s+=tsText(x+w/2,180,'Forecast',25,tsC.muted,'middle')+tsText(x+1.5*w,180,'Required lag',25,tsC.muted,'middle')+tsText(x+2.5*w,180,'At time 4',25,tsC.muted,'middle');
- s+=tsRect(x,205,3*w,73,'#fff',tsC.rule)+tsMath(x,210,w,63,String.raw`Y_5`,30)+tsMath(x+w,210,w,63,String.raw`Y_4=20`,30)+tsText(x+2.5*w,251,'Known',26,tsC.blue,'middle');
- s+=`<g opacity="${tsClamp(t*2)}">`+tsRect(x,298,3*w,73,'#fff6f2',tsC.rust)+tsMath(x,303,w,63,String.raw`Y_6`,30)+tsMath(x+w,303,w,63,String.raw`Y_5=?`,30,tsC.rust)+tsText(x+2.5*w,344,'Unknown',26,tsC.rust,'middle')+'</g>';
- s+=`<g opacity="${tsClamp((t-.3)/.35)}">`+tsText(65,435,'TabPFN-TS: known future time features.',25,tsC.blue)+tsText(65,486,'Custom lags: recurse, or build horizon-specific inputs.',25,tsC.ink)+'</g>';
- s+=tsText(450,585,'Evaluate by forecasting forward from past data.',24,tsC.muted,'middle');
- return s;
-}
-
-export function renderTimeSeries(view,t){
- const progress=tsClamp(t),views={tsArchitecture,tsTime,tsForecast,tsLags,tsHorizon};
+export function renderTimeSeries(view,t,options={}){
+ const progress=tsClamp(t),views={tsArchitecture,tsTime,tsForecast,tsLags};
  if(!views[view])throw new Error(`Unknown time-series view: ${view}`);
- return tsDefs+views[view](progress);
+ return tsDefs+views[view](progress,options);
 }

@@ -82,6 +82,13 @@ features, a pretrained TabPFN regressor, and predictive distributions for future
 rows. Its table and probability plots are schematic, not model inference.
 A separate custom one-step lag example illustrates the conditional mean
 `10 + 0.6 * previous_y + 2 * previous_x`; it is explicitly distinguished from
-the paper’s non-autoregressive multi-horizon method. The final scene explains
-why future target lags are not yet available. Equations use the existing
+the paper’s non-autoregressive multi-horizon method. Old `#ts-horizon` links now lead to this lagged-value example. Equations use the existing
 vendored KaTeX. Sources and version distinctions are in About this model.
+
+The time-feature table allows selecting any of its 40 cells and either attention
+direction. Across columns, five cells at the same timestamp are eligible; across
+rows, six historical cells in the same column are eligible. These are source
+masks, not measured attention weights. The diagram explicitly assumes one
+feature per token; actual TabPFN-v2 checkpoints can group features. Period 4
+is fixed for this illustration, while TabPFN-TS also estimates seasonal periods
+from historical data before computing sinusoidal input columns.

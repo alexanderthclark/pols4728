@@ -25,3 +25,6 @@ body[data-section="check"] #caption:empty{display:none}
 #check-reveal{color:var(--blue);font-size:16px;margin-top:1.8rem;text-decoration:underline;text-underline-offset:.25em}
 #check-reveal[hidden]{display:none}
 .ts-math .katex-display{margin:0}
+
+#graphic [data-ts-row],#graphic [data-ts-axis]{cursor:pointer}
+#graphic [data-ts-row]:focus-visible,#graphic [data-ts-axis]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
