@@ -127,7 +127,7 @@ function values(data,t,mobile,condition='original',block=0,head=0,q=3){
  const revealed=weights.map((w,i)=>w*clamp(t*weights.length-i)),out=weighted(revealed,vs);
  // Label dominant sources, leaving the remaining rows available through hover.
  const prominent=weights.map(w=>w>=.8*max&&w>=2/weights.length);
- let b=text(x,y-35,'Values',22,C.muted)+text(bx,y-35,'Weights',mobile?20:22,C.muted);
+ let b=text(x,y-35,'Context target values',22,C.muted)+text(bx,y-35,'Weights',mobile?20:22,C.muted);
  if(!mobile&&prominent.some(Boolean))b+=text(525,y-35,'Context row',22,C.muted);
  for(let i=0;i<weights.length;i++){
   const yy=y+i*dy,alpha=clamp(t*weights.length-i),label=`${i+1} · ${queryName(data.context.x[i])} · ${c.labels[i]?'survived':'died'}`;
@@ -140,8 +140,8 @@ function values(data,t,mobile,condition='original',block=0,head=0,q=3){
   }
  }
  b+=arrow(mobile?390:870,130,mobile?390:870,495,C.ink);
- b+=coordinates(out,x,530,mobile?350:820,35,VM,'Weighted mixture');
- b+=text(W/2,605,'The weighted mixture',mobile?20:24,C.muted,'middle');
+ b+=coordinates(out,x,530,mobile?350:820,35,VM,`Head ${head+1} output for ${queryName(data.queries.x[q])} query-target cell`);
+ b+=text(W/2,605,'One head’s output for this query-target cell',mobile?20:24,C.muted,'middle');
  return b;
 }
 function predictions(data,mobile,condition='original',t=1,showVectors=true){const c=data.conditions[condition],base=data.conditions.original,W=mobile?480:900,x=mobile?25:65,vx=mobile?25:300,vw=mobile?240:255,bx=mobile?310:645,bw=mobile?125:180;let b='';data.queries.x.forEach((query,q)=>{const y=90+q*125,p=mix(base.probabilities[q][1],c.probabilities[q][1],t);b+=text(x,y,queryName(query),mobile?23:24);if(showVectors){b+=strip(last(base).embeddings[16+q][2],vx,y+20,vw,25);if(condition!=='original')b+=strip(last(c).embeddings[16+q][2],vx,y+20,vw,25,EM,t);}b+=rect(bx,y+20,bw,25,'#f2f2f2');b+=rect(bx,y+20,bw*p,25,C.blue);b+=text(bx+bw*p,y+7,`${(p*100).toFixed(1)}%`,mobile?20:24,C.blue,p>.86?'end':'start');const oracle=query[0]===query[1]?1/(1+Math.exp(-1)):1/(1+Math.exp(1));b+=line(bx+bw*oracle,y+14,bx+bw*oracle,y+50,C.ink,1,'stroke-dasharray="3 3"');});b+=text(W/2,605,'Dashed marks: generating probabilities',mobile?17:21,C.muted,'middle');return b}
