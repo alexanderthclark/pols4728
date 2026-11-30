@@ -1,7 +1,7 @@
 export const scenes=[
  {id:'start',title:'nanoTabPFN',caption:'',view:'hero',note:''},
  {id:'table',title:'Sixteen encounters.',caption:'Four new encounters need predictions.',view:'table',note:'16 context rows · 4 queries'},
- {id:'embed',title:'A number becomes a vector.',caption:'One representation for every cell.',view:'embed',note:'96 coordinates per cell'},
+ {id:'embed',title:'Embed each cell.',caption:'Learned encoders turn cell values into vectors. Missing query targets get vectors too, using the context-label mean (0.375) as a placeholder input.',view:'embed',note:'96 coordinates per cell'},
  {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},
  {id:'same-value-answer',title:'Initially, yes.',caption:'Attention makes it depend on the encounter.',view:'embeddingAnswer',note:'Here, lie down = 0 starts with that same vector too.'},
  {id:'features',title:'First, across the columns.',caption:'Each context or query row:',equation:String.raw`A_h \in \mathbb{R}^{3\times3}`,view:'features',note:'3 cell tokens × 96 coordinates · block 1 · head 1'},
@@ -10,7 +10,7 @@ export const scenes=[
  {id:'information-flow',title:'Information crosses both axes.',caption:'Across-row attention reads the vectors already updated within each row.',view:'informationFlow',note:'Across the row first. Down the column second.'},
  {id:'values',title:'The values carry information.',caption:'Attention chooses the mixture.',view:'values',note:'Brown · lie down query · block 1 · head 1'},
  {id:'repeat',title:'Refine. Repeat.',caption:'The table passes through three blocks.',view:'repeat',note:'Feature attention · row attention · MLP'},
- {id:'decode',title:'Read the four answers.',caption:'Decode the query-target vectors.',view:'decode',note:'Probability of survival'},
+ {id:'decode',title:'Read the four answers.',caption:'A classifier reads each final query-target vector to predict survival.',view:'decode',note:'These vectors began as placeholder embeddings.'},
  {id:'shuffle',title:'Shuffle the labels.',caption:'Keep the encounters and network fixed.',view:'intervention',condition:'shuffled',note:'The number of survivors stays the same'},
  {id:'embeddings',title:'The final vector changes.',caption:'Follow the same query through both runs.',view:'comparison',condition:'shuffled',note:'Brown bear · lie down'},
  {id:'flip',title:'Reverse the labels.',caption:'Same encounters. Opposite outcomes.',view:'comparison',condition:'flipped',note:'The network weights stay fixed'},
