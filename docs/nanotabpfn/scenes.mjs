@@ -2,6 +2,8 @@ export const scenes=[
  {id:'start',title:'Inside<br>nanoTabPFN.',caption:'Sixteen encounters. One frozen network.',view:'hero',note:'Locally pretrained nanoTabPFN'},
  {id:'table',title:'Sixteen encounters.',caption:'Four new encounters need predictions.',view:'table',note:'16 context rows · 4 queries'},
  {id:'embed',title:'A number becomes a vector.',caption:'One representation for every cell.',view:'embed',note:'96 coordinates per cell'},
+ {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},
+ {id:'same-value-answer',title:'Initially, yes.',caption:'Attention makes it depend on the encounter.',view:'embeddingAnswer',note:'Here, lie down = 0 starts with that same vector too.'},
  {id:'features',title:'First, across the columns.',caption:'Combine information within an encounter.',view:'features',note:'Block 1 · head 1'},
  {id:'rows',title:'Then, across the rows.',caption:'Read the labeled encounters.',view:'rows',note:'Block 1 · head 1'},
  {id:'values',title:'The values carry information.',caption:'Attention chooses the mixture.',view:'values',note:'One query-target cell · one head'},

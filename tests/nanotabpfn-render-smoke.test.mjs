@@ -108,3 +108,12 @@ test('every explorer condition, view, query, block, and head renders in both geo
   assert.equal(checked, 2 * 4 * 3 * 4 * 3 * 4);
 });
 
+
+test('the question and reveal follow the encoding scene and use real attention outputs', () => {
+  const index = scenes.findIndex(s => s.id === 'embed');
+  assert.deepEqual(scenes.slice(index + 1, index + 4).map(s => s.id), ['same-value', 'same-value-answer', 'features']);
+  const answer = renderScene(data, scenes[index + 2], 1, false);
+  for (const label of ['Context 4', 'Context 5', 'Query 1', 'Query 2', 'Before attention', 'After feature attention']) assert.ok(answer.includes(label));
+  const feature = data.conditions.original.stages.find(s => s.id === 'block1-feature');
+  for (const row of [3, 4, 16, 17]) assert.ok(answer.includes(`after feature attention · coordinate 1: ${feature.embeddings[row][0][0].toFixed(5)}`));
+});

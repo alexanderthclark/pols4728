@@ -193,3 +193,20 @@ test('recorded provenance matches the downloadable model source, checkpoint, and
     assert.ok(verified[name].query_independence_error < 2e-6);
   }
 });
+
+test('the comprehension check distinguishes shared initial encoding from contextual representations', () => {
+  const x = [...data.context.x, ...data.queries.x];
+  const original = conditions.original.stages;
+  const initial = original.find(s => s.id === 'embed').embeddings;
+  const contextual = original.find(s => s.id === 'block1-feature').embeddings;
+  const reference = initial[16][0];
+  for (const condition of Object.values(conditions)) {
+    const encoded = condition.stages.find(s => s.id === 'embed').embeddings;
+    x.forEach((row, i) => row.forEach((value, j) => {
+      if (value === 0) assert.deepEqual(encoded[i][j], reference);
+    }));
+  }
+  assert.notDeepEqual(initial[0][2], reference, 'Target zero uses a separate encoder');
+  assert.notDeepEqual(contextual[16][0], contextual[17][0], 'Other predictors can change the brown-zero representation');
+  assert.deepEqual(contextual[4], contextual[6], 'Identical whole context rows still match');
+});

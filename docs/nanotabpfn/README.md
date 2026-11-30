@@ -38,3 +38,9 @@ The Latin Modern fonts are distributed under the
 
 Use `?motion=reduce` to show completed states without animated navigation; the
 system reduced-motion preference has the same effect.
+
+After encoding, a comprehension check asks whether repeated brown-zero cells
+share a vector. The scroll reveal compares four actual initial embeddings with
+their first feature-attention outputs. The shared feature encoder and matching
+column statistics also make brown-zero and lie-down-zero identical initially
+in this particular table; target cells use a different encoder.
