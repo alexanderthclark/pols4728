@@ -185,6 +185,10 @@ test('hosted deep links render their recorded scene with history access denied',
   assert.equal(app.document.body.dataset.ready, 'true');
   assert.equal(app.document.body.dataset.scene, 'zero-vector');
   assert.ok(app.elements.get('graphic').innerHTML.includes('15.8%'));
+  const legacy = await start({ hash: '#row-matrices' });
+  assert.deepEqual(legacy.errors, []);
+  assert.equal(legacy.document.body.dataset.scene, 'rows');
+  assert.equal(legacy.context.location.hash, '#rows');
 });
 
 test('attention captions typeset their LaTeX and clear it when leaving the slide', async () => {
@@ -197,7 +201,8 @@ test('attention captions typeset their LaTeX and clear it when leaving the slide
   app.key('ArrowDown');
   assert.ok(caption.innerHTML.includes(String.raw`A_h \in \mathbb{R}^{20\times16}`));
   app.key('ArrowDown');
-  assert.equal(caption.innerHTML, 'For row attention, each column is a 20 × 96 token matrix.');
+  assert.equal(app.document.body.dataset.scene, 'information-flow');
+  assert.equal(caption.innerHTML, 'Across-row attention reads the vectors already updated within each row.');
 });
 
 test('the attention table changes reader and column with click and keyboard selection', async () => {

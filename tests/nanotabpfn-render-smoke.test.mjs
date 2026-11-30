@@ -84,13 +84,13 @@ function actualPrediction(fragment, condition, query) {
 test('every story scene renders at start, middle, and end; existing scenes also keep mobile geometry', () => {
   let checked = 0;
   for (const mobile of [false, true]) for (const phase of [0, 0.5, 1]) for (const scene of scenes) {
-    if (mobile && (scene.view.startsWith('noise') || ['rowMatrices','informationFlow'].includes(scene.view))) continue;
+    if (mobile && (scene.view.startsWith('noise') || ['informationFlow'].includes(scene.view))) continue;
     const svg = renderScene(data, scene, phase, mobile);
     validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
     if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
     checked++;
   }
-  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !['rowMatrices','informationFlow'].includes(s.view)).length * 3);
+  assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !['informationFlow'].includes(s.view)).length * 3);
   assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
 });
 
@@ -118,22 +118,6 @@ test('the question and reveal follow the encoding scene and use real attention o
   for (const label of ['Context 4', 'Context 5', 'Query 1', 'Query 2', 'Before attention', 'After feature attention']) assert.ok(answer.includes(label));
   const feature = data.conditions.original.stages.find(s => s.id === 'block1-feature');
   for (const row of [3, 4, 16, 17]) assert.ok(answer.includes(`after feature attention · coordinate 1: ${feature.embeddings[row][0][0].toFixed(5)}`));
-});
-
-test('row-attention matrices keep columns separate and use context sources for every reader', () => {
-  const scene = scenes.find(s => s.id === 'row-matrices');
-  assert.ok(scene);
-  const svg = renderScene(data, scene, 1, false);
-  const weights = data.conditions.original.stages.find(s => s.id === 'block1-row').attention.weights;
-  ['Brown', 'Lie down', 'Target'].forEach((label, column) => {
-    for (const reader of [0, 19]) {
-      const name = reader === 0 ? 'Context 1' : 'Query 4';
-      const percent = (weights[column][0][reader][5] * 100).toFixed(3);
-      assert.ok(svg.includes(label + ' column · ' + name + ' reads context 6: ' + percent + '%'));
-    }
-  });
-  assert.equal((svg.match(/>20 × 16</g) ?? []).length, 3);
-  assert.ok(scene.caption.includes('20 × 96'));
 });
 
 test('the attention table exposes all 20 rows and only same-column context sources', () => {
