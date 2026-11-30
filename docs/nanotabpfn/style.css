@@ -4,3 +4,12 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{.story{height:auto}.stage{position:relative;height:700px}.progress,.stage-foot,.controls,.attention-controls,header button{display:none}.explore{padding-top:30px}}
 
 .methods-meta code{overflow-wrap:anywhere}
+
+/* The opening is a centered title page; later scenes retain their side panel. */
+body[data-scene="start"] .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1100px;justify-items:center}
+body[data-scene="start"] .copy{padding:18px 0 0;text-align:center;width:100%}
+body[data-scene="start"] .copy h1{max-width:none;font-size:clamp(58px,6.6vw,96px);line-height:1.06;letter-spacing:-.035em}
+body[data-scene="start"] .copy p{display:none}
+body[data-scene="start"] .visual{max-width:1080px}
+body[data-scene="start"] .visual svg{max-height:680px}
+body[data-scene="start"] .stage-foot{visibility:hidden}

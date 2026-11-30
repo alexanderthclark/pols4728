@@ -1,5 +1,5 @@
-import{scenes}from'./scenes.mjs?v=7';
-import{configure,renderScene,renderExplore}from'./render.mjs?v=7';
+import{scenes}from'./scenes.mjs?v=8';
+import{configure,renderScene,renderExplore}from'./render.mjs?v=8';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
 const reduced=matchMedia('(prefers-reduced-motion:reduce)'),small=matchMedia('(max-width:760px)');
@@ -10,7 +10,7 @@ function rememberScene(id){if(!canUpdateHash)return;try{history.replaceState(nul
 function position(){const span=story.offsetHeight-innerHeight;return clamp((scrollY-story.offsetTop)/span)*scenes.length}
 function update(force=false){scheduled=false;if(!data)return;const p=position(),index=Math.min(scenes.length-1,Math.floor(p)),local=p>=scenes.length?1:p-index,step=reduceMotion()?1:Math.round(local*45)/45;const changed=index!==active;
 if(changed||force){active=index;const s=scenes[index];headline.innerHTML=s.title;caption.textContent=s.caption;$('stage-note').textContent=s.note;$('scroll-cue').textContent=index===0?'Scroll to follow one prediction':index===scenes.length-1?'Explore below':'';if(scrollY<story.offsetTop+story.offsetHeight-innerHeight)rememberScene(s.id);document.body.dataset.scene=s.id;}
-if(changed||force||step!==phase){$('tooltip').hidden=true;phase=step;const mobile=small.matches;graphic.setAttribute('viewBox',mobile?'0 0 480 620':'0 0 900 620');graphic.innerHTML=renderScene(data,scenes[index],step,mobile);graphic.setAttribute('aria-label',scenes[index].title.replace(/<[^>]*>/g,'')+' '+scenes[index].caption);graphic.dataset.phase=String(step);graphic.dataset.scene=scenes[index].id;}
+if(changed||force||step!==phase){$('tooltip').hidden=true;phase=step;const mobile=small.matches;graphic.setAttribute('viewBox',scenes[index].view==='hero'?'0 0 900 600':mobile?'0 0 480 620':'0 0 900 620');graphic.innerHTML=renderScene(data,scenes[index],step,mobile);graphic.setAttribute('aria-label',scenes[index].title.replace(/<[^>]*>/g,'')+' '+scenes[index].caption);graphic.dataset.phase=String(step);graphic.dataset.scene=scenes[index].id;}
 $('progress-fill').style.width=`${clamp(p/scenes.length)*100}%`;}
 function requestUpdate(){if(!scheduled){scheduled=true;requestAnimationFrame(()=>update())}}
 function go(id,behavior='smooth'){if(id==='explore'){document.querySelector('#explore').scrollIntoView({behavior:reduceMotion()?'auto':behavior});return}const i=scenes.findIndex(s=>s.id===id);if(i<0)return;const span=story.offsetHeight-innerHeight;scrollTo({top:story.offsetTop+span*((i+(id==='start'?.03:.85))/scenes.length),behavior:reduceMotion()?'auto':behavior});}

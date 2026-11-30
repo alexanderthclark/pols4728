@@ -10,19 +10,19 @@
     {
       "path": "docs/shap/assets/bread-peace-characters.png",
       "role": "explanatory illustration",
-      "description": "Compact bread-loaf and circular peace-symbol characters with expressive faces and stick limbs, drawn in the course’s monochrome outlined style.",
+      "description": "Compact bread-loaf and circular peace-symbol characters with expressive faces and stick limbs, drawn in the course\u2019s monochrome outlined style.",
       "sha256": "685ef6ffe179f8dd334bbc3c88399dbdc57c148b7f815bfbb899bde962afd3b0",
       "usage": "SHAP story transition introducing the stylized Bread and Peace prediction model. Preserve proportions and transparent background; equation and citation remain real text."
     },
     {
       "path": "docs/shap/assets/earnings-germany-characters.png",
       "role": "explanatory illustration",
-      "description": "Two oversized round body-and-face characters with stick limbs and no separate torsos stand on a shallow tilted map of divided Germany. The smiling western character wears a top hat; the frowning eastern character wears a patched cap and worn shoes. The artwork uses the course’s monochrome outlined style.",
+      "description": "Two oversized round body-and-face characters with stick limbs and no separate torsos stand on a shallow tilted map of divided Germany. The smiling western character wears a top hat; the frowning eastern character wears a patched cap and worn shoes. The artwork uses the course\u2019s monochrome outlined style.",
       "sha256": "2237e2ed40a115db5bd17b7d76c0e07b80ba9870a09a905ede541ea226283e87",
       "usage": "Centered transition before the SHAP earnings interaction example. The map is an institutional analogy, not an empirical earnings model. Preserve proportions, transparency, and native map credit.",
       "references": [
         {
-          "title": "IEG-Maps, Map 360: Länder der Bundesrepublik 1989",
+          "title": "IEG-Maps, Map 360: L\u00e4nder der Bundesrepublik 1989",
           "creators": "Andreas Kunz and Joachim Robert Moeschl",
           "url": "https://www.ieg-maps.uni-mainz.de/mapsp/mapp989d.htm",
           "referenceLicense": "CC BY-NC 4.0 International",
@@ -70,7 +70,7 @@
       "role": "homepage-coronation-decoration",
       "description": "The Columbia crown in Columbia blue, with subtle face shading, a thin lower-right extrusion, and an edge highlight.",
       "sha256": "7f44b9a161586e9444f020a2958be1f53433dee10831bdbc04b9626c72d719d8",
-      "usage": "User-approved colored decoration for the homepage’s one-time idle coronation. The original monochrome course logo and its proportions remain intact; coronation.js changes only eyes, the I’s expression, and the crown. The colored crown is a purposeful exception to the default monochrome artwork guidance.",
+      "usage": "User-approved colored decoration for the homepage\u2019s one-time idle coronation. The original monochrome course logo and its proportions remain intact; coronation.js changes only eyes, the I\u2019s expression, and the crown. The colored crown is a purposeful exception to the default monochrome artwork guidance.",
       "references": [
         {
           "title": "Columbia University header artwork",
@@ -163,14 +163,7 @@
       "role": "tabular-foundation-models-title-illustration",
       "description": "Two round torso-less figures feed small tables into a hand-cranked machine and receive another table. Sparse black outlines on white.",
       "sha256": "423ff4bec57e2a4220e35518fcd69cf3dbb836adc797063fab11f854e76abd47",
-      "usage": "Opening title scene. Preserve the full composition and proportions; title and mathematical explanations remain real text."
-    },
-    {
-      "path": "docs/nanotabpfn/render.mjs",
-      "role": "nanotabpfn-title-illustration",
-      "description": "The hero function draws two round, torso-less figures inspecting a small raised table of cells. Sparse monochrome outlines on white; separate responsive compositions preserve the characters and table.",
-      "sha256": "3eaef5c7088c9a70b6e37ebda1dc903920e5d4e3ed0a7414be87b5f2faa0b1b6",
-      "usage": "Programmatic opening illustration of Inside nanoTabPFN. Preserve full composition, white interiors, proportions, and clear space. The title remains real HTML text."
+      "usage": "Opening title scenes of the tabular foundation models and nanoTabPFN explainers. Preserve the full composition and proportions; title and mathematical explanations remain real text."
     }
   ]
 }

@@ -1,5 +1,5 @@
 export const scenes=[
- {id:'start',title:'Inside<br>nanoTabPFN.',caption:'Sixteen encounters. One frozen network.',view:'hero',note:'Locally pretrained nanoTabPFN'},
+ {id:'start',title:'nanoTabPFN',caption:'',view:'hero',note:''},
  {id:'table',title:'Sixteen encounters.',caption:'Four new encounters need predictions.',view:'table',note:'16 context rows · 4 queries'},
  {id:'embed',title:'A number becomes a vector.',caption:'One representation for every cell.',view:'embed',note:'96 coordinates per cell'},
  {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},

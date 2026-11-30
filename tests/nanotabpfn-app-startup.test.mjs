@@ -115,7 +115,7 @@ test('hosted app initializes the real scene and explorer after loading the recor
   assert.deepEqual(app.errors, []);
   assert.equal(app.document.body.dataset.ready, 'true');
   assert.equal(app.document.body.dataset.scene, 'start');
-  assert.ok(app.elements.get('graphic').innerHTML.includes('<path'));
+  assert.ok(app.elements.get('graphic').innerHTML.includes('tabular-foundation-models/assets/learning-tables.png'));
   assert.ok(app.elements.get('explorer').innerHTML.includes('27.6%'));
   assert.equal(app.counts().fetchCalls, 2);
   assert.equal(app.context.location.hash, '#start');
@@ -156,7 +156,7 @@ test('hosted app stays interactive when its environment rejects history updates'
   const app = await start({ denyHistory: true });
   assert.deepEqual(app.errors, []);
   assert.equal(app.document.body.dataset.ready, 'true');
-  assert.ok(app.elements.get('graphic').innerHTML.includes('<path'));
+  assert.ok(app.elements.get('graphic').innerHTML.includes('tabular-foundation-models/assets/learning-tables.png'));
   assert.equal(app.counts().fetchCalls, 2);
   assert.equal(app.counts().blobCalls, 0);
   assert.equal(app.counts().historyCalls, 1);
