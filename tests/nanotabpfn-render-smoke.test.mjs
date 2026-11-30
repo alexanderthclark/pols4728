@@ -135,3 +135,21 @@ test('row-attention matrices keep columns separate and use context sources for e
   assert.equal((svg.match(/>20 × 16</g) ?? []).length, 3);
   assert.ok(scene.caption.includes('20 × 96'));
 });
+
+test('the attention table exposes all 20 rows and only same-column context sources', () => {
+  const scene = scenes.find(s => s.id === 'rows');
+  for (const reader of [0, 5, 19]) for (const column of [0, 1, 2]) {
+    const svg = renderScene(data, { ...scene, reader, column }, 1, false);
+    const cells = [...svg.matchAll(/<g data-row-reader="(\d+)" data-row-column="(\d+)"([^>]*)>/g)];
+    assert.equal(cells.length, 60);
+    const sources = cells.filter(m => m[3].includes('data-attention-source="true"'));
+    assert.equal(sources.length, 16);
+    assert.ok(sources.every(m => Number(m[1]) < 16 && Number(m[2]) === column));
+    const selected = cells.filter(m => m[3].includes('data-selected-reader="true"'));
+    assert.equal(selected.length, 1);
+    assert.equal(Number(selected[0][1]), reader);
+    assert.equal(Number(selected[0][2]), column);
+    assert.equal(selected[0][3].includes('data-attention-source="true"'), reader < 16);
+    assert.ok(svg.includes('Cell labels shown; attention uses updated vectors.'));
+  }
+});

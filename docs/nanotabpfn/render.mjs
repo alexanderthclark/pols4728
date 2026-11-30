@@ -52,6 +52,51 @@ function rows(data,t,mobile,condition='original',block=0,head=0,q=3){
  b+=text(W/2,610,'Each context target already contains information from its row.',mobile?16:21,C.muted,'middle');
  return b;
 }
+function rowCells(data,column=2,reader=19,t=1){
+ const labels=['Brown','Lie down','Target'],c=data.conditions.original;
+ const col=Number.isInteger(column)&&column>=0&&column<3?column:2;
+ const row=Number.isInteger(reader)&&reader>=0&&reader<20?reader:19;
+ const x=200,w=120,gap=50,y=72,dy=23,h=21,queryGap=24;
+ const rowY=i=>y+i*dy+(i>=16?queryGap:0),sourceFill='#e5eef5';
+ let b='';
+ labels.forEach((label,j)=>{
+  const xx=x+j*(w+gap),selected=j===col;
+  b+=`<g data-row-column="${j}" role="button" tabindex="0" aria-label="Inspect ${label} column" aria-pressed="${selected}" style="cursor:pointer">`;
+  b+=rect(xx-4,24,w+8,37,'#fff')+text(xx+w/2,49,label,22,selected?C.blue:C.muted,'middle');
+  if(selected)b+=line(xx+10,59,xx+w-10,59,C.blue,2);
+  b+='</g>';
+ });
+ for(let i=0;i<20;i++){
+  const yy=rowY(i),isQuery=i>=16,rowLabel=isQuery?`Query ${i-15}`:`Context ${i+1}`;
+  b+=text(x-20,yy+h/2+1,isQuery?i-15:i+1,15,C.muted,'end','dominant-baseline="middle"');
+  for(let j=0;j<3;j++){
+   const xx=x+j*(w+gap),source=i<16&&j===col,selected=i===row&&j===col;
+   const value=j<2?(isQuery?data.queries.x[i-16][j]:data.context.x[i][j]):(isQuery?'?':c.labels[i]);
+   const label=`Inspect ${rowLabel}, ${labels[j]} = ${value}`;
+   b+=`<g data-row-reader="${i}" data-row-column="${j}"${source?' data-attention-source="true"':''}${selected?' data-selected-reader="true"':''} role="button" tabindex="0" aria-label="${escape(label)}" aria-pressed="${selected}" style="cursor:pointer">`;
+   b+=rect(xx,yy,w,h,'#fff',C.rule,.8);
+   if(source)b+=rect(xx,yy,w,h,sourceFill,C.blue,1.1,`opacity="${clamp(t*21-i)}"`);
+   if(selected)b+=rect(xx,yy,w,h,'none',C.rust,3);
+   b+=text(xx+w/2,yy+h/2+1,value,18,selected?C.rust:C.ink,'middle','dominant-baseline="middle"');
+   b+='</g>';
+  }
+ }
+ const contextBottom=rowY(15)+h,queryTop=rowY(16),queryBottom=rowY(19)+h;
+ const bandX=147;
+ b+=`<path d="M${bandX+9} ${y}H${bandX}V${contextBottom}H${bandX+9}M${bandX+9} ${queryTop}H${bandX}V${queryBottom}H${bandX+9}" fill="none" stroke="${C.rule}" stroke-width="1.5"/>`;
+ b+=text(130,(y+contextBottom)/2+6,'Context',20,C.muted,'end')+text(130,(queryTop+queryBottom)/2+6,'Queries',20,C.muted,'end');
+ b+=line(x-4,(contextBottom+queryTop)/2,x+3*w+2*gap+4,(contextBottom+queryTop)/2,C.rule,1,'stroke-dasharray="4 5"');
+ const cellRight=x+col*(w+gap)+w,bracketX=cellRight+16,readerY=rowY(row)+h/2;
+ b+=`<path d="M${cellRight+7} ${y}H${bracketX}V${contextBottom}H${cellRight+7}" fill="none" stroke="${C.blue}" stroke-width="1.5" pathLength="1" stroke-dasharray="${clamp(t/.78)} 1"/>`;
+ const arrival=clamp((t-.78)/.22);
+ if(row>=16)b+=line(bracketX,contextBottom,bracketX,contextBottom+(readerY-contextBottom)*arrival,C.blue,1.5);
+ b+=`<g opacity="${arrival}">`+arrow(bracketX,readerY,cellRight+3,readerY,C.blue,1.5)+'</g>';
+ b+=rect(713,221,21,18,sourceFill,C.blue,1.1)+text(747,235,'16 context',19,C.blue)+text(747,260,'sources',19,C.blue);
+ b+=rect(713,309,21,18,'#fff',C.rust,2.5)+text(747,324,'Reader',19,C.rust);
+ b+=text(713,354,row<16?`Context ${row+1}`:`Query ${row-15}`,19,C.ink)+text(713,380,labels[col],19,C.muted);
+ b+=text(450,602,'Cell labels shown; attention uses updated vectors.',20,C.muted,'middle');
+ return b;
+}
 function rowMatrices(data,t){
  const weights=stage(data.conditions.original,'block1-row').attention.weights,labels=['Brown','Lie down','Target'];
  const x0=135,gap=255,w=220,y=150,h=300,cw=w/16,rh=h/20;
@@ -120,5 +165,5 @@ function comparison(data,t,mobile,condition='shuffled',q=3){const base=data.cond
 function attentionComparison(data,t,mobile,condition='allzero',block=2,head=0,q=3){const a=stage(data.conditions.original,`block${block+1}-row`).attention,b=stage(data.conditions[condition],`block${block+1}-row`).attention,wa=a.weights[2][head][16+q],wb=b.weights[2][head][16+q],W=mobile?480:900,x=mobile?35:90,y=85,bw=mobile?170:290,max=Math.max(...wa,...wb),rx=mobile?275:550;let s=text(x,y-25,'Original',22,C.muted)+text(rx,y-25,condition==='allzero'?'All zero':'Changed',22,C.muted);for(let i=0;i<16;i++){s+=rect(x,y+i*21,bw*wa[i]/max,13,C.blue,'none',1,`data-tip="Context ${i+1}: ${(100*wa[i]).toFixed(2)}%"`)+rect(rx,y+i*21,bw*wb[i]/max*t,13,C.rust,'none',1,`data-tip="Context ${i+1}: ${(100*wb[i]).toFixed(2)}%"`)}if(a.values&&b.values){const va=weighted(wa,a.values[2][head]),vb=weighted(wb,b.values[2][head]);s+=text(x,475,'Resulting mixtures',22,C.muted)+coordinates(va,x,500,bw,34,VM,'Original mixture')+coordinates(vb,rx,500,bw,34,VM,'Changed mixture');}s+=text(W/2,605,'Bar length is attention weight.',mobile?18:22,C.muted,'middle');return s}
 function attentionMaps(data,mobile,condition,block,head,q){const c=data.conditions[condition],f=stage(c,`block${block+1}-feature`).attention.weights[16+q][head],r=stage(c,`block${block+1}-row`).attention.weights[2][head],W=mobile?480:900,cw=mobile?54:72,x=mobile?160:160,yy=mobile?85:130;let s=text(mobile?240:265,mobile?45:65,'Across columns',24,C.ink,'middle');for(let i=0;i<3;i++)for(let j=0;j<3;j++)s+=rect(x+j*cw,yy+i*cw,cw-3,cw-3,color(f[i][j],1),'none',1,`data-tip="Reader ${['brown','lie down','target'][i]} · source ${['brown','lie down','target'][j]}: ${(f[i][j]*100).toFixed(3)}%"`)+text(x+j*cw+cw/2,yy+i*cw+cw/2+6,f[i][j].toFixed(2),mobile?16:20,f[i][j]>.5?'white':C.ink,'middle');['B','A','Y'].forEach((n,j)=>s+=text(x+j*cw+cw/2,yy-12,n,19,C.muted,'middle'));const x2=mobile?45:510,y2=mobile?390:170,ww=mobile?390:335,hh=mobile?37:45;const max=AM;s+=text(x2+ww/2,y2-45,'Across rows',24,C.ink,'middle');for(let i=0;i<4;i++)for(let j=0;j<16;j++)s+=rect(x2+j*ww/16,y2+i*hh,ww/16-1,hh-3,color(r[16+i][j],max),'none',1,`data-tip="${queryName(data.queries.x[i])} reads context ${j+1}: ${(100*r[16+i][j]).toFixed(3)}%"`);s+=rect(x2-4,y2+q*hh-3,ww+8,hh+2,'none',C.ink,1.5);s+=text(x2+ww/2,y2+4*hh+30,'16 context sources',mobile?19:21,C.muted,'middle');if(!mobile)s+=text(x2+ww/2,y2+4*hh+66,'Four query-target readers',19,C.muted,'middle');return s}
 function performance(data,mobile){const W=mobile?480:900;const e=data.evaluation;let b=text(W/2,110,'Measured predictions',mobile?28:34,C.ink,'middle');if(!e)return b+text(W/2,270,'See the recorded evaluation.',22,C.muted,'middle');const result=e.summary??e;const auc=result.original?.mean_auc;const vals=[['nanoTabPFN',auc,C.blue],['Population oracle',1/(1+Math.exp(-1)),C.muted]];if(typeof auc!=='number')return b+text(W/2,290,'Evaluation results in About this model.',mobile?21:25,C.muted,'middle');const x=mobile?35:95,w=W-2*x;vals.forEach(([label,a,col],i)=>{const y=235+i*135;b+=text(x,y-25,label,23,C.ink)+rect(x,y,w,30,'#f0f0f0')+rect(x,y,w*a,30,col)+text(x+w*a,y+65,a.toFixed(3),30,col,'middle')});b+=text(W/2,585,'ROC AUC · higher is better',mobile?20:24,C.muted,'middle');return b}
-export function renderScene(data,scene,phase,mobile){const t=smooth(clamp((phase-.12)/.67)),c=data.conditions.original;let b='';if(scene.view.startsWith('noise'))return frame(renderNoise(data.noise,scene.view,t),scene.title+' '+scene.caption);switch(scene.view){case'hero':b=hero(mobile);break;case'table':b=table(data,{mobile});break;case'embed':b=table(data,{mobile,vectors:stage(c,'embed').embeddings,t,reveal:true});break;case'embeddingQuestion':b=table(data,{mobile:false,spot:(i,j)=>j===0&&(i<16?data.context.x[i][0]:data.queries.x[i-16][0])===0});break;case'embeddingAnswer':b=embeddingAnswer(data,t);break;case'features':b=feature(data,t,mobile);break;case'rows':b=rows(data,t,mobile);break;case'rowMatrices':b=rowMatrices(data,t);break;case'informationFlow':b=informationFlow(data,t);break;case'values':b=values(data,t,mobile);break;case'repeat':{const index=Math.min(2,Math.floor(t*3));const next=stage(c,`block${index+1}-mlp`),prev=index?stage(c,`block${index}-mlp`):stage(c,'block1-row');b=table(data,{mobile,vectors:next.embeddings,from:prev.embeddings,t:clamp(t*3-index)});b+=text(mobile?240:450,605,`Block ${index+1} of 3`,mobile?20:24,C.blue,'middle');break}case'decode':b=predictions(data,mobile);break;case'intervention':b=table(data,{mobile,condition:scene.condition,t,labelsTransition:true});break;case'comparison':b=comparison(data,t,mobile,scene.condition);break;case'attentionComparison':b=attentionComparison(data,t,mobile,scene.condition);break;case'performance':b=performance(data,mobile);break}return frame(b,scene.title.replace(/<[^>]*>/g,'')+' '+scene.caption)}
+export function renderScene(data,scene,phase,mobile){const t=smooth(clamp((phase-.12)/.67)),c=data.conditions.original;let b='';if(scene.view.startsWith('noise'))return frame(renderNoise(data.noise,scene.view,t),scene.title+' '+scene.caption);switch(scene.view){case'hero':b=hero(mobile);break;case'table':b=table(data,{mobile});break;case'embed':b=table(data,{mobile,vectors:stage(c,'embed').embeddings,t,reveal:true});break;case'embeddingQuestion':b=table(data,{mobile:false,spot:(i,j)=>j===0&&(i<16?data.context.x[i][0]:data.queries.x[i-16][0])===0});break;case'embeddingAnswer':b=embeddingAnswer(data,t);break;case'features':b=feature(data,t,mobile);break;case'rows':b=rowCells(data,scene.column,scene.reader,t);break;case'rowMatrices':b=rowMatrices(data,t);break;case'informationFlow':b=informationFlow(data,t);break;case'values':b=values(data,t,mobile);break;case'repeat':{const index=Math.min(2,Math.floor(t*3));const next=stage(c,`block${index+1}-mlp`),prev=index?stage(c,`block${index}-mlp`):stage(c,'block1-row');b=table(data,{mobile,vectors:next.embeddings,from:prev.embeddings,t:clamp(t*3-index)});b+=text(mobile?240:450,605,`Block ${index+1} of 3`,mobile?20:24,C.blue,'middle');break}case'decode':b=predictions(data,mobile);break;case'intervention':b=table(data,{mobile,condition:scene.condition,t,labelsTransition:true});break;case'comparison':b=comparison(data,t,mobile,scene.condition);break;case'attentionComparison':b=attentionComparison(data,t,mobile,scene.condition);break;case'performance':b=performance(data,mobile);break}return frame(b,scene.title.replace(/<[^>]*>/g,'')+' '+scene.caption)}
 export function renderExplore(data,{view='embeddings',condition='shuffled',query=3,block=2,head=0,mobile=false}){const b=view==='embeddings'?comparison(data,1,mobile,condition,query):view==='attention'?attentionMaps(data,mobile,condition,block,head,query):values(data,1,mobile,condition,block,head,query);return frame(b,`Inspect ${view}, ${condition} labels, ${queryName(data.queries.x[query])}, block ${block+1}, head ${head+1}.`)}

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
+const katex = createRequire(import.meta.url)('../docs/neural-networks/vendor/katex/katex.min.js');
 
 const root = new URL('../', import.meta.url);
 const [html, data, noise] = await Promise.all([
@@ -42,6 +44,7 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
       dispatch(name, event = {}) {
         for (const fn of listeners.get(name) ?? []) fn({ target: this, preventDefault() {}, ...event });
       },
+      querySelector() { return null; },
       showModal() { this.open = true; },
       close() { this.open = false; },
       scrollIntoView(options) { scrolls.push(options); context.scrollY = elements.get('story').offsetHeight; },
@@ -81,7 +84,7 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
     },
   };
   const context = vm.createContext({
-    document, location, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob, URLSearchParams,
+    document, location, katex, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob, URLSearchParams,
     matchMedia: query => ({ matches: query.includes('prefers-reduced-motion') && systemReduced, addEventListener() {} }),
     addEventListener(name, fn) {
       if (!events.has(name)) events.set(name, []);
@@ -182,4 +185,28 @@ test('hosted deep links render their recorded scene with history access denied',
   assert.equal(app.document.body.dataset.ready, 'true');
   assert.equal(app.document.body.dataset.scene, 'zero-vector');
   assert.ok(app.elements.get('graphic').innerHTML.includes('15.8%'));
+});
+
+test('attention captions typeset their LaTeX and clear it when leaving the slide', async () => {
+  const app = await start({ hash: '#features' });
+  assert.deepEqual(app.errors, []);
+  const caption = app.elements.get('caption');
+  assert.match(caption.innerHTML, /class="katex"/);
+  assert.match(caption.innerHTML, /<math /);
+  assert.ok(caption.innerHTML.includes(String.raw`A_h \in \mathbb{R}^{3\times3}`));
+  app.key('ArrowDown');
+  assert.ok(caption.innerHTML.includes(String.raw`A_h \in \mathbb{R}^{20\times16}`));
+  app.key('ArrowDown');
+  assert.equal(caption.innerHTML, 'For row attention, each column is a 20 × 96 token matrix.');
+});
+
+test('the attention table changes reader and column with click and keyboard selection', async () => {
+  const app = await start({ hash: '#rows' });
+  const graphic = app.elements.get('graphic');
+  assert.match(graphic.innerHTML, /data-row-reader="19" data-row-column="2" data-selected-reader="true"/);
+  graphic.dispatch('click', { type: 'click', target: { closest: () => ({ dataset: { rowReader: '5', rowColumn: '0' } }) } });
+  assert.match(graphic.innerHTML, /data-row-reader="5" data-row-column="0" data-attention-source="true" data-selected-reader="true"/);
+  graphic.dispatch('keydown', { type: 'keydown', key: 'Enter', target: { closest: () => ({ dataset: { rowColumn: '1' } }) } });
+  assert.match(graphic.innerHTML, /data-row-reader="5" data-row-column="1" data-attention-source="true" data-selected-reader="true"/);
+  assert.deepEqual(app.errors, []);
 });
