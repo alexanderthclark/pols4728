@@ -5,7 +5,7 @@ export const scenes=[
  {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},
  {id:'same-value-answer',title:'Initially, yes.',caption:'Attention makes it depend on the encounter.',view:'embeddingAnswer',note:'Here, lie down = 0 starts with that same vector too.'},
  {id:'features',title:'First, across the columns.',caption:'Each context or query row: Aₕ ∈ ℝ³ˣ³.',view:'features',note:'3 cell tokens × 96 coordinates · block 1 · head 1'},
- {id:'rows',title:'Then, across the rows.',caption:'Each column has a 20 × 16 attention matrix per head. Here we show one query target’s row.',view:'rows',note:'20 readers (16 context + 4 queries) · 16 context sources · head 1'},
+ {id:'rows',title:'Then, across the rows.',caption:'Each column: Aₕ ∈ ℝ²⁰ˣ¹⁶.',view:'rows',note:'20 readers (16 context + 4 queries) · 16 context sources · head 1'},
  {id:'row-matrices',title:'One column at a time.',caption:'For row attention, each column is a 20 × 96 token matrix.',view:'rowMatrices',note:'16 context rows + 4 queries · block 1 · head 1'},
  {id:'information-flow',title:'Information crosses both axes.',caption:'Across-row attention reads the vectors already updated within each row.',view:'informationFlow',note:'Across the row first. Down the column second.'},
  {id:'values',title:'The values carry information.',caption:'Attention chooses the mixture.',view:'values',note:'Brown · lie down query · block 1 · head 1'},
