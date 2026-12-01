@@ -43,3 +43,12 @@ body[data-scene="ts-time"] .copy{display:none}
 body[data-scene="ts-time"] .visual{max-width:1250px;margin:auto}
 body[data-scene="ts-time"] .stage-foot{height:auto;min-height:40px;align-items:center;font-size:14px}
 body[data-scene="ts-time"] #stage-note{max-width:1150px}
+
+/* Introduce the bear rule with a centered heading above the whole tree. */
+body[data-scene="bear-rule"] .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1250px;justify-items:center}
+body[data-scene="bear-rule"] .copy{padding:20px 0 4px;text-align:center;width:100%}
+body[data-scene="bear-rule"] .copy h1{max-width:none;font-size:clamp(40px,4.4vw,62px);line-height:1.1;letter-spacing:-.035em}
+body[data-scene="bear-rule"] .copy p{max-width:none;margin:.65rem auto 0;font-size:clamp(19px,1.8vw,26px)}
+body[data-scene="bear-rule"] .visual{max-width:1050px;position:relative;align-self:stretch;height:auto}
+body[data-scene="bear-rule"] .visual svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0}
+body[data-scene="bear-rule"] .stage-foot{height:auto;min-height:30px}
