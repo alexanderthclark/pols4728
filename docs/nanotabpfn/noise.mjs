@@ -1,5 +1,5 @@
 import {clamp,escape,maxAbs} from './math.mjs';
-import {bearComparisonResults} from '../tabular-foundation-models/bear-comparison-results.mjs?v=34';
+import {noiseSweepResults} from './data/noise-sweep-results.mjs?v=35';
 
 const NC={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5'};
 const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${escape(s)}</text>`;
@@ -52,25 +52,60 @@ function noisePerformance(n,t){
  return b;
 }
 
-function largerModelBenchmark(){
- let b=nt(450,70,'Mean test ROC AUC',27,NC.muted,'middle');
- b+=nt(460,155,'0 noise columns',24,NC.muted,'middle')+nt(740,155,'10 noise columns',24,NC.muted,'middle');
- b+='<line x1="45" y1="180" x2="870" y2="180" stroke="'+NC.rule+'"/>';
- [{id:'tabicl_v2',label:'TabICLv2',color:NC.blue},{id:'random_forest',label:'Random forest',color:NC.rust}].forEach((model,i)=>{
-  const y=275+i*145;
-  b+=nt(50,y,model.label,30,model.color);
-  ['signal_only','continuous_noise'].forEach((id,j)=>{
-   const score=bearComparisonResults.cases.find(c=>c.model===model.id&&c.id===id).mean_auc;
-   b+=nt(460+j*280,y+5,score.toFixed(3),52,model.color,'middle',`data-tip="${escape(model.label)} · ${id==='signal_only'?'0':'10'} noise columns · mean ROC AUC ${score.toFixed(6)}"`);
+export function noiseSweepPlot(results){
+ const {metadata,summary}=results;
+ const models=[
+  {id:'nanotabpfn',label:'nanoTabPFN',color:'#6990af',width:2.5},
+  {id:'tabicl_v2',label:'TabICLv2',color:NC.blue,width:4.5},
+  {id:'random_forest',label:'Random forest',color:NC.rust,width:4.5},
+ ];
+ const left=105,right=850,top=110,bottom=490,floor=.5;
+ const ceiling=Math.max(.75,Math.ceil(Math.max(...summary.map(r=>r.mean_auc))*20)/20);
+ const x=count=>left+(right-left)*count/64,y=auc=>bottom-(auc-floor)/(ceiling-floor)*(bottom-top);
+ const below=summary.some(r=>r.mean_auc<floor);
+ let b=`<defs><clipPath id="noise-sweep-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
+ models.forEach((model,i)=>{
+  const at=115+i*252;
+  b+=`<line x1="${at}" y1="38" x2="${at+42}" y2="38" stroke="${model.color}" stroke-width="${model.width}"/>`;
+  b+=nt(at+54,45,model.label,22,model.color);
+ });
+ b+=nt(left,85,'Mean ROC AUC',21,NC.muted);
+ for(let tick=floor;tick<ceiling+.001;tick+=.05){
+  const at=y(tick);
+  b+=`<line x1="${left}" y1="${at}" x2="${right}" y2="${at}" stroke="${NC.rule}" stroke-opacity=".65"/>`;
+  b+=nt(left-18,at+6,tick.toFixed(2),19,NC.muted,'end');
+ }
+ for(const tick of [0,8,16,24,32,40,48,56,64]){
+  const at=x(tick);
+  b+=`<line x1="${at}" y1="${bottom}" x2="${at}" y2="${bottom+6}" stroke="${NC.muted}"/>`;
+  b+=nt(at,bottom+30,tick,19,NC.muted,'middle');
+ }
+ b+=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="${NC.muted}"/>`;
+ const oracle=metadata.population_oracle_auc;
+ b+=`<line data-series="oracle" x1="${left}" y1="${y(oracle)}" x2="${right}" y2="${y(oracle)}" stroke="${NC.muted}" stroke-width="1.7" stroke-dasharray="7 6"/>`;
+ b+=nt(right,y(oracle)-10,`Oracle ${oracle.toFixed(3)}`,19,NC.muted,'end');
+ models.forEach((model,modelIndex)=>{
+  const rows=summary.filter(r=>r.model===model.id).sort((a,b)=>a.n_noise-b.n_noise);
+  const path=rows.map((r,i)=>`${i?'L':'M'}${x(r.n_noise)},${y(r.mean_auc)}`).join(' ');
+  b+=`<path data-series="${model.id}" d="${path}" fill="none" stroke="${model.color}" stroke-width="${model.width}" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#noise-sweep-clip)"/>`;
+  rows.forEach(r=>{
+   const cx=x(r.n_noise),cy=y(r.mean_auc),triangleY=bottom+2+modelIndex*7;
+   const tip=`${model.label} · ${r.n_noise} noise columns · mean ROC AUC ${r.mean_auc.toFixed(4)} · ${r.n_seeds} seeds`;
+   if(r.mean_auc<floor){
+    b+=`<path data-below-axis="${model.id}" d="M${cx-3},${triangleY} L${cx+3},${triangleY} L${cx},${triangleY+5} Z" fill="${model.color}" data-tip="${escape(tip)}"/>`;
+   }else{
+    b+=`<circle cx="${cx}" cy="${cy}" r="5" fill="transparent" data-tip="${escape(tip)}"/>`;
+   }
   });
  });
- b+=nt(450,550,`Population oracle: ${bearComparisonResults.metadata.population_oracle_auc.toFixed(3)}`,22,NC.muted,'middle');
+ b+=nt((left+right)/2,553,'Noise columns',23,NC.muted,'middle');
+ if(below)b+=nt((left+right)/2,594,'Triangles mark means below 0.50; hover for the values.',17,NC.muted,'middle');
  return b;
 }
 
 export function renderNoise(noise,view,t){
  if(view==='noiseInputs')return noiseInputs(noise,t);
  if(view==='noiseOutputs')return noiseOutputs(noise,t);
- if(view==='noiseBenchmark')return largerModelBenchmark();
+ if(view==='noiseBenchmark')return noiseSweepPlot(noiseSweepResults);
  return noisePerformance(noise,t);
 }

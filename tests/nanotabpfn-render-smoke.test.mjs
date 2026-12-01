@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 globalThis.katex = createRequire(import.meta.url)('../docs/neural-networks/vendor/katex/katex.min.js');
 import { configure, renderScene, renderExplore } from '../docs/nanotabpfn/render.mjs';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
-import { bearComparisonResults } from '../docs/tabular-foundation-models/bear-comparison-results.mjs';
+import { noiseSweepResults } from '../docs/nanotabpfn/data/noise-sweep-results.mjs';
 
 const root = new URL('../', import.meta.url);
 const data = JSON.parse(await readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8'));
@@ -125,27 +125,37 @@ test('the question and reveal follow the encoding scene and use real attention o
   for (const row of [3, 4, 16, 17]) assert.ok(answer.includes(`after feature attention · coordinate 1: ${feature.embeddings[row][0][0].toFixed(5)}`));
 });
 
-test('the larger-model comparison preserves the measured means and distinguishes its sample size', () => {
-  const index = scenes.findIndex(s => s.id === 'noise-performance');
-  const scene = scenes[index + 1], benchmark = bearComparisonResults;
-  assert.equal(scene.id, 'noise-benchmark');
-  assert.match(scene.caption, /Separate benchmark: 8,000 labeled encounters/);
-  assert.match(scenes[index].note, /16 context rows/);
-  assert.equal(benchmark.metadata.n_train, 8000);
+test('the noise sweep plots all measured counts and recomputes means from the paired runs', () => {
+  const scene = scenes.find(s => s.id === 'noise-benchmark'), benchmark = noiseSweepResults;
+  assert.match(scene.note, /All models: 16 labeled encounters/);
+  assert.equal(benchmark.metadata.n_context, 16);
   assert.equal(benchmark.metadata.n_test, 2000);
-  assert.equal(benchmark.metadata.n_noise, 10);
+  const counts = Array.from({length:65},(_,i)=>i);
+  assert.deepEqual(benchmark.metadata.noise_counts, counts);
+  assert.equal(benchmark.metadata.seeds.length, 12);
+  assert.equal(benchmark.summary.length, 195);
   const svg = renderScene(data, scene, 1, false);
-  for (const model of ['tabicl_v2', 'random_forest']) for (const id of ['signal_only', 'continuous_noise']) {
-    const rows = benchmark.records.filter(r => r.model === model && r.id === id);
-    assert.equal(rows.length, 12);
-    assert.deepEqual(rows.map(r => r.seed).sort((a,b) => a-b), benchmark.metadata.seeds);
-    assert.ok(rows.every(r => r.n_train === 8000 && r.n_test === 2000 && r.n_features === (id === 'signal_only' ? 2 : 12)));
-    const mean = rows.reduce((sum, r) => sum + r.auc, 0) / rows.length;
-    const summary = benchmark.cases.find(r => r.model === model && r.id === id);
-    assert.ok(Math.abs(mean - summary.mean_auc) < 1e-12);
-    assert.ok(svg.includes(`mean ROC AUC ${mean.toFixed(6)}`));
-    assert.ok(svg.includes(`>${mean.toFixed(3)}</text>`));
+  assert.match(svg, /data-series="oracle"[^>]+stroke-dasharray=/);
+  assert.ok(svg.includes('>0.50</text>'));
+  const widths = {};
+  for (const model of ['nanotabpfn', 'tabicl_v2', 'random_forest']) {
+    const path = svg.match(new RegExp(`<path data-series="${model}" d="([^"]+)"[^>]+stroke-width="([^"]+)"`));
+    assert.ok(path, model);
+    assert.equal((path[1].match(/[ML]/g)||[]).length,65);
+    widths[model] = Number(path[2]);
+    for (const n_noise of counts) {
+      const rows = benchmark.records.filter(r => r.model === model && r.n_noise === n_noise);
+      assert.equal(rows.length, 12);
+      assert.deepEqual(rows.map(r=>r.seed).sort((a,b)=>a-b), benchmark.metadata.seeds);
+      const mean = rows.reduce((sum,r)=>sum+r.auc,0)/rows.length;
+      const summary = benchmark.summary.find(r=>r.model===model && r.n_noise===n_noise);
+      assert.ok(Math.abs(mean-summary.mean_auc)<1e-12);
+      assert.ok(svg.includes(`${n_noise} noise columns · mean ROC AUC ${mean.toFixed(4)}`));
+      if (mean < .5) assert.ok(svg.includes(`data-below-axis="${model}"`));
+    }
   }
+  assert.ok(widths.tabicl_v2 > widths.nanotabpfn);
+  assert.ok(widths.random_forest > widths.nanotabpfn);
 });
 
 test('the attention table exposes all 20 rows and only same-column context sources', () => {

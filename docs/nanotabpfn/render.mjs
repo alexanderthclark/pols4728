@@ -1,4 +1,4 @@
-import{renderNoise}from'./noise.mjs?v=34';
+import{renderNoise}from'./noise.mjs?v=35';
 import{renderTimeSeries}from'./timeseries.mjs?v=26';
 import{renderResidual}from'./residual.mjs?v=22';
 import{clamp,mix,smooth,escape,difference,weighted,stage,last,queryName,maxAbs}from'./math.mjs';
