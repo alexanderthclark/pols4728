@@ -1,5 +1,5 @@
 import {clamp,escape,maxAbs} from './math.mjs';
-import {noiseSweepResults} from './data/noise-sweep-results.mjs?v=35';
+import {noiseSweepResults} from './data/noise-sweep-results.mjs?v=36';
 
 const NC={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5'};
 const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${escape(s)}</text>`;

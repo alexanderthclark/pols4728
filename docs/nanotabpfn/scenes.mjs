@@ -8,7 +8,7 @@ export const scenes=[
  {id:'features',title:'First, across the columns.',caption:'Each context or query row:',equation:String.raw`A_h \in \mathbb{R}^{3\times3}`,view:'features',note:'3 cell tokens × 96 coordinates · block 1 · attention weights: head 1'},
  {id:'rows',title:'Then, across the rows.',caption:'Each column:',equation:String.raw`A_h \in \mathbb{R}^{20\times16}`,view:'rows',note:'20 readers (16 context + 4 queries) · 16 context sources · head 1'},
  {id:'information-flow',title:'Information crosses both axes.',caption:'Across-row attention reads the vectors already updated within each row.',view:'informationFlow',note:''},
- {id:'values',title:'The values carry information.',caption:'Attention mixes projected source embeddings.',equation:String.raw`H_h=A_hV_h`,view:'values',note:'One row of H gives one cell’s 24-coordinate head output · block 1 · head 1'},
+ {id:'values',title:'',caption:'Updating the target cell of a brown–lie down query.',view:'values',note:''},
  {id:'attention-product',title:'What does attention multiply?',caption:'The value vectors from eligible source cells.',view:'attentionProduct',note:'Across columns instead: (3 × 3)(3 × 24) = 3 × 24 · per row and head'},
  {id:'residual-update',title:'One complete block.',caption:'',view:'residualBlock',note:'LayerNorm acts on each cell’s 96 coordinates. Each attention module has its own learned projections.'},
  {id:'repeat',title:'Refine. Repeat.',caption:'The table passes through three blocks.',view:'repeat',note:'Feature attention · row attention · MLP'},
