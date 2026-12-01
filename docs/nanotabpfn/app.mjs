@@ -1,6 +1,6 @@
 import '../neural-networks/vendor/katex/katex.min.js';
 import{scenes}from'./scenes.mjs?v=31';
-import{configure,renderScene,renderExplore}from'./render.mjs?v=27';
+import{configure,renderScene,renderExplore}from'./render.mjs?v=32';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
 const reduced=matchMedia('(prefers-reduced-motion:reduce)'),small=matchMedia('(max-width:760px)');

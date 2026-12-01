@@ -50,9 +50,8 @@ function bearRule(data){
   b+=rect(leaf.x-83,350,166,75,high?'#eef3f7':'#fbf1ed',tone,1.2)+text(leaf.x,400,`${(leaf.p*100).toFixed(1)}%`,38,tone,'middle');
  }
  b+=text(450,462,'Probability of survival',23,C.muted,'middle');
- b+=text(450,540,'CART chooses one split at a time.',26,C.ink,'middle');
- b+=text(450,578,'Either first split leaves both groups at 50% in the population.',22,C.muted,'middle');
- b+=text(450,610,'Greedy splitting can miss the interaction.',22,C.muted,'middle');
+ b+=text(450,540,'We will test how well TFMs learn this relationship.',26,C.ink,'middle');
+ b+=text(450,578,'Recall CART-based algorithms struggled.',22,C.muted,'middle');
  return b;
 }
 function feature(data,t,mobile,condition='original',block=0,head=0,q=3){const c=data.conditions[condition],s=stage(c,`block${block+1}-feature`),before=block?stage(c,`block${block}-mlp`):stage(c,'embed');const v0=before.embeddings[16+q],v1=s.embeddings[16+q],w=s.attention.weights[16+q][head][2];const W=mobile?480:900,x=mobile?30:95,gap=mobile?20:45,cw=(W-2*x-2*gap)/3,yy=mobile?170:185;let b=text(W/2,80,queryName(data.queries.x[q]),mobile?23:28,C.ink,'middle');['Brown','Lie down','Target'].forEach((label,j)=>{const xx=x+j*(cw+gap);b+=text(xx+cw/2,yy-25,label,20,C.muted,'middle');b+=strip(v0[j],xx,yy,cw,40,EM);b+=rect(xx,yy,cw,40,'none',j===2?C.blue:C.rule,j===2?2:1);});
