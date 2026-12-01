@@ -6,6 +6,8 @@ globalThis.katex = createRequire(import.meta.url)('../docs/neural-networks/vendo
 import { configure, renderScene, renderExplore } from '../docs/nanotabpfn/render.mjs';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
 import { noiseSweepResults } from '../docs/nanotabpfn/data/noise-sweep-results.mjs';
+import { contextSweepResults } from '../docs/nanotabpfn/data/context-sweep-results.mjs';
+import { contextSweepSummary, blendContextSummaries } from '../docs/nanotabpfn/noise.mjs';
 
 const root = new URL('../', import.meta.url);
 const data = JSON.parse(await readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8'));
@@ -125,37 +127,73 @@ test('the question and reveal follow the encoding scene and use real attention o
   for (const row of [3, 4, 16, 17]) assert.ok(answer.includes(`after feature attention · coordinate 1: ${feature.embeddings[row][0][0].toFixed(5)}`));
 });
 
-test('the noise sweep plots all measured counts and recomputes means from the paired runs', () => {
-  const scene = scenes.find(s => s.id === 'noise-benchmark'), benchmark = noiseSweepResults;
+test('the context sweep plots all measured counts and recomputes means from the paired runs', () => {
+  const scene = scenes.find(s => s.id === 'noise-benchmark'), benchmark = contextSweepResults;
   assert.match(scene.note, /All models: 16 labeled encounters/);
-  assert.equal(benchmark.metadata.n_context, 16);
+  assert.deepEqual(benchmark.metadata.context_sizes,[16,256,1024]);
   assert.equal(benchmark.metadata.n_test, 2000);
   const counts = Array.from({length:65},(_,i)=>i);
   assert.deepEqual(benchmark.metadata.noise_counts, counts);
   assert.equal(benchmark.metadata.seeds.length, 12);
-  assert.equal(benchmark.summary.length, 195);
-  const svg = renderScene(data, scene, 1, false);
-  assert.match(svg, /data-series="oracle"[^>]+stroke-dasharray=/);
-  assert.ok(svg.includes('>0.50</text>'));
-  const widths = {};
-  for (const model of ['nanotabpfn', 'tabicl_v2', 'random_forest']) {
-    const path = svg.match(new RegExp(`<path data-series="${model}" d="([^"]+)"[^>]+stroke-width="([^"]+)"`));
-    assert.ok(path, model);
-    assert.equal((path[1].match(/[ML]/g)||[]).length,65);
-    widths[model] = Number(path[2]);
-    for (const n_noise of counts) {
-      const rows = benchmark.records.filter(r => r.model === model && r.n_noise === n_noise);
-      assert.equal(rows.length, 12);
-      assert.deepEqual(rows.map(r=>r.seed).sort((a,b)=>a-b), benchmark.metadata.seeds);
-      const mean = rows.reduce((sum,r)=>sum+r.auc,0)/rows.length;
-      const summary = benchmark.summary.find(r=>r.model===model && r.n_noise===n_noise);
-      assert.ok(Math.abs(mean-summary.mean_auc)<1e-12);
-      assert.ok(svg.includes(`${n_noise} noise columns · mean ROC AUC ${mean.toFixed(4)}`));
-      if (mean < .5) assert.ok(svg.includes(`data-below-axis="${model}"`));
+  assert.equal(benchmark.summary.length,3*3*65);
+  assert.equal(benchmark.records.length,3*3*65*12);
+  const widths = {},colors={},axes=[];
+  for(const n_context of benchmark.metadata.context_sizes){
+    const svg=renderScene(data,{...scene,contextSize:n_context},1,false);
+    validSvg(svg,`noise benchmark/context ${n_context}`);
+    assert.match(svg, /data-series="oracle"[^>]+stroke-dasharray=/);
+    assert.ok(svg.includes('>0.50</text>'));
+    axes.push([...svg.matchAll(/<line\b[^>]*>/g)].map(m=>m[0]));
+    for (const model of ['nanotabpfn', 'tabicl_v2', 'random_forest']) {
+      const path = svg.match(new RegExp(`<path data-series="${model}" d="([^"]+)"[^>]+stroke="([^"]+)" stroke-width="([^"]+)"`));
+      assert.ok(path, model);
+      assert.equal((path[1].match(/[ML]/g)||[]).length,65);
+      colors[model]=path[2];widths[model] = Number(path[3]);
+      for (const n_noise of counts) {
+        const rows = benchmark.records.filter(r => r.model === model && r.n_context===n_context && r.n_noise === n_noise);
+        assert.equal(rows.length, 12);
+        assert.deepEqual(rows.map(r=>r.seed).sort((a,b)=>a-b), benchmark.metadata.seeds);
+        const mean = rows.reduce((sum,r)=>sum+r.auc,0)/rows.length;
+        const summary = benchmark.summary.find(r=>r.model===model && r.n_context===n_context && r.n_noise===n_noise);
+        assert.ok(Math.abs(mean-summary.mean_auc)<1e-12);
+        assert.equal(summary.n_seeds,12);
+        assert.ok(svg.includes(`${n_context.toLocaleString()} context rows · ${n_noise} noise columns · mean ROC AUC ${mean.toFixed(4)}`));
+        if (mean < .5) assert.ok(svg.includes(`data-below-axis="${model}"`));
+        if(n_context===16){
+          const original=noiseSweepResults.summary.find(r=>r.model===model&&r.n_noise===n_noise);
+          assert.equal(summary.mean_auc,original.mean_auc,'The original sixteen-context benchmark remains unchanged');
+        }
+      }
     }
   }
+  assert.deepEqual(axes[0],axes[1],'All context sizes share the same axes and oracle');
+  assert.deepEqual(axes[0],axes[2]);
+  assert.deepEqual(colors,{nanotabpfn:'#6990af',tabicl_v2:'#234e70',random_forest:'#a54f32'});
   assert.ok(widths.tabicl_v2 > widths.nanotabpfn);
   assert.ok(widths.random_forest > widths.nanotabpfn);
+});
+
+test('context interpolation joins recorded endpoints while suppressing intermediate measurement tooltips',()=>{
+  const scene=scenes.find(s=>s.id==='noise-benchmark');
+  const from=contextSweepSummary(contextSweepResults,16),to=contextSweepSummary(contextSweepResults,1024);
+  assert.equal(from.length,195);assert.equal(to.length,195);
+  assert.deepEqual(blendContextSummaries(from,to,1),to);
+  const first=blendContextSummaries(from,to,0),mid=blendContextSummaries(from,to,.5);
+  for(const row of mid){
+    const a=from.find(r=>r.model===row.model&&r.n_noise===row.n_noise),b=to.find(r=>r.model===row.model&&r.n_noise===row.n_noise);
+    assert.ok(Math.abs(row.mean_auc-(a.mean_auc+b.mean_auc)/2)<1e-12);
+    assert.equal(first.find(r=>r.model===row.model&&r.n_noise===row.n_noise).mean_auc,a.mean_auc);
+  }
+  const geometry=svg=>[...svg.matchAll(/<path data-series="(?:nanotabpfn|tabicl_v2|random_forest)" d="([^"]+)"/g)].map(m=>m[1]);
+  const initial=renderScene(data,{...scene,contextSize:16},1,false);
+  const atStart=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:0},1,false);
+  assert.deepEqual(geometry(atStart),geometry(initial));
+  const halfway=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:.5},1,false);
+  validSvg(halfway,'context transition');assert.doesNotMatch(halfway,/data-tip=/);
+  const end=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:1},1,false);
+  const measured=renderScene(data,{...scene,contextSize:1024},1,false);
+  assert.equal(end,measured);
+  assert.equal((end.match(/data-tip=/g)??[]).length,195);
 });
 
 test('the attention table exposes all 20 rows and only same-column context sources', () => {

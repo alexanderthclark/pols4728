@@ -56,7 +56,7 @@ no positional encodings; shared encoders and attention permit variable width.
 The noise section compares final query-target embeddings, survival
 predictions, and held-out ROC AUC as irrelevant columns are added. The plotted single draw uses
 seed 472806, nested across column counts. Repeated noise draws and a paired
-64-context, 2,000-test-row evaluation are recorded in `data/noise-traces.json`.
+64-seed, sixteen-context-row, 2,000-test-row evaluation are recorded in `data/noise-traces.json`.
 Three added columns stay within the checkpoint’s 2–5-feature pretraining range;
 sixteen and sixty-four exceed it. Run `examples/nanotabpfn/noise_experiment.py`
 from the repository to reproduce this extension. The existing model download
@@ -101,8 +101,9 @@ with values supplied for future rows. The period explanation is a footnote.
 Across-column attention is now 7-by-7; across-row attention remains 8-by-6.
 The following forecast scene carries the same complete query row forward.
 
-The values scene identifies the head output as `H_h = A_h V_h`. Two following
-slides expand the product dimensions and the exact post-norm residual block:
+The values scene illustrates the sources used to update one brown–lie-down
+query's target cell. Two following slides give `H_h = A_h V_h`, its product
+dimensions, and the exact post-norm residual block:
 feature attention, row attention using context sources, then the cellwise MLP.
 Four 24-coordinate heads concatenate and project to a 96-coordinate update.
 The table retains shape 20 × 3 × 96 throughout. `residual.mjs` renders these
@@ -128,10 +129,27 @@ leaves. The CART reminder concerns zero marginal signal in the balanced
 population, not an inability to represent the rule or a claim of zero empirical
 split gain in the sixteen displayed rows. Details are in About this model.
 
-After the nanoTabPFN noise curve, `noise-benchmark` shows the existing TabICLv2
-and random-forest comparison at zero and ten uniform noise columns. It imports
-`../tabular-foundation-models/bear-comparison-results.mjs` directly. The visible
-caption identifies this as a separate benchmark with 8,000 labeled rows; the
-nano slide identifies its sixteen-row context. These results are not a matched
-comparison with nanoTabPFN. About this model gives settings, sampling differences,
-and links to the original per-seed measurements and reproducible script.
+After the nanoTabPFN noise curve, `noise-benchmark` compares nanoTabPFN, TabICLv2,
+and random forest at every integer noise count from zero through sixty-four.
+The context buttons select 16, 256, or 1,024 labeled rows and animate all three
+curves for 450 ms on fixed axes. New selections can interrupt a transition;
+reduced-motion preferences show the measured endpoint immediately. Tooltips
+are suppressed during interpolation, which does not represent a model run at
+an intermediate sample size.
+
+`data/context-sweep-results.mjs` retains all 7,020 measurements and 585 means
+from twelve seeds, three models, three context sizes, and sixty-five noise
+counts. Larger contexts retain the original sixteen observations and append
+independent balanced blocks. The 256-row context is a prefix of the 1,024-row
+context; test observations, labels, and noise remain fixed. The original
+sixteen-row sweep remains available in `data/noise-sweep-results.mjs`.
+
+The plot starts at AUC 0.50, preserves the dashed population-oracle reference,
+and flags any means below the axis floor. Nano uses a lighter, thinner blue
+line; TabICLv2 uses dark blue and random forest uses rust, both thicker.
+The teaching nano checkpoint was pretrained on only 8–24 context rows and
+2–5 predictors; its larger-context results measure extrapolation beyond that
+training range. The separate earlier 8,000-row benchmark used uniform noise
+and is not mixed into these Gaussian-noise curves. About this model and
+[`README-context-sweep.md`](../../examples/nanotabpfn/README-context-sweep.md)
+document the protocol, model settings, checks, and reproduction commands.

@@ -16,7 +16,14 @@ Model settings stay fixed: the same nanoTabPFN teaching checkpoint; the pinned p
 
 ## Run
 
-Use the pinned dependencies of `README-noise-sweep.md`. Test the largest allocation first:
+Use Python 3.11.18 and the same pinned inference packages as the recorded baseline:
+
+```bash
+python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install numpy==2.3.5 scikit-learn==1.6.1 tabicl==2.2.0 huggingface-hub==2.5.0
+```
+
+Test the largest allocation first:
 
 ```bash
 python examples/nanotabpfn/context_sweep.py --seed 71000 --n-context 1024 --counts 0,10,64 --output pilot-context.json
@@ -41,3 +48,5 @@ Aggregation reads `docs/nanotabpfn/data/noise-sweep-results.mjs` as the immutabl
 Nano uses the unmodified native model forward. All 2,000 test queries can be evaluated together because query rows attend only to context rows; this avoids recomputing the larger context eight times. TabICLv2 uses native cached inference with independent 256-query batches. At 0, 10, and 64 noise columns, both models compare one 128-query prediction against two 64-query predictions, with the entire context retained. The required tolerance is `atol=rtol=2e-5`.
 
 Each completed cell is atomically saved and logged as `CTX_RECORD`; final metadata and checks are logged as `CTX_META`. A same-signature output resumes completed cells. The population oracle reference remains logistic(1), approximately 0.7311. Curves should use measured means without smoothing, and preserve any values below a displayed axis floor.
+
+The larger-context measurements come from [GitHub Actions run 46716768534](https://github.com/alexanderthclark/pols4728/actions/runs/46716768534), using [inference source commit a87fa1f](https://github.com/alexanderthclark/pols4728/commit/a87fa1fcfc6504fda6048d39e313339a25d478a1). The published `docs/nanotabpfn/data/context-sweep-results.mjs` retains every measured record, the per-seed metadata and validation checks, and all summaries. The sixteen-row baseline is preserved unchanged and identified by its source-file hash.

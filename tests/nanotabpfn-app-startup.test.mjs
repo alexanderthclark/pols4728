@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
+import { noiseSweepResults } from '../docs/nanotabpfn/data/noise-sweep-results.mjs';
 const katex = createRequire(import.meta.url)('../docs/neural-networks/vendor/katex/katex.min.js');
 
 const root = new URL('../', import.meta.url);
@@ -12,13 +13,24 @@ const [html, data, noise] = await Promise.all([
   readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8').then(JSON.parse),
   readFile(new URL('docs/nanotabpfn/data/noise-traces.json', root), 'utf8').then(JSON.parse),
 ]);
-const modulePaths = ['docs/nanotabpfn/data/noise-sweep-results.mjs', ...['math', 'scenes', 'noise', 'timeseries', 'residual', 'render', 'app'].map(name => `docs/nanotabpfn/${name}.mjs`)];
+// Keep the recorded production module mandatory for normal startup tests. Only the
+// explicitly named animation-fixture tests below inject artificial chart geometry.
+let recordedContextSweep;
+try {
+  ({contextSweepResults:recordedContextSweep}=await import('../docs/nanotabpfn/data/context-sweep-results.mjs'));
+} catch(error) {
+  if(error.code!=='ERR_MODULE_NOT_FOUND')throw error;
+}
+const modulePaths = ['math', 'scenes', 'noise', 'timeseries', 'residual', 'render', 'app'].map(name => `docs/nanotabpfn/${name}.mjs`);
 const source = (await Promise.all(modulePaths.map(path => readFile(new URL(path, root), 'utf8'))))
   .map(js => js.replace(/^import[^\n]+\n/gm, '').replace(/\bexport (?=const |function )/g, '')).join('\n');
-async function start({ denyHistory = false, hash = '', search = '', systemReduced = false } = {}) {
+async function start({ denyHistory = false, hash = '', search = '', systemReduced = false, sweep = recordedContextSweep } = {}) {
+  assert.ok(sweep, 'The recorded context-sweep-results.mjs module must exist for production startup checks');
   const markup = html;
-  const elements = new Map(), anchors = [], tabs = [], frames = [], errors = [], events = new Map(), scrolls = [];
-  let historyCalls = 0, fetchCalls = 0, blobCalls = 0;
+  const elements = new Map(), anchors = [], tabs = [], contextChoices = [], frames = [], errors = [], events = new Map(), scrolls = [];
+  let historyCalls = 0, fetchCalls = 0, blobCalls = 0, frameTime = 0;
+  const mediaListeners = [];
+  const reducedMedia = { matches: systemReduced, addEventListener(name, fn) { if(name==='change')mediaListeners.push(fn); } };
   const location = { hash, search };
   const attributes = text => Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 
@@ -37,6 +49,7 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
       get offsetHeight() { return id === 'story' ? (parseFloat(this.style.height) || 1700) * 8 : 800; },
       offsetTop: 0,
       setAttribute(name, value) { attrs[name] = value; },
+      getAttribute(name) { return attrs[name]; },
       addEventListener(name, fn) {
         if (!listeners.has(name)) listeners.set(name, []);
         listeners.get(name).push(fn);
@@ -59,6 +72,10 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
   for (const [, view] of markup.matchAll(/<button\b[^>]*data-view="([^"]+)"/g)) {
     const tab = element(); tab.dataset.view = view; tabs.push(tab);
   }
+  for (const [tag] of markup.matchAll(/<button\b[^>]*data-context-size="[^"]+"[^>]*>/g)) {
+    const attrs = attributes(tag), button = element('',attrs);
+    button.dataset.contextSize=attrs['data-context-size'];button.tagName='BUTTON';contextChoices.push(button);
+  }
   for (const [, attrs, content] of markup.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     const id = attributes(attrs).id;
     if (id) elements.get(id).textContent = content;
@@ -69,6 +86,7 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
     querySelector: selector => elements.get(selector.slice(1)),
     querySelectorAll(selector) {
       if (selector === '[data-view]') return tabs;
+      if (selector === '[data-context-size]') return contextChoices;
       if (selector === 'a[href^="#"]') return anchors.filter(a => a.href?.startsWith('#'));
       const href = selector.match(/^a\[href="([^"]+)"\]$/)?.[1];
       if (href) return anchors.filter(a => a.href === href);
@@ -84,8 +102,8 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
     },
   };
   const context = vm.createContext({
-    document, location, katex, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob, URLSearchParams,
-    matchMedia: query => ({ matches: query.includes('prefers-reduced-motion') && systemReduced, addEventListener() {} }),
+    document, location, katex, contextSweepResults: sweep, innerHeight: 800, innerWidth: 1400, scrollY: 0, Blob, atob, URLSearchParams,
+    matchMedia: query => query.includes('prefers-reduced-motion')?reducedMedia:{matches:false,addEventListener(){}},
     addEventListener(name, fn) {
       if (!events.has(name)) events.set(name, []);
       events.get(name).push(fn);
@@ -104,10 +122,21 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
     console: { error: e => errors.push(e), warn: e => errors.push(e) },
   });
   await vm.runInContext(`(async()=>{${source}\n})()`, context);
-  function flush() { while (frames.length) frames.shift()(); }
+  function advance(milliseconds=16) {
+    frameTime+=milliseconds;
+    // A frame's newly queued callbacks belong to the next frame, like a browser.
+    for(const callback of frames.splice(0))callback(frameTime);
+  }
+  function flush() {
+    for(let frame=0;frames.length;frame++){
+      assert.ok(frame<500,'Animation callbacks must settle');advance();
+    }
+  }
   flush();
   return {
-    elements, document, context, tabs, errors, anchors, scrolls, flush,
+    elements, document, context, tabs, contextChoices, errors, anchors, scrolls, flush, advance,
+    pendingFrames:()=>frames.length,
+    setReducedMotion(matches){reducedMedia.matches=matches;for(const fn of mediaListeners)fn({matches});},
     counts: () => ({ historyCalls, fetchCalls, blobCalls }),
     key(key) { for (const fn of events.get('keydown') ?? []) fn({ key, preventDefault() {} }); flush(); },
   };
@@ -289,4 +318,101 @@ test('time cells and attention directions can be selected with click or keyboard
   assert.deepEqual(app.errors, []);
   const old = await start({ hash: '#ts-horizon' });
   assert.equal(old.document.body.dataset.scene, 'ts-lags');
+});
+
+// UI-only fixture: larger-context scores below are artificial offsets of the
+// measured 16-row curves. They test animation geometry, never model performance,
+// and are injected only into this VM; no production data module is generated.
+const animationFixture={
+  metadata:{...noiseSweepResults.metadata,context_sizes:[16,256,1024],test_fixture:true},
+  summary:[16,256,1024].flatMap(n_context=>noiseSweepResults.summary.map(row=>({
+    ...row,n_context,mean_auc:row.mean_auc+({16:0,256:.025,1024:.045})[n_context],
+  }))),
+};
+const benchmarkPaths=svg=>Object.fromEntries([...svg.matchAll(/<path data-series="(nanotabpfn|tabicl_v2|random_forest)" d="([^"]+)"/g)].map(m=>[m[1],m[2]]));
+const benchmarkCoordinates=svg=>Object.fromEntries(Object.entries(benchmarkPaths(svg)).map(([model,path])=>[model,[...path.matchAll(/[ML]([-\d.e+]+),([-\d.e+]+)/g)].map(m=>[Number(m[1]),Number(m[2])])]));
+const chooseContext=(app,n)=>app.contextChoices.find(b=>b.dataset.contextSize===String(n)).dispatch('click');
+
+test('animation fixture: context selector defaults to 16 and morphs all curves on fixed axes',async()=>{
+  const app=await start({hash:'#noise-benchmark',sweep:animationFixture}),graphic=app.elements.get('graphic');
+  assert.deepEqual(app.errors,[]);
+  assert.equal(app.elements.get('context-controls').hidden,false);
+  assert.deepEqual(app.contextChoices.map(b=>b.dataset.contextSize),['16','256','1024']);
+  assert.deepEqual(app.contextChoices.map(b=>b.getAttribute('aria-pressed')),['true','false','false']);
+  assert.equal(graphic.dataset.contextSize,'16');
+  const before=graphic.innerHTML,initial=benchmarkCoordinates(before);
+  chooseContext(app,256);
+  assert.deepEqual(benchmarkCoordinates(graphic.innerHTML),initial,'The animation starts at the existing curve');
+  assert.equal(graphic.dataset.contextProgress,'0');
+  assert.doesNotMatch(graphic.innerHTML,/data-tip=/,'Interpolated frames must not expose invented measurements');
+  app.advance(0);app.advance(225);
+  assert.equal(graphic.dataset.contextProgress,'0.5');
+  const midpoint=benchmarkCoordinates(graphic.innerHTML);
+  app.flush();
+  const after=graphic.innerHTML,final=benchmarkCoordinates(after);
+  assert.equal(graphic.dataset.contextProgress,'1');
+  assert.deepEqual(app.contextChoices.map(b=>b.getAttribute('aria-pressed')),['false','true','false']);
+  assert.match(app.elements.get('stage-note').textContent,/256 labeled encounters/);
+  assert.equal((after.match(/data-tip=/g)??[]).length,195);
+  assert.match(after,/256 context rows/);
+  assert.equal(before.match(/<line data-series="oracle"[^>]*>/)[0],after.match(/<line data-series="oracle"[^>]*>/)[0]);
+  for(const model of Object.keys(initial)){
+    assert.equal(initial[model].length,65);
+    assert.notDeepEqual(initial[model],final[model]);
+    initial[model].forEach(([x,y],i)=>{
+      assert.equal(midpoint[model][i][0],x);assert.equal(final[model][i][0],x);
+      assert.ok(Math.abs(midpoint[model][i][1]-(y+final[model][i][1])/2)<1e-9);
+    });
+  }
+  const settled=graphic.innerHTML;chooseContext(app,256);
+  assert.equal(app.pendingFrames(),0);assert.equal(graphic.innerHTML,settled);
+  assert.deepEqual(app.errors,[]);
+});
+
+test('animation fixture: rapid context changes continue from the currently drawn curves',async()=>{
+  const app=await start({hash:'#noise-benchmark',sweep:animationFixture}),graphic=app.elements.get('graphic');
+  chooseContext(app,256);app.advance(0);app.advance(225);
+  const midway=benchmarkPaths(graphic.innerHTML);
+  chooseContext(app,1024);
+  assert.deepEqual(benchmarkPaths(graphic.innerHTML),midway,'A second click must not jump to the unfinished first target');
+  assert.equal(graphic.dataset.contextProgress,'0');
+  app.flush();
+  assert.equal(graphic.dataset.contextSize,'1024');assert.equal(graphic.dataset.contextProgress,'1');
+  assert.deepEqual(app.contextChoices.map(b=>b.getAttribute('aria-pressed')),['false','false','true']);
+  assert.match(app.elements.get('stage-note').textContent,/1,024 labeled encounters/);
+  assert.match(graphic.innerHTML,/1,024 context rows/);
+  assert.deepEqual(app.errors,[]);
+});
+
+test('animation fixture: leaving the benchmark cancels its animation and retains the chosen context',async()=>{
+  const app=await start({hash:'#noise-benchmark',sweep:animationFixture}),graphic=app.elements.get('graphic');
+  chooseContext(app,1024);app.advance(0);app.advance(120);
+  assert.ok(Number(graphic.dataset.contextProgress)>0&&Number(graphic.dataset.contextProgress)<1);
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene,'ts-start');
+  assert.equal(app.elements.get('context-controls').hidden,true);
+  const nextSlide=graphic.innerHTML;app.advance(600);
+  assert.equal(graphic.innerHTML,nextSlide,'Cancelled callbacks cannot replace the next slide');
+  assert.equal(app.pendingFrames(),0);
+  app.key('ArrowUp');
+  assert.equal(app.document.body.dataset.scene,'noise-benchmark');
+  assert.equal(graphic.dataset.contextSize,'1024');assert.equal(graphic.dataset.contextProgress,'1');
+  assert.match(graphic.innerHTML,/1,024 context rows/);
+  assert.deepEqual(app.errors,[]);
+});
+
+test('animation fixture: reduced motion snaps to the selected measured endpoint',async()=>{
+  for(const options of [{search:'?motion=reduce'},{systemReduced:true}]){
+    const app=await start({hash:'#noise-benchmark',sweep:animationFixture,...options}),graphic=app.elements.get('graphic');
+    chooseContext(app,256);
+    assert.equal(graphic.dataset.contextSize,'256');assert.equal(graphic.dataset.contextProgress,'1');
+    assert.equal(app.pendingFrames(),0);assert.match(graphic.innerHTML,/256 context rows/);
+    assert.deepEqual(app.errors,[]);
+  }
+  const app=await start({hash:'#noise-benchmark',sweep:animationFixture}),graphic=app.elements.get('graphic');
+  chooseContext(app,1024);app.advance(0);app.advance(100);
+  assert.ok(Number(graphic.dataset.contextProgress)<1);
+  app.setReducedMotion(true);app.flush();
+  assert.equal(graphic.dataset.contextProgress,'1');assert.match(graphic.innerHTML,/1,024 context rows/);
+  assert.equal(app.pendingFrames(),0);assert.deepEqual(app.errors,[]);
 });

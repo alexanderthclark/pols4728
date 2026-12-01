@@ -1,5 +1,5 @@
 import {clamp,escape,maxAbs} from './math.mjs';
-import {noiseSweepResults} from './data/noise-sweep-results.mjs?v=36';
+import {contextSweepResults} from './data/context-sweep-results.mjs?v=37';
 
 const NC={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5'};
 const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${escape(s)}</text>`;
@@ -52,15 +52,27 @@ function noisePerformance(n,t){
  return b;
 }
 
-export function noiseSweepPlot(results){
- const {metadata,summary}=results;
+export function contextSweepSummary(results,nContext=16){
+ return results.summary.filter(row=>(row.n_context??results.metadata.n_context)===nContext);
+}
+
+export function blendContextSummaries(from,to,progress){
+ const t=clamp(progress),previous=new Map(from.map(row=>[`${row.model}:${row.n_noise}`,row.mean_auc]));
+ return to.map(row=>({...row,mean_auc:(previous.get(`${row.model}:${row.n_noise}`)??row.mean_auc)*(1-t)+row.mean_auc*t}));
+}
+
+export function noiseSweepPlot(results,{contextSize=16,contextFrom=null,contextProgress=1}={}){
+ const {metadata}=results;
+ const measured=contextSweepSummary(results,contextSize);
+ const animating=contextFrom!==null&&contextProgress<1;
+ const summary=animating?blendContextSummaries(contextFrom,measured,contextProgress):measured;
  const models=[
   {id:'nanotabpfn',label:'nanoTabPFN',color:'#6990af',width:2.5},
   {id:'tabicl_v2',label:'TabICLv2',color:NC.blue,width:4.5},
   {id:'random_forest',label:'Random forest',color:NC.rust,width:4.5},
  ];
  const left=105,right=850,top=110,bottom=490,floor=.5;
- const ceiling=Math.max(.75,Math.ceil(Math.max(...summary.map(r=>r.mean_auc))*20)/20);
+ const ceiling=Math.max(.75,Math.ceil(Math.max(...results.summary.map(r=>r.mean_auc))*20)/20);
  const x=count=>left+(right-left)*count/64,y=auc=>bottom-(auc-floor)/(ceiling-floor)*(bottom-top);
  const below=summary.some(r=>r.mean_auc<floor);
  let b=`<defs><clipPath id="noise-sweep-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
@@ -78,7 +90,7 @@ export function noiseSweepPlot(results){
  for(const tick of [0,8,16,24,32,40,48,56,64]){
   const at=x(tick);
   b+=`<line x1="${at}" y1="${bottom}" x2="${at}" y2="${bottom+6}" stroke="${NC.muted}"/>`;
-  b+=nt(at,bottom+30,tick,19,NC.muted,'middle');
+  b+=nt(at,bottom+42,tick,19,NC.muted,'middle');
  }
  b+=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="${NC.muted}"/>`;
  const oracle=metadata.population_oracle_auc;
@@ -90,22 +102,22 @@ export function noiseSweepPlot(results){
   b+=`<path data-series="${model.id}" d="${path}" fill="none" stroke="${model.color}" stroke-width="${model.width}" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#noise-sweep-clip)"/>`;
   rows.forEach(r=>{
    const cx=x(r.n_noise),cy=y(r.mean_auc),triangleY=bottom+2+modelIndex*7;
-   const tip=`${model.label} · ${r.n_noise} noise columns · mean ROC AUC ${r.mean_auc.toFixed(4)} · ${r.n_seeds} seeds`;
+   const tip=animating?'':` data-tip="${escape(`${model.label} · ${contextSize.toLocaleString()} context rows · ${r.n_noise} noise columns · mean ROC AUC ${r.mean_auc.toFixed(4)} · ${r.n_seeds} seeds`)}"`;
    if(r.mean_auc<floor){
-    b+=`<path data-below-axis="${model.id}" d="M${cx-3},${triangleY} L${cx+3},${triangleY} L${cx},${triangleY+5} Z" fill="${model.color}" data-tip="${escape(tip)}"/>`;
+    b+=`<path data-below-axis="${model.id}" d="M${cx-3},${triangleY} L${cx+3},${triangleY} L${cx},${triangleY+5} Z" fill="${model.color}" ${tip}/>`;
    }else{
-    b+=`<circle cx="${cx}" cy="${cy}" r="5" fill="transparent" data-tip="${escape(tip)}"/>`;
+    b+=`<circle cx="${cx}" cy="${cy}" r="5" fill="transparent" ${tip}/>`;
    }
   });
  });
- b+=nt((left+right)/2,553,'Noise columns',23,NC.muted,'middle');
+ b+=nt((left+right)/2,568,'Noise columns',23,NC.muted,'middle');
  if(below)b+=nt((left+right)/2,594,'Triangles mark means below 0.50; hover for the values.',17,NC.muted,'middle');
  return b;
 }
 
-export function renderNoise(noise,view,t){
+export function renderNoise(noise,view,t,scene={}){
  if(view==='noiseInputs')return noiseInputs(noise,t);
  if(view==='noiseOutputs')return noiseOutputs(noise,t);
- if(view==='noiseBenchmark')return noiseSweepPlot(noiseSweepResults);
+ if(view==='noiseBenchmark')return noiseSweepPlot(contextSweepResults,scene);
  return noisePerformance(noise,t);
 }

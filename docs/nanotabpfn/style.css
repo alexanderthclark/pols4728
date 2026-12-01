@@ -62,6 +62,11 @@ body[data-scene="noise-benchmark"] .visual{max-width:1100px;position:relative;al
 body[data-scene="noise-benchmark"] .visual svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0}
 body[data-scene="noise-benchmark"] .stage-foot{height:auto;min-height:30px}
 
+.context-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px 0 4px;font:17px/1.4 var(--sans);color:var(--muted)}
+.context-controls[hidden]{display:none}
+.context-controls button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px 2px;min-width:35px;font-variant-numeric:tabular-nums}
+.context-controls button[aria-pressed="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+
 /* Keep the target-cell mixture illustration and one caption. */
 body[data-scene="values"] .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1250px;justify-items:center}
 body[data-scene="values"] .copy{padding:18px 0 0;text-align:center;width:100%}
