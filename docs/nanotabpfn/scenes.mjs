@@ -1,5 +1,6 @@
 export const scenes=[
  {id:'start',title:'nanoTabPFN',caption:'',view:'hero',note:''},
+ {id:'bear-rule',title:'The bear rule.',caption:'Simulated encounters. Survival depends on bear type and response together.',view:'bearRule',note:'Four combinations equally likely · labels sampled from the leaf probabilities'},
  {id:'table',title:'Sixteen encounters.',caption:'Four new encounters need predictions.',view:'table',note:'16 context rows · 4 queries'},
  {id:'embed',title:'Embed each cell.',caption:'Learned encoders turn cell values into vectors. Missing query targets get vectors too, using the context-label mean (0.375) as a placeholder input.',view:'embed',note:'96 coordinates per cell'},
  {id:'same-value',title:'Same value.<br>Same vector?',caption:'Is every brown = 0 embedding identical?',view:'embeddingQuestion',note:'In context rows and query rows—before and after attention?'},

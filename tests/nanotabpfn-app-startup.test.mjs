@@ -124,7 +124,7 @@ test('hosted app initializes the real scene and explorer after loading the recor
   assert.equal(app.context.location.hash, '#start');
   assert.equal(app.elements.get('graphic').dataset.phase, '0');
   app.key('ArrowDown');
-  assert.equal(app.document.body.dataset.scene, 'table');
+  assert.equal(app.document.body.dataset.scene, 'bear-rule');
   assert.equal(app.scrolls.at(-1).behavior, 'smooth');
 });
 
@@ -134,11 +134,11 @@ test('hosted motion=reduce overrides animation at startup, keyboard navigation, 
   assert.equal(app.document.body.dataset.ready, 'true');
   assert.equal(app.elements.get('graphic').dataset.phase, '1');
   app.key('ArrowDown');
-  assert.equal(app.document.body.dataset.scene, 'table');
+  assert.equal(app.document.body.dataset.scene, 'bear-rule');
   assert.equal(app.elements.get('graphic').dataset.phase, '1');
   assert.equal(app.scrolls.at(-1).behavior, 'auto');
   const span = app.elements.get('story').offsetHeight - app.context.innerHeight;
-  app.context.scrollTo({ top: span * 2.3 / scenes.length });
+  app.context.scrollTo({ top: span * (scenes.findIndex(s => s.id === 'embed') + .3) / scenes.length });
   app.flush();
   assert.equal(app.document.body.dataset.scene, 'embed');
   assert.equal(app.elements.get('graphic').dataset.phase, '1');
@@ -164,7 +164,7 @@ test('hosted app stays interactive when its environment rejects history updates'
   assert.equal(app.counts().blobCalls, 0);
   assert.equal(app.counts().historyCalls, 1);
   app.key('ArrowDown');
-  assert.equal(app.document.body.dataset.scene, 'table');
+  assert.equal(app.document.body.dataset.scene, 'bear-rule');
   assert.equal(app.counts().historyCalls, 1, 'Do not repeatedly attempt forbidden history writes');
   app.elements.get('condition').value = 'allzero';
   app.elements.get('condition').dispatch('change');

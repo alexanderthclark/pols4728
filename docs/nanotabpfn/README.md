@@ -121,3 +121,9 @@ full four-head, residual, post-LayerNorm output. Noise comparisons describe the
 original cells' initial embeddings, not the larger input tensor. The forecast
 equation conditions on the complete future feature row, and the time-series
 row-order check holds all preprocessed model inputs fixed.
+
+The preliminary bear-rule slide follows the title page. Its depth-two tree uses
+the recorded generator probabilities, with stochastic labels sampled at the
+leaves. The CART reminder concerns zero marginal signal in the balanced
+population, not an inability to represent the rule or a claim of zero empirical
+split gain in the sixteen displayed rows. Details are in About this model.
