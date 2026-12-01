@@ -1,5 +1,5 @@
 import '../neural-networks/vendor/katex/katex.min.js';
-import{scenes}from'./scenes.mjs?v=29';
+import{scenes}from'./scenes.mjs?v=31';
 import{configure,renderScene,renderExplore}from'./render.mjs?v=27';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
