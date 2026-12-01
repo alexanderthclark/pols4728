@@ -127,3 +127,11 @@ the recorded generator probabilities, with stochastic labels sampled at the
 leaves. The CART reminder concerns zero marginal signal in the balanced
 population, not an inability to represent the rule or a claim of zero empirical
 split gain in the sixteen displayed rows. Details are in About this model.
+
+After the nanoTabPFN noise curve, `noise-benchmark` shows the existing TabICLv2
+and random-forest comparison at zero and ten uniform noise columns. It imports
+`../tabular-foundation-models/bear-comparison-results.mjs` directly. The visible
+caption identifies this as a separate benchmark with 8,000 labeled rows; the
+nano slide identifies its sixteen-row context. These results are not a matched
+comparison with nanoTabPFN. About this model gives settings, sampling differences,
+and links to the original per-seed measurements and reproducible script.

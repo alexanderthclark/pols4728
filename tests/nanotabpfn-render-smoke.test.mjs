@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 globalThis.katex = createRequire(import.meta.url)('../docs/neural-networks/vendor/katex/katex.min.js');
 import { configure, renderScene, renderExplore } from '../docs/nanotabpfn/render.mjs';
 import { scenes } from '../docs/nanotabpfn/scenes.mjs';
+import { bearComparisonResults } from '../docs/tabular-foundation-models/bear-comparison-results.mjs';
 
 const root = new URL('../', import.meta.url);
 const data = JSON.parse(await readFile(new URL('docs/nanotabpfn/data/nano-traces.json', root), 'utf8'));
@@ -122,6 +123,29 @@ test('the question and reveal follow the encoding scene and use real attention o
   for (const label of ['Context 4', 'Context 5', 'Query 1', 'Query 2', 'Before attention', 'After feature attention']) assert.ok(answer.includes(label));
   const feature = data.conditions.original.stages.find(s => s.id === 'block1-feature');
   for (const row of [3, 4, 16, 17]) assert.ok(answer.includes(`after feature attention · coordinate 1: ${feature.embeddings[row][0][0].toFixed(5)}`));
+});
+
+test('the larger-model comparison preserves the measured means and distinguishes its sample size', () => {
+  const index = scenes.findIndex(s => s.id === 'noise-performance');
+  const scene = scenes[index + 1], benchmark = bearComparisonResults;
+  assert.equal(scene.id, 'noise-benchmark');
+  assert.match(scene.caption, /Separate benchmark: 8,000 labeled encounters/);
+  assert.match(scenes[index].note, /16 context rows/);
+  assert.equal(benchmark.metadata.n_train, 8000);
+  assert.equal(benchmark.metadata.n_test, 2000);
+  assert.equal(benchmark.metadata.n_noise, 10);
+  const svg = renderScene(data, scene, 1, false);
+  for (const model of ['tabicl_v2', 'random_forest']) for (const id of ['signal_only', 'continuous_noise']) {
+    const rows = benchmark.records.filter(r => r.model === model && r.id === id);
+    assert.equal(rows.length, 12);
+    assert.deepEqual(rows.map(r => r.seed).sort((a,b) => a-b), benchmark.metadata.seeds);
+    assert.ok(rows.every(r => r.n_train === 8000 && r.n_test === 2000 && r.n_features === (id === 'signal_only' ? 2 : 12)));
+    const mean = rows.reduce((sum, r) => sum + r.auc, 0) / rows.length;
+    const summary = benchmark.cases.find(r => r.model === model && r.id === id);
+    assert.ok(Math.abs(mean - summary.mean_auc) < 1e-12);
+    assert.ok(svg.includes(`mean ROC AUC ${mean.toFixed(6)}`));
+    assert.ok(svg.includes(`>${mean.toFixed(3)}</text>`));
+  }
 });
 
 test('the attention table exposes all 20 rows and only same-column context sources', () => {

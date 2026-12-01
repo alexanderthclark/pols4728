@@ -1,4 +1,5 @@
 import {clamp,escape,maxAbs} from './math.mjs';
+import {bearComparisonResults} from '../tabular-foundation-models/bear-comparison-results.mjs?v=34';
 
 const NC={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5'};
 const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${escape(s)}</text>`;
@@ -51,8 +52,25 @@ function noisePerformance(n,t){
  return b;
 }
 
+function largerModelBenchmark(){
+ let b=nt(450,70,'Mean test ROC AUC',27,NC.muted,'middle');
+ b+=nt(460,155,'0 noise columns',24,NC.muted,'middle')+nt(740,155,'10 noise columns',24,NC.muted,'middle');
+ b+='<line x1="45" y1="180" x2="870" y2="180" stroke="'+NC.rule+'"/>';
+ [{id:'tabicl_v2',label:'TabICLv2',color:NC.blue},{id:'random_forest',label:'Random forest',color:NC.rust}].forEach((model,i)=>{
+  const y=275+i*145;
+  b+=nt(50,y,model.label,30,model.color);
+  ['signal_only','continuous_noise'].forEach((id,j)=>{
+   const score=bearComparisonResults.cases.find(c=>c.model===model.id&&c.id===id).mean_auc;
+   b+=nt(460+j*280,y+5,score.toFixed(3),52,model.color,'middle',`data-tip="${escape(model.label)} · ${id==='signal_only'?'0':'10'} noise columns · mean ROC AUC ${score.toFixed(6)}"`);
+  });
+ });
+ b+=nt(450,550,`Population oracle: ${bearComparisonResults.metadata.population_oracle_auc.toFixed(3)}`,22,NC.muted,'middle');
+ return b;
+}
+
 export function renderNoise(noise,view,t){
  if(view==='noiseInputs')return noiseInputs(noise,t);
  if(view==='noiseOutputs')return noiseOutputs(noise,t);
+ if(view==='noiseBenchmark')return largerModelBenchmark();
  return noisePerformance(noise,t);
 }
