@@ -1,0 +1,69 @@
+name: Measure the effect of more context
+
+on:
+  push:
+    branches: [nanotabpfn-context-sweep]
+    paths:
+      - 'examples/nanotabpfn/context_sweep.py'
+      - '.github/workflows/nanotabpfn-context-sweep.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OMP_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '1'
+  HF_HUB_DISABLE_XET: '1'
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pinned inference packages
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.3.5 scikit-learn==1.6.1 tabicl==2.2.0 huggingface-hub==2.5.0
+      - name: Verify largest table and query batching
+        run: python examples/nanotabpfn/context_sweep.py --n-context 1024 --seed 71000 --counts 0,10,64 --output context-pilot.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-pilot
+          path: context-pilot.json
+          if-no-files-found: warn
+
+  measure:
+    needs: pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        n_context: [256, 1024]
+        seed: [71000, 71001, 71002, 71003, 71004, 71005, 71006, 71007, 71008, 71009, 71010, 71011]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pinned inference packages
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.3.5 scikit-learn==1.6.1 tabicl==2.2.0 huggingface-hub==2.5.0
+      - name: Measure every noise count at the larger context size
+        run: python examples/nanotabpfn/context_sweep.py --n-context ${{ matrix.n_context }} --seed ${{ matrix.seed }} --output context-${{ matrix.n_context }}-${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-${{ matrix.n_context }}-${{ matrix.seed }}
+          path: context-${{ matrix.n_context }}-${{ matrix.seed }}.json
+          if-no-files-found: warn
+          retention-days: 30
