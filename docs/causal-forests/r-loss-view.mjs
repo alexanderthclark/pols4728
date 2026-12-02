@@ -24,7 +24,7 @@ function line(parent,x1,y1,x2,y2,attrs={}){
   return add(parent,'line',{x1,y1,x2,y2,stroke:C.rule,'stroke-width':1,...attrs});
 }
 function math(parent,x,y,width,height,tex,size=20,align='center'){
-  const outer=add(parent,'foreignObject',{x,y,width,height});
+  const outer=add(parent,'foreignObject',{x,y,width,height,overflow:'visible'});
   const inner=document.createElementNS(XHTML,'div');
   inner.style.cssText=`height:100%;display:flex;align-items:center;justify-content:${align};font-size:${size}px;line-height:1.2;color:${C.blue};`;
   if(window.katex){
@@ -40,7 +40,7 @@ export function drawRLoss(svg,width,height,progress){
   const t=-.25+(bestSlope+.25)*smooth((p-.12)/.70);
   const value=loss(t),font=narrow?11:14;
   const root=add(svg,'g',{'data-r-loss':'true','data-candidate-effect':t,'data-region-loss':value});
-  add(root,'desc',{},'Illustrative residuals in one region. A candidate constant treatment effect changes the line through the origin; vertical errors change and their mean square shrinks as the candidate approaches the best slope.');
+  add(root,'desc',{},'Illustrative observations in one region: controls in the left stack and treated observations in the right stack. The axes show outcome and treatment residuals. A candidate constant treatment effect changes the line through the origin; vertical errors change and their mean square shrinks as the candidate approaches the best slope.');
 
   math(root,0,0,width/2,36,String.raw`\widetilde Y_i=Y_i-\widehat m_i`,narrow?15:23);
   math(root,width/2,0,width/2,36,String.raw`\widetilde W_i=W_i-\widehat e_i`,narrow?15:23);
@@ -48,19 +48,24 @@ export function drawRLoss(svg,width,height,progress){
   label(root,width*.75,45,'Treatment residual',{anchor:'middle',size:font});
   math(root,0,53,width,narrow?51:64,String.raw`\widehat L_R(f)=\frac1n\sum_i\left[\widetilde Y_i-\widetilde W_i f(X_i)\right]^2`,narrow?16:28);
 
-  const top=narrow?128:154,bottom=height-(narrow?33:56);
+  const top=narrow?128:154,bottom=height-(narrow?48:82);
   const left=narrow?31:Math.max(48,width*.09);
   const right=narrow?width*.60:width*.48;
   const sx=w=>left+(w+.75)/1.5*(right-left);
   const sy=y=>bottom-(y+1.35)/2.7*(bottom-top);
   const plotMid=(left+right)/2;
-  label(root,plotMid,top-13,'Illustrative residuals',{anchor:'middle',size:font});
+  if(narrow) label(root,plotMid,top-13,'One region',{anchor:'middle',size:font});
+  else math(root,left,top-42,right-left,38,String.raw`\text{One region: }f(X_i)=t`,20);
   line(root,left,sy(0),right,sy(0),{stroke:C.light});
   line(root,sx(0),top,sx(0),bottom,{stroke:C.light});
   for(const v of [-1,0,1]) label(root,left-7,sy(v)+4,String(v),{anchor:'end',size:font});
-  for(const v of [-.5,.5]) label(root,sx(v),bottom+15,String(v),{anchor:'middle',size:font});
-  math(root,left-30,top-34,40,28,String.raw`\widetilde Y`,narrow?15:20);
-  math(root,plotMid-24,bottom+14,48,24,String.raw`\widetilde W`,narrow?15:20);
+  for(const [v,group] of [[-.5,'Control'],[.5,'Treated']]){
+    label(root,sx(v),bottom+17,group,{anchor:'middle',size:font,fill:C.ink});
+    label(root,sx(v),bottom+33,v<0?'−0.5':'+0.5',{anchor:'middle',size:font});
+  }
+  // Leave enough height for KaTeX accents; the former boxes clipped the tildes.
+  math(root,Math.max(0,left-51),top-34,56,42,String.raw`\widetilde{Y}_i`,narrow?17:23);
+  math(root,plotMid-(narrow?24:36),bottom+(narrow?4:36),narrow?48:72,42,String.raw`\widetilde{W}_i`,narrow?17:23);
 
   // One square makes the squared-error geometry legible; all eight vertical
   // error segments contribute to the displayed mean loss.
@@ -79,10 +84,9 @@ export function drawRLoss(svg,width,height,progress){
     label(root,x+boxWidth/2,top+(compact?69:103),'R-loss in this region',{anchor:'middle',size:10.5});
     label(root,x+boxWidth/2,top+(compact?94:132),value.toFixed(3),{anchor:'middle',size:22,fill:C.rust});
   }else{
-    const x0=width*.64,x1=width*.94,y0=top+30,y1=bottom;
+    const x0=width*.64,x1=width*.94,y0=top,y1=bottom;
     const lx=s=>x0+(s+.5)/3*(x1-x0),ly=v=>y1-v/1.15*(y1-y0);
-    math(root,x0,top-38,x1-x0,33,String.raw`\text{One region: }f(X_i)=t`,20);
-    label(root,x0,top+10,'R-loss in this region',{size:14});
+    label(root,(x0+x1)/2,top-13,'R-loss in this region',{anchor:'middle',size:font});
     line(root,x0,y0,x0,y1);line(root,x0,y1,x1,y1);
     for(const v of [0,.5,1]){line(root,x0-4,ly(v),x0,ly(v));label(root,x0-9,ly(v)+4,String(v),{anchor:'end',size:12});}
     for(const v of [0,1,2]) label(root,lx(v),y1+18,String(v),{anchor:'middle',size:12});
