@@ -143,7 +143,7 @@ export function drawCheckerboard(svg, width, height, progress, mode = "truth") {
   const root = add(svg, "g", { "data-checkerboard-mode": mode });
   const reserve = mode === "truth" ? 70 : mode === "recurse" ? 295 : 185;
   const side = narrowTree ? width * .5 - 56 : compact ? Math.max(110, Math.min(width - 90, height - reserve)) : Math.min(width * .46 - 70, height - 100, 380);
-  const plotX = narrowTree ? 46 : compact ? (width - side) / 2 + 10 : 64;
+  const plotX = narrowTree ? 46 : compact ? (width - side) / 2 + 10 : mode === "truth" ? (width - side) / 2 : 64;
   const plotY = narrowTree ? (height - side - 47) / 2 : compact ? 18 : (height - side - 60) / 2;
   const square = surface(root, plotX, plotY, side, p, mode, font, narrowTree ? 32 : 40);
   const panel = narrowTree
@@ -152,15 +152,7 @@ export function drawCheckerboard(svg, width, height, progress, mode = "truth") {
     ? { x: 8, y: plotY + side + 69, width: width - 16, height: height - plotY - side - 69 }
     : { x: width * .55, y: Math.max(18, (height - 340) / 2), width: width * .40, height: height - Math.max(18, (height - 340) / 2) };
 
-  if (mode === "truth") {
-    if (!compact) {
-      text(root, panel.x, panel.y + 82, "Same broad ideological camp", { size: font });
-      text(root, panel.x, panel.y + 126, "+1 point", { size: font * 2.2, serif: true, color: C.blue });
-      text(root, panel.x, panel.y + 207, "Opposite camps", { size: font });
-      text(root, panel.x, panel.y + 251, "0 points", { size: font * 2.2, serif: true, color: C.blue });
-    }
-    return "Simulated CATE in intention-to-vote score points. Both ideologies are independent and uniform on 0–1.";
-  }
+  if (mode === "truth") return "";
 
   if (mode === "scan-x" || mode === "scan-y") {
     const threshold = .10 + .80 * smooth(p);
@@ -174,7 +166,7 @@ export function drawCheckerboard(svg, width, height, progress, mode = "truth") {
       add(root, "path", { d: `M ${square.x + side + 13} ${cutY - 5} L ${square.x + side + 13} ${cutY + 5} L ${square.x + side + 7} ${cutY} Z`, fill: C.rust });
     }
     meanReadouts(root, panel, mode, threshold, font, compact);
-    return "Every candidate cut has mean effect +0.5 on both sides. These are population values under independent uniform covariates.";
+    return "";
   }
 
   const first = smooth(p / .3), left = smooth((p - .3) / .3), right = smooth((p - .6) / .3);
@@ -184,5 +176,5 @@ export function drawCheckerboard(svg, width, height, progress, mode = "truth") {
   if (left > 0) line(root, square.x, square.y + side / 2, square.x + side * .5 * left, square.y + side / 2, { stroke: C.blue, "stroke-width": 3 });
   if (right > 0) line(root, square.x + side / 2, square.y + side / 2, square.x + side * (.5 + .5 * right), square.y + side / 2, { stroke: C.blue, "stroke-width": 3 });
   tree(root, panel, p, font, compact, narrowTree);
-  return "The first cut is imposed for this demonstration. A depth-two tree represents the truth exactly; greedy split selection has no population signal at the root.";
+  return "";
 }

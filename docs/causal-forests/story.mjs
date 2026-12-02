@@ -8,24 +8,24 @@ import { drawNoiseResults } from './noise-results.mjs';
 const $ = selector => document.querySelector(selector);
 const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 const beats = [
-  {id:'experiment',chapter:'A simulated experiment',title:'',text:'Randomly offer half the voters a canvassing visit. We first compare outcomes without covariate adjustment. Only voter ideology changes the effect on intention to vote.',kind:'tree',mode:'truth',figure:'The known treatment-effect surface in the simulated experiment'},
-  {id:'sample',chapter:'Build one tree',title:'Honesty',text:'Randomly divide this tree’s subsample. Blue observations choose the splits; rust observations are reserved for estimating effects. Both boxes use the same covariate axes.',kind:'tree',mode:'sample',figure:'The estimation observations move into a separate unit box while keeping their covariate positions; color indicates sample and crosses or circles indicate treatment assignment'},
-  {id:'split',chapter:'Build one tree',title:'Find different treatment effects.',text:'Use only the blue sample to score candidate cuts. Fix the chosen cut, copy it to the rust sample, then compare treated and control means within each region.',kind:'tree',mode:'split',figure:'The splitting sample chooses a cut; the separate estimation sample receives that fixed cut and supplies treated and control outcome means',splitNote:true},
-  {id:'grow',chapter:'Build one tree',title:'Split within a child.',text:'Repeat the search inside a child region, using only the blue sample. Each new branch adds a boundary within that region; the rust sample does not choose the branches.',kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree uses only the splitting sample'},
-  {id:'honesty',chapter:'Build one tree',title:'Route the estimation sample.',text:'Keep the branches fixed. Send each reserved observation through the tree and record which leaf it reaches, together with its treatment and outcome.',kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
-  {id:'leaf-effects',chapter:'Use one tree',title:'Estimate an effect in each leaf.',text:'Now use the reserved estimation observations. In each leaf, subtract the control group’s mean outcome from the treated group’s mean. That difference is the estimated effect throughout the partition.',kind:'tree',mode:'leaf-effects',figure:'Treated and control outcome means give an estimated effect in every fitted partition'},
-  {id:'forest',chapter:'Combine the forest',title:'What makes trees different?',text:'Repeat the same tree-building procedure with three sources of randomness. They change both the partitions and the observations used for estimation.',kind:'mechanics',mode:'randomness',figure:'Row subsampling, per-tree honesty partitions, and per-node candidate covariates make trees differ'},
-  {id:'weights',chapter:'Combine the forest',title:'From leaves to weights.',text:'For any new covariate vector x, find its leaf in each tree. Share that tree’s weight equally among its estimation observations in the leaf, then average across trees.',kind:'mechanics',mode:'weights',figure:'An equation defines each tree’s observation weights and their forest average'},
-  {id:'estimate',chapter:'Combine the forest',title:'Compare weighted means.',text:'Use the forest weights to calculate a mean outcome for each treatment group. Their difference estimates the CATE at x.',kind:'mechanics',mode:'estimate',figure:'The forest-weighted treated mean minus the forest-weighted control mean estimates the conditional treatment effect'},
-  {id:'cate',chapter:'Combine the forest',title:'Predict across the feature space.',text:'Apply the same calculation at each covariate vector. Here voter ideology varies while canvasser ideology stays at 0.25; compare the fitted effects with the known truth.',kind:'forest',mode:'curve',figure:'Fitted treatment effects compared with the known step function'},
-  {id:'adjustment',chapter:'Add covariate adjustment',title:'Now use residuals.',text:'In randomized experiments, outcome adjustment can improve precision and treatment probability is known. With observational data, estimate treatment probabilities too. Refit on residuals: adjustment comes before tree growth and can change partitions and weights.',kind:'forest',mode:'adjustment',figure:'Covariate adjustment replaces outcomes and treatment with residuals before tree growth and forest-weighted estimation'},
-  {id:'checkerboard',chapter:'A hidden interaction',title:'Now alignment matters.',text:'Suppose the visit adds one score point when voter and canvasser share an ideological half, and zero otherwise.',kind:'checker',mode:'truth',figure:'The sharp checkerboard treatment-effect surface',footnote:true},
-  {id:'scan-voter',chapter:'A hidden interaction',title:'Try every first cut.',text:'With independent uniform ideologies, every first cut on voter ideology leaves an average effect of one half on each side.',kind:'checker',mode:'scan-x',figure:'Every first voter-ideology split has zero population gain'},
-  {id:'scan-canvasser',chapter:'A hidden interaction',title:'The other variable also hides it.',text:'Moving the first cut across canvasser ideology again leaves equal average effects. Neither variable reveals the interaction alone.',kind:'checker',mode:'scan-y',figure:'Every first canvasser-ideology split also has zero population gain'},
-  {id:'interaction',chapter:'A hidden interaction',title:'A first cut unlocks the next.',text:'Impose one split for illustration. Within each child, a second split now separates effects of zero and one.',kind:'checker',mode:'recurse',figure:'An imposed first split enables a depth-two tree to represent the interaction'},
-  {id:'checkerboard-fit',chapter:'A fitted checkerboard',title:'GRF can recover the checkerboard.',text:'Fit both forests to the same 2,400 simulated observations, with every cut chosen by GRF. Smaller leaves recover the checkerboard much more clearly.',kind:'checker-fit',figure:'Actual causal-forest predictions for the checkerboard, compared with the known treatment effects',simulationNote:true},
-  {id:'checkerboard-noise',chapter:'A hidden interaction',title:'Now add irrelevant covariates.',text:'Keep the same 2,400 observations and smaller leaves. Noise variables compete for early splits, leaving less data to discover the interaction.',kind:'noise-fit',figure:'Checkerboard recovery deteriorates as independent noise covariates are added: actual fitted effects and mean CATE error across twenty paired simulations',noiseNote:true},
-  {id:'summary',chapter:'Summary',title:'What a causal forest does.',text:'Learn partitions, combine estimation neighbors, and estimate an effect at each covariate vector. The forest supplies a different weighted comparison for each prediction point.',kind:'mechanics',mode:'summary',figure:'Summary of honest tree growth, forest weights, and local treatment-effect estimation'}
+  {id:'experiment',chapter:'A simulated experiment',title:"",text:"Randomly offer half the voters a visit. Outcome: intention-to-vote score.",kind:'tree',mode:'truth',figure:'The known treatment-effect surface in the simulated experiment'},
+  {id:'sample',chapter:'Build one tree',title:"Honesty",text:"",kind:'tree',mode:'sample',figure:'The estimation observations move into a separate unit box while keeping their covariate positions; color indicates sample and crosses or circles indicate treatment assignment'},
+  {id:'split',chapter:'Build one tree',title:"Choose a split",text:"Choose the cut with the blue sample; estimate effects with the rust sample.",kind:'tree',mode:'split',figure:'The splitting sample chooses a cut; the separate estimation sample receives that fixed cut and supplies treated and control outcome means',splitNote:true},
+  {id:'grow',chapter:'Build one tree',title:"Split again",text:"Search within a child region.",kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree uses only the splitting sample'},
+  {id:'honesty',chapter:'Build one tree',title:"Route the estimation sample",text:"Fix the partitions before using the reserved outcomes.",kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
+  {id:'leaf-effects',chapter:'Use one tree',title:"Estimate leaf effects",text:"",kind:'tree',mode:'leaf-effects',figure:'Treated and control outcome means give an estimated effect in every fitted partition'},
+  {id:'forest',chapter:'Combine the forest',title:"Grow different trees",text:"",kind:'mechanics',mode:'randomness',figure:'Row subsampling, per-tree honesty partitions, and per-node candidate covariates make trees differ'},
+  {id:'weights',chapter:'Combine the forest',title:"Forest weights",text:"",kind:'mechanics',mode:'weights',figure:'An equation defines each tree’s observation weights and their forest average'},
+  {id:'estimate',chapter:'Combine the forest',title:"Estimate the CATE",text:"",kind:'mechanics',mode:'estimate',figure:'The forest-weighted treated mean minus the forest-weighted control mean estimates the conditional treatment effect'},
+  {id:'cate',chapter:'Combine the forest',title:"Fitted effects",text:"",kind:'forest',mode:'curve',figure:'Fitted treatment effects compared with the known step function'},
+  {id:'adjustment',chapter:'Add covariate adjustment',title:"Covariate adjustment",text:"Randomized treatment: known propensity. Observational data: estimate it.",kind:'forest',mode:'adjustment',figure:'Covariate adjustment replaces outcomes and treatment with residuals before tree growth and forest-weighted estimation'},
+  {id:'checkerboard',chapter:'A hidden interaction',title:"An interaction",text:"Voter and canvasser ideology are independent Uniform(0,1).",kind:'checker',mode:'truth',figure:'The sharp checkerboard treatment-effect surface',footnote:true},
+  {id:'scan-voter',chapter:'A hidden interaction',title:"Split on voter ideology",text:"",kind:'checker',mode:'scan-x',figure:'Every first voter-ideology split has zero population gain'},
+  {id:'scan-canvasser',chapter:'A hidden interaction',title:"Split on canvasser ideology",text:"",kind:'checker',mode:'scan-y',figure:'Every first canvasser-ideology split also has zero population gain'},
+  {id:'interaction',chapter:'A hidden interaction',title:"Two splits reveal the interaction",text:"",kind:'checker',mode:'recurse',figure:'An imposed first split enables a depth-two tree to represent the interaction'},
+  {id:'checkerboard-fit',chapter:'A fitted checkerboard',title:"Fitting the checkerboard",text:"Same 2,400 observations; every cut chosen by GRF.",kind:'checker-fit',figure:'Actual causal-forest predictions for the checkerboard, compared with the known treatment effects',simulationNote:true},
+  {id:'checkerboard-noise',chapter:'A hidden interaction',title:"Adding irrelevant covariates",text:"Same observations and smaller leaves; add independent noise covariates.",kind:'noise-fit',figure:'Checkerboard recovery deteriorates as independent noise covariates are added: actual fitted effects and mean CATE error across twenty paired simulations',noiseNote:true},
+  {id:'summary',chapter:'Summary',title:"Summary",text:"",kind:'mechanics',mode:'summary',figure:'Summary of honest tree growth, forest weights, and local treatment-effect estimation'}
 ];
 
 const plot = $('#plot');
@@ -95,6 +95,8 @@ async function init() {
       article.querySelector('h2').hidden=false;
       article.querySelector('h2').textContent=beat.title;
       article.querySelector('.story-copy p').textContent=beat.text;
+      article.querySelector('.story-copy p').hidden=!beat.text;
+      article.querySelector('.story-copy').hidden=!beat.text;
       for(const note of article.querySelectorAll('.story-copy p:not(:first-child)')) note.hidden=true;
       article.removeAttribute('id');
       for(const node of article.querySelectorAll('[id]')) node.removeAttribute('id');
@@ -133,13 +135,15 @@ async function init() {
       plot.setAttribute('aria-hidden',String(beat.kind==='mechanics'));
       $('#chapter').textContent=beat.chapter;$('#position').textContent=`${i+1} of ${beats.length}`;
       $('#beat-title').textContent=beat.title;$('#beat-title').hidden=!beat.title;
-      $('#explain').textContent=beat.text;$('#fig-title').textContent=beat.figure;
+      $('#explain').textContent=beat.text;$('#explain').hidden=!beat.text;
+      $('.story-copy').hidden=!(beat.text||beat.footnote||beat.splitNote||beat.simulationNote||beat.noiseNote);
+      $('#fig-title').textContent=beat.figure;
       $('#footnote-ref').hidden=!beat.footnote;
       $('#split-note-ref').hidden=!beat.splitNote;
       $('#simulation-note-ref').hidden=!(beat.simulationNote||beat.noiseNote);
       const simulationLink=$('#simulation-note-ref a');
       simulationLink.href=beat.noiseNote?'#noise-study':'#checkerboard-study';
-      simulationLink.textContent=beat.noiseNote?'Noise simulation details':'Simulation settings and repeated results';
+      simulationLink.textContent='Simulation details';
       Array.from($('#beat-links').children).forEach((link,j)=>j===i?link.setAttribute('aria-current','step'):link.removeAttribute('aria-current'));
       last=i;
     }
@@ -152,6 +156,9 @@ async function init() {
     else if (beat.kind==='checker-fit') caption=drawCheckerboardResults(plot,width,height,p,checkerFit);
     else caption=drawCheckerboard(plot,width,height,p,beat.mode);
     $('#chart-note').textContent=caption||'';
+    $('#chart-note').hidden=!caption;
+    if(caption) plot.setAttribute('aria-describedby','chart-note');
+    else plot.removeAttribute('aria-describedby');
     const intro=$('.story-text');
     const enter=clamp(within/.08),leave=clamp((1-within)/.10);
     intro.style.opacity=motion.matches?1:Math.min(i===0?1:.5+.5*enter,i===beats.length-1?1:.5+.5*leave);

@@ -25,7 +25,6 @@ function adjustmentScene(svg,w,h,p){
   const predictionX=narrow?w*.48:w*.58;
   const row1=narrow?49:h*.18,row2=narrow?122:h*.42;
   const formulaSize=narrow?26:32,small=narrow?12.5:14;
-  label(svg,left,narrow?16:22,"Inputs before growing the trees","start",MUTED,narrow?14:16);
   [
     {y:row1,raw:"Y",subtract:"− m̂(X)",definition:"m̂(X): predicted outcome"},
     {y:row2,raw:"W",subtract:"− ê(X)",definition:"ê(X): predicted treatment probability"}
@@ -41,25 +40,24 @@ function adjustmentScene(svg,w,h,p){
   const g=el(svg,"g",{opacity:.15+.85*flow});
   if(narrow){
     arrow(g,w/2,row2+36,w/2,pipelineY-21,flow);
-    label(g,w/2,pipelineY,"Grow trees using the residuals","middle",BLUE,14);
-    label(g,w/2,pipelineY+28,"Average the new neighbor weights","middle",BLUE,14);
-    label(g,w/2,pipelineY+56,"Fit a weighted residual regression","middle",BLUE,14);
+    label(g,w/2,pipelineY,"Grow trees on residuals","middle",BLUE,14);
+    label(g,w/2,pipelineY+28,"Average neighbor weights","middle",BLUE,14);
+    label(g,w/2,pipelineY+56,"Weighted residual regression","middle",BLUE,14);
     label(g,w/2,pipelineY+83,"With intercept: slope = CATE","middle",RUST,16);
   }else{
-    const centers=[w*.2,w*.5,w*.8],labels=["Grow trees","Average neighbor weights","Fit a weighted regression"];
+    const centers=[w*.2,w*.5,w*.8],labels=["Grow trees","Average neighbor weights","Residual regression"];
     arrow(g,(rawX+finalX)/2,row2+35,centers[0],pipelineY-23,flow);
     labels.forEach((text,i)=>label(g,centers[i],pipelineY,text,"middle",BLUE,16));
     for(let i=0;i<2;i++)arrow(g,centers[i]+(i===0?65:112),pipelineY-5,centers[i+1]-(i===0?112:108),pipelineY-5,clamp(flow*2-i));
-    label(g,w/2,pipelineY+47,"Regress residual outcome on residual treatment","middle",RUST,19);
-    label(g,w/2,pipelineY+75,"Include an intercept; the weighted slope is the CATE.","middle",MUTED,14);
+    label(g,w/2,pipelineY+47,"With intercept: weighted slope = CATE","middle",RUST,19);
   }
-  return "Here, randomization makes e(X) known and constant; outcome adjustment can improve precision. Residualization precedes tree growth and can change the splits and weights.";
+  return "";
 }
 function curveScene(svg,w,h,p,data){
   const narrow=w<700,left=narrow?43:80,right=w-(narrow?18:50),top=35,bottom=h-65,x=t=>left+t*(right-left),y=v=>bottom-v/2.4*(bottom-top);
   for(const tick of[0,1,2]){line(svg,left,y(tick),right,y(tick),RULE,1,"2 4");label(svg,left-9,y(tick)+4,tick,"end",MUTED);}
   for(const tick of[0,1/3,2/3,1])label(svg,x(tick),bottom+22,tick===1/3?"1/3":tick===2/3?"2/3":tick,"middle",MUTED,14);
-  label(svg,left,16,"Effect on intention-to-vote score","start",MUTED,narrow?13:16);
+  label(svg,left,16,"CATE · score points","start",MUTED,narrow?13:16);
   label(svg,(left+right)/2,h-12,"Voter ideology","middle",MUTED);
   const truth=[[0,2],[1/3,2],[1/3,1],[2/3,1],[2/3,0],[1,0]];
   el(svg,"path",{d:truth.map(([xx,yy],i)=>(i?"L":"M")+x(xx)+","+y(yy)).join(" "),fill:"none",stroke:MUTED,"stroke-width":2,"stroke-dasharray":"6 4"});
@@ -71,7 +69,7 @@ function curveScene(svg,w,h,p,data){
   // Separate labeled line samples remain meaningful without color.
   line(svg,right-(narrow?136:224),top+9,right-(narrow?115:196),top+9,BLUE,2.7);label(svg,right-(narrow?109:189),top+14,"Forest", "start",BLUE,13);
   line(svg,right-(narrow?63:98),top+9,right-(narrow?42:70),top+9,MUTED,2,"6 4");label(svg,right-(narrow?36:63),top+14,"Truth","start",MUTED,13);
-  return "This slice holds assigned-canvasser ideology at 0.25 and varies voter ideology. The dashed line is known truth.";
+  return "Canvasser ideology fixed at 0.25.";
 }
 export function drawForestScene(svg,w,h,p,mode,data){
   svg.replaceChildren();p=clamp(p);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
