@@ -20,8 +20,16 @@ function nodesOf(tree){return Array.isArray(tree.nodes)?tree.nodes:Object.values
 function targetLeaf(tree){const path=tree.path||[];const id=path[path.length-1];return nodesOf(tree).find(n=>n.id===id)||nodesOf(tree).find(n=>(tree.leafIds||[]).includes(n.id));}
 function rectPixel(r,x,y,s){return[x+s*r[0],y+s*(1-r[3]),s*(r[1]-r[0]),s*(r[3]-r[2])];}
 function weightCount(weights){return weights.reduce((n,v)=>n+(v>0),0);}
+function observationMark(g,x,y,treated,color,r,opacity){
+  const attrs={stroke:color,"stroke-width":1.35,opacity,fill:"none"};
+  if(treated)return el(g,"path",{d:`M${x-r},${y-r}L${x+r},${y+r}M${x-r},${y+r}L${x+r},${y-r}`,...attrs});
+  return el(g,"circle",{cx:x,cy:y,r,...attrs});
+}
 function mapTree(g,x,y,s,tree,data,reveal=1){
-  const leaf=targetLeaf(tree);
+  const nodes=nodesOf(tree),leaf=targetLeaf(tree),root=nodes.find(n=>n.id===(tree.root??nodes[0]?.id));
+  // Sample roles belong to a tree, whereas treatment assignment belongs to an
+  // observation. The first tree's point.role cannot describe later trees.
+  const splitIds=new Set(root?.splitIds||[]),estimationIds=new Set(root?.estimationIds||[]);
   box(g,x,y,s,s,"#fafafa");
   for(const n of nodesOf(tree)){
     if(!n.rect)continue;
@@ -30,7 +38,8 @@ function mapTree(g,x,y,s,tree,data,reveal=1){
   }
   if(leaf?.rect)box(g,...rectPixel(leaf.rect,x,y,s),BLUE,"none",.08+.12*reveal);
   for(const p of data.points){const wt=tree.weights[p.id]||0;const selected=wt>0;
-    el(g,"circle",{cx:x+s*p.x1,cy:y+s*(1-p.x2),r:selected?2.7:1.6,fill:selected?BLUE:"#a9afb1",opacity:selected?.25+.75*reveal:.35});
+    const color=estimationIds.has(p.id)?RUST:splitIds.has(p.id)?BLUE:"#a9afb1";
+    observationMark(g,x+s*p.x1,y+s*(1-p.x2),p.w===1,color,selected?2.7:2,selected?.25+.75*reveal:.35);
   }
   if(leaf?.rect)box(g,...rectPixel(leaf.rect,x,y,s),"none",BLUE,reveal);
 }
@@ -45,7 +54,7 @@ function treeScene(svg,w,h,p,data){
     const gap=50,slot=(w-40-2*gap)/3,s=Math.min(slot-25,h-100),start=(w-(3*s+2*gap))/2,y=48;
     trees.forEach((tree,i)=>{const x=start+i*(s+gap),reveal=ease(p*3-i);label(svg,x+s/2,21,`Tree ${tree.index+1}`,"middle",BLUE,16);mapTree(svg,x,y,s,tree,data,reveal);axes(svg,x,y,s,{labels:false});label(svg,x+s/2,y+s+46,`${weightCount(tree.weights)} neighbors`,"middle",MUTED);});
   }
-  return `Each tree uses ${Math.round(data.meta.n*data.meta.sampleFraction).toLocaleString("en-US")} of ${data.meta.n.toLocaleString("en-US")} observations. Unlike ordinary bootstrap bagging, a tree’s subsample contains no duplicate rows.`;
+  return `Each tree uses ${Math.round(data.meta.n*data.meta.sampleFraction).toLocaleString("en-US")} of ${data.meta.n.toLocaleString("en-US")} observations; sample roles change by tree. Unlike ordinary bootstrap bagging, its subsample contains no duplicate rows.`;
 }
 function heatmap(g,x,y,s,grid,size,max){
   const cell=s/size;

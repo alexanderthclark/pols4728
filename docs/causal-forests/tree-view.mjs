@@ -75,17 +75,76 @@ function pointsFor(data){
   if(points.length<=180)return points;
   return Array.from({length:180},(_,i)=>points[Math.floor(i*(points.length-1)/179)]);
 }
-function mark(g,x,y,role,opacity=1,r=2.6){
-  if(role==="estimate")return box(g,x-r,y-r,2*r,2*r,{fill:"white",stroke:C.rust,"stroke-width":1.4,opacity});
-  return dot(g,x,y,r,{fill:role==="split"?C.blue:C.rule,opacity});
+function mark(g,x,y,role,treated,opacity=1,r=3){
+  const color=role==="estimate"?C.rust:role==="split"?C.blue:C.rule;
+  const attrs={fill:"none",stroke:color,"stroke-width":1.5,opacity,"data-observation":"true"};
+  if(treated)return add(g,"path",{d:`M${x-r},${y-r}L${x+r},${y+r}M${x-r},${y+r}L${x+r},${y-r}`,...attrs});
+  return dot(g,x,y,r,attrs);
 }
 function scatter(g,p,points,{role=null,selected=null,opacity=1}={}){
   const {x,y}=scales(p);
   for(const a of points){
     if(role&&a.role!==role)continue;
     const selectedOpacity=selected&&!selected.has(a.id)?.13:1;
-    mark(g,x(a.x1),y(a.x2),a.role,opacity*selectedOpacity,selected&&selected.has(a.id)?3.1:2.4);
+    mark(g,x(a.x1),y(a.x2),a.role,a.w===1,opacity*selectedOpacity,selected&&selected.has(a.id)?3.8:3);
   }
+}
+function assignmentKey(g,cx,y,size=13){
+  // Treatment shape is independent of this tree's honesty assignment.
+  mark(g,cx-90,y-4,"unused",true,1,3.5);
+  text(g,cx-81,y,"Treated",{"font-size":size});
+  mark(g,cx+5,y-4,"unused",false,1,3.5);
+  text(g,cx+15,y,"Control",{"font-size":size});
+}
+function pairedLayout(w,h){
+  const narrow=w<700,s=Math.max(82,Math.min(narrow?(w-72)/2:w*.30,h-(narrow?204:157)));
+  return {narrow,left:{x:narrow?34:w*.25-s/2,y:32,s},right:{x:narrow?w/2+18:w*.75-s/2,y:32,s},stats:32+s+58};
+}
+function pairAxes(g,p,{narrow=false,yLabels=true}={}){
+  const {x,y}=scales(p);
+  box(g,p.x,p.y,p.s,p.s,{fill:"white",stroke:C.rule,"stroke-width":1});
+  for(const v of [0,.5,1]){
+    line(g,x(v),y(0),x(v),y(0)+3);
+    text(g,x(v),y(0)+17,v,{anchor:"middle","font-size":narrow?11:13});
+    if(yLabels)text(g,p.x-7,y(v)+4,v,{anchor:"end","font-size":narrow?11:13});
+  }
+}
+function pairFrame(g,w,h,L,tree,{rightOpacity=1,leftTitle,rightTitle}={}){
+  const {left,right,narrow}=L;
+  pairAxes(g,left,{narrow});
+  const rg=add(g,"g",{opacity:rightOpacity});pairAxes(rg,right,{narrow,yLabels:!narrow});
+  text(g,left.x+left.s/2,16,leftTitle||(narrow?"Choose splits":"Choose splits · "+tree.splitCount),{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
+  text(rg,right.x+right.s/2,16,rightTitle||(narrow?"Estimate effects":"Estimate effects · "+tree.estimationCount),{anchor:"middle",fill:C.rust,"font-size":narrow?13:16});
+  const xx=left.x-(narrow?27:39),yy=left.y+left.s/2;
+  text(g,xx,yy,"Canvasser ideology",{anchor:"middle",fill:C.ink,"font-size":narrow?11:14,transform:`rotate(-90 ${xx} ${yy})`});
+  if(narrow)text(g,w/2,left.y+left.s+37,"Voter ideology",{anchor:"middle",fill:C.ink,"font-size":12});
+  else for(const a of [left,right])text(g,a.x+a.s/2,a.y+a.s+38,"Voter ideology",{anchor:"middle",fill:C.ink});
+  assignmentKey(g,w/2,h-3,narrow?12:13);
+  return rg;
+}
+function cutLine(g,p,feature,value,{opacity=1,fraction=1,chosen=false}={}){
+  const {x,y}=scales(p);
+  // A neutral line avoids reusing sample color to encode a candidate threshold.
+  if(feature===0)line(g,x(value),y(0),x(value),y(fraction),{stroke:C.ink,"stroke-width":2,opacity,"stroke-dasharray":chosen?undefined:"5 3"});
+  else line(g,x(0),y(value),x(fraction),y(value),{stroke:C.ink,"stroke-width":2,opacity,"stroke-dasharray":chosen?undefined:"5 3"});
+}
+function sampleScene(g,w,h,p,tree,points){
+  const L=pairedLayout(w,h),t=ease((p-.23)/.57),assigned=clamp(p/.2);
+  pairFrame(g,w,h,L,tree,{rightOpacity:clamp(p/.2),leftTitle:p<.2?(L.narrow?"Tree subsample":"This tree’s subsample · "+tree.drawnCount):undefined});
+  const a=scales(L.left),b=scales(L.right);
+  for(const point of points.filter(a=>a.role!=="unused")){
+    const travel=point.role==="estimate"?t:0;
+    mark(g,mix(a.x(point.x1),b.x(point.x1),travel),mix(a.y(point.x2),b.y(point.x2),travel),assigned<.5?"unused":point.role,point.w===1,1,L.narrow?2.6:3.4);
+  }
+  if(p>.2&&p<.8&&!L.narrow){
+    const yy=L.left.y+L.left.s*.5,x1=L.left.x+L.left.s+18,x2=L.right.x-18;
+    line(g,x1,yy,x2,yy,{stroke:C.rust,"stroke-width":1.4});
+    line(g,x2,yy,x2-7,yy-4,{stroke:C.rust});line(g,x2,yy,x2-7,yy+4,{stroke:C.rust});
+  }
+  const y=L.stats,cx=L.narrow?w/2:L.left.x+L.left.s/2;
+  text(g,cx,y,L.narrow?`${tree.splitCount} choose splits · ${tree.estimationCount} estimate effects`:"Outcomes choose the branches",{anchor:"middle",fill:C.blue,"font-size":L.narrow?13:15});
+  text(g,L.narrow?w/2:L.right.x+L.right.s/2,L.narrow?y+23:y,"Outcomes reserved until branches are fixed",{anchor:"middle",fill:C.rust,"font-size":L.narrow?12:15});
+  return "One random subsample, two separate jobs. Each observation keeps its covariates and treatment assignment as it moves. A fixed subset is shown.";
 }
 function boundaries(g,p,T,count,activeId=null){
   const {x,y}=scales(p);
@@ -154,49 +213,46 @@ function rootCandidates(data,tree){return tree.rootCandidates||data.rootCandidat
 function nearestCandidate(candidates,f,value){
   return candidates.filter(c=>c.feature===f&&c.eligible!==false).reduce((best,c)=>!best||Math.abs(c.cut-value)<Math.abs(best.cut-value)?c:best,null);
 }
-function splitSearch(g,p,T,tree,data,progress,r,narrow){
-  const root=T.root,candidates=rootCandidates(data,tree),{x,y}=scales(p);
-  const sweeping=progress<.72,raw=sweeping?mix(.12,.88,progress/.72):mix(.88,root.cut,ease((progress-.72)/.28));
-  const candidate=nearestCandidate(candidates,root.feature,raw),value=candidate?.cut??raw;
-  const signed=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(3);
-  const shares=candidate?[candidate.nLeft/(candidate.nLeft+candidate.nRight),candidate.nRight/(candidate.nLeft+candidate.nRight)]:null;
-  const gap=candidate?Math.abs(candidate.meanLeft-candidate.meanRight):0;
-  const arithmetic=candidate?`${shares[0].toFixed(3)} × ${shares[1].toFixed(3)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`:"";
-  if(root.feature===0)line(g,x(value),y(0),x(value),y(1),{stroke:C.rust,"stroke-width":2.4});
-  else line(g,x(0),y(value),x(1),y(value),{stroke:C.rust,"stroke-width":2.4});
-  if(narrow){
-    text(g,r.x+r.w/2,r.y+9,featureName(root.feature)+" ≤ "+cutText(value)+(progress>=.99?" · chosen":""),{anchor:"middle",fill:C.rust});
-    if(candidate){
-      text(g,r.x+r.w/2,r.y+35,`Mean effect signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
-      text(g,r.x+r.w/2,r.y+61,arithmetic,{anchor:"middle","font-size":12.5,fill:C.blue});
-    }
-    return;
-  }
-  const plot={x:r.x+27,y:r.y+25,w:r.w-45,h:145};
-  const max=Math.max(1e-12,...candidates.map(c=>c.gain||0));
-  text(g,plot.x,plot.y-15,"Split score · gradient approximation",{fill:C.ink});
-  line(g,plot.x,plot.y+plot.h,plot.x+plot.w,plot.y+plot.h);
-  line(g,plot.x,plot.y,plot.x,plot.y+plot.h);
-  text(g,plot.x-7,plot.y+plot.h+4,"0",{anchor:"end"});
-  text(g,plot.x-7,plot.y+4,max.toPrecision(2),{anchor:"end"});
-  for(const f of [0,1]){
-    const series=candidates.filter(c=>c.feature===f&&c.eligible!==false).sort((a,b)=>a.cut-b.cut);
-    if(!series.length)continue;
-    const d=series.map((c,i)=>(i?"L":"M")+(plot.x+c.cut*plot.w)+","+(plot.y+plot.h*(1-c.gain/max))).join(" ");
-    add(g,"path",{d,fill:"none",stroke:f===0?C.blue:C.rust,"stroke-width":2,"stroke-dasharray":f===0?undefined:"5 4"});
-  }
-  for(const v of [0,.5,1])text(g,plot.x+v*plot.w,plot.y+plot.h+22,v,{anchor:"middle"});
-  text(g,plot.x+plot.w/2,plot.y+plot.h+43,"Candidate threshold",{anchor:"middle"});
+function splitScene(g,w,h,p,T,tree,data,points){
+  const L=pairedLayout(w,h),{left,right,narrow,stats}=L,root=T.root,candidates=rootCandidates(data,tree);
+  pairFrame(g,w,h,L,tree);scatter(g,left,points,{role:"split",opacity:.8});scatter(g,right,points,{role:"estimate",opacity:.75});
+  const search=clamp(p/.62),sweeping=search<.75;
+  const raw=sweeping?mix(.12,.88,search/.75):mix(.88,root.cut,ease((search-.75)/.25));
+  const candidate=nearestCandidate(candidates,root.feature,search>=1?root.cut:raw),value=candidate?.cut??root.cut;
+  const chosen=p>=.62,copy=ease((p-.65)/.13),reveal=ease((p-.80)/.12);
+  cutLine(g,left,root.feature,value,{chosen});
+  if(copy>0)cutLine(g,right,root.feature,root.cut,{chosen:true,fraction:copy});
+  const threshold=featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":" · candidate");
+  const cx=narrow?w/2:left.x+left.s/2;
+  text(g,cx,stats,threshold,{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
   if(candidate){
-    const gy=plot.y+plot.h*(1-candidate.gain/max);
-    dot(g,plot.x+candidate.cut*plot.w,gy,4,{fill:C.rust,stroke:"white","stroke-width":1});
+    const total=candidate.nLeft+candidate.nRight,a=candidate.nLeft/total,b=candidate.nRight/total,gap=Math.abs(candidate.meanLeft-candidate.meanRight);
+    text(g,cx,stats+(narrow?18:23),`Mean signal: ${effectText(candidate.meanLeft)} | ${effectText(candidate.meanRight)}`,{anchor:"middle","font-size":narrow?12:14});
+    text(g,cx,stats+(narrow?36:46),`${a.toFixed(2)} × ${b.toFixed(2)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`,{anchor:"middle",fill:C.blue,"font-size":narrow?12:14});
   }
-  const chosen=progress>=.99;
-  text(g,r.x+r.w/2,r.y+244,featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":""),{anchor:"middle",fill:C.blue,"font-size":19});
-  if(candidate){
-    text(g,r.x+r.w/2,r.y+274,`Mean effect signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
-    text(g,r.x+r.w/2,r.y+302,"Score = "+arithmetic,{anchor:"middle","font-size":14,fill:C.blue});
-  }
+  const means=add(g,"g",{opacity:reveal,"data-heldout-means":"true"});
+  const children=[T.nodes.get(root.left),T.nodes.get(root.right)];
+  const yy=narrow?stats+58:stats,cxR=narrow?w/2:right.x+right.s/2;
+  text(means,cxR,yy,narrow?"Fixed cut: treated − control":"Fixed cut · treated mean − control mean",{anchor:"middle",fill:C.rust,"font-size":narrow?12:14});
+  children.forEach((node,i)=>{
+    const label=featureName(root.feature)+(i===0?" ≤ ":" > ")+cutText(root.cut);
+    const arithmetic=Number(node.treatedMean).toFixed(3)+" − "+Number(node.controlMean).toFixed(3)+" = "+effectText(node.estimate);
+    text(means,cxR,yy+(narrow?17:23)*(i+1),label+":  "+arithmetic,{anchor:"middle",fill:C.rust,"font-size":narrow?11.5:14});
+  });
+  if(!chosen)text(g,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,style:`paint-order:stroke;stroke:white;stroke-width:5px;fill:${C.rust};font-size:${narrow?14:19}px`});
+  return "Only the blue sample scores cuts: left share × right share × squared difference in mean effect signals. After the cut is fixed, the rust sample estimates each region’s effect.";
+}
+function growScene(g,w,h,p,T,tree,points){
+  const L=pairedLayout(w,h),{left,right,narrow}=L;
+  pairFrame(g,w,h,L,tree);scatter(g,left,points,{role:"split",opacity:.7});scatter(g,right,points,{role:"estimate",opacity:.7});
+  // The first cut was fixed in the preceding scene. Grow only the remaining
+  // branches here, copying each one after it is chosen from the split sample.
+  const remaining=Math.max(0,T.internal.length-1),q=p*remaining;
+  const leftCount=1+Math.min(remaining,q*1.25),rightCount=1+Math.min(remaining,Math.max(0,(q-.2)*1.25));
+  boundaries(g,left,T,leftCount);boundaries(g,right,T,rightCount);
+  text(g,narrow?w/2:left.x+left.s/2,L.stats,"Search inside the blue parent region",{anchor:"middle",fill:C.blue,"font-size":narrow?13:15});
+  text(g,narrow?w/2:right.x+right.s/2,L.stats+(narrow?22:0),"Copy each fixed cut to the rust sample",{anchor:"middle",fill:C.rust,"font-size":narrow?13:15});
+  return "The estimation outcomes never choose a later split. Every copied boundary stays within the same parent region in both boxes.";
 }
 
 export function drawTreeScene(svg,width,height,progress,mode,data){
@@ -209,55 +265,27 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   const panel={x:narrow||mode==="truth"?(width-side)/2+13:64,y:26,s:side};
   const right=narrow?{x:8,y:panel.y+side+65,w:width-16,h:90}:{x:panel.x+side+65,y:24,w:width-panel.x-side-85,h:height-65};
   const scale=scales(panel),splitCount=mode==="grow"?clamp(p)*T.internal.length:["honesty","leaf-effects","target","weights"].includes(mode)?T.internal.length:0;
+  if(mode==="sample")return sampleScene(svg,width,height,p,tree,points);
+  if(mode==="split")return splitScene(svg,width,height,p,T,tree,data,points);
+  if(mode==="grow")return growScene(svg,width,height,p,T,tree,points);
   axes(svg,panel);
   if(mode==="truth"){
     surface(svg,panel);
     return "Ideology runs from left-wing (0) to right-wing (1). More left-wing voters have larger effects.";
   }
-  if(mode==="sample"){
-    const est=points.filter(a=>a.role==="estimate"),t=ease(p);
-    if(narrow){
-      for(const a of points)mark(svg,scale.x(a.x1),scale.y(a.x2),a.role,a.role==="unused"?mix(1,.12,t):mix(.25,1,t),2.6);
-      text(svg,width/2,right.y+15,"Circles: choose splits",{anchor:"middle",fill:C.blue});
-      text(svg,width/2,right.y+43,"Squares: estimate effects",{anchor:"middle",fill:C.rust});
-      return "Honesty: this tree uses 600 observations for splitting and a separate 600 for estimation.";
-    }
-    for(const a of points.filter(a=>a.role!=="estimate"))mark(svg,scale.x(a.x1),scale.y(a.x2),a.role,a.role==="unused"?mix(1,.12,t):1,2.4);
-    const cols=narrow?14:Math.max(8,Math.floor(right.w/13));
-    est.forEach((a,i)=>{
-      const destX=right.x+12+(i%cols)*13,destY=right.y+65+Math.floor(i/cols)*13;
-      mark(svg,mix(scale.x(a.x1),destX,t),mix(scale.y(a.x2),destY,t),"estimate",1,2.8);
-    });
-    text(svg,right.x+(narrow?right.w/2:0),right.y+21,"Reserve for leaf estimation",{anchor:narrow?"middle":"start",fill:C.rust});
-    if(!narrow){
-      text(svg,right.x,right.y+42,"Their outcomes do not choose this tree’s splits.");
-      text(svg,right.x,right.y+right.h-35,"A fixed display sample is shown.");
-    }
-    return "Honesty: this tree uses 600 observations for splitting and a separate 600 for estimation.";
-  }
-  if(mode==="split"){
-    scatter(svg,panel,points,{role:"split",opacity:.55});
-    splitSearch(svg,panel,T,tree,data,p,right,narrow);
-    return "Signal = (treatment − parent’s treated share) × (outcome − parent’s mean for that treatment arm). Score = left share × right share × squared difference in mean signals.";
-  }
-  if(mode==="grow"){
-    scatter(svg,panel,points,{role:"split",opacity:.35});
-    const active=T.internal[Math.min(T.internal.length-1,Math.max(0,Math.floor(splitCount)))]?.id;
-    boundaries(svg,panel,T,splitCount,active);
-    if(narrow)compactTree(svg,T,p,splitCount,[],mode,right);
-    else drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{activeId:active});
-    return "Each new cut stays inside its parent region. The square and tree show the same fitted splits.";
-  }
   if(mode==="honesty"){
-    boundaries(svg,panel,T,splitCount);
-    const t=ease(p),est=points.filter(a=>a.role==="estimate");
-    est.forEach((a,i)=>{
-      const startX=narrow?panel.x+(i%12)*panel.s/11:right.x+(i%12)*12,startY=narrow?right.y+45+Math.floor(i/12)*9:right.y+30+Math.floor(i/12)*12;
-      mark(svg,mix(startX,scale.x(a.x1),t),mix(startY,scale.y(a.x2),t),"estimate",.3+.7*t,2.7);
-    });
-    if(narrow)text(svg,width/2,right.y+14,"Fixed branches · fresh leaf observations",{anchor:"middle",fill:C.ink});
-    else drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:p>.85});
-    return "Each leaf retains its estimation observations, including their treatment assignments and outcomes.";
+    // Continue from the two feature boxes, bringing the estimation box forward
+    // while the equivalent tree appears. No observations start in a fake grid.
+    svg.replaceChildren();
+    const L=pairedLayout(width,height),t=ease(p/.7);
+    const fading=add(svg,"g",{opacity:1-t});
+    pairFrame(fading,width,height,L,tree);scatter(fading,L.left,points,{role:"split",opacity:.7});boundaries(fading,L.left,T,T.internal.length);
+    const moving={x:mix(L.right.x,panel.x,t),y:mix(L.right.y,panel.y,t),s:mix(L.right.s,panel.s,t)};
+    axes(svg,moving);scatter(svg,moving,points,{role:"estimate",opacity:.8});boundaries(svg,moving,T,T.internal.length);
+    const g=add(svg,"g",{opacity:ease((p-.55)/.45)});
+    if(narrow)text(g,width/2,right.y+14,"Fixed branches · estimation observations",{anchor:"middle",fill:C.rust,"font-size":13});
+    else drawTree(g,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:true});
+    return "The fixed partitions assign every reserved observation to a leaf. Treatment and outcome stay with each observation; × is treated, ○ is control.";
   }
   if(mode==="leaf-effects"){
     text(svg,panel.x,panel.y-13,"Estimated CATE · score points",{fill:C.ink,"font-size":narrow?13:14});
