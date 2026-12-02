@@ -42,7 +42,7 @@ async function init() {
   walk.style.setProperty('--steps',beats.length);
   const anchors=beats.map((beat,i)=>{
     const anchor=document.createElement('span');
-    anchor.id=beat.id;anchor.className='anchor';anchor.style.top=`calc(${i} * var(--travel))`;
+    anchor.id=beat.id;anchor.className='anchor';anchor.style.top=`calc(${i+.12} * var(--travel))`;
     walk.prepend(anchor);
     const link=document.createElement('a');link.href='#'+beat.id;
     link.title=beat.title||beat.chapter;link.setAttribute('aria-label',link.title);
@@ -57,7 +57,8 @@ async function init() {
   function paint() {
     frame=0;
     const header=$('.mast').getBoundingClientRect().height;
-    const travel=anchors[1].offsetTop-anchors[0].offsetTop;
+    // Keep fractional viewport units: integer offsetTop values drift across beats.
+    const travel=anchors[1].getBoundingClientRect().top-anchors[0].getBoundingClientRect().top;
     const progress=clamp((header-walk.getBoundingClientRect().top+2)/travel,0,beats.length-.00001);
     const i=Math.floor(progress),within=progress-i,beat=beats[i];
     const p=motion.matches?1:clamp(within*1.45+.015);
