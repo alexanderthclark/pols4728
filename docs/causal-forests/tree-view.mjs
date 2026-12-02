@@ -150,7 +150,7 @@ function boundaries(g,p,T,count,activeId=null){
   const {x,y}=scales(p);
   for(const n of T.internal){
     const f=clamp(count-T.order.get(n.id));if(f<=0)continue;
-    const [x0,x1,y0,y1]=n.rect,color=n.id===activeId?C.rust:C.blue;
+    const [x0,x1,y0,y1]=n.rect,color=C.ink;
     if(n.feature===0)line(g,x(n.cut),y(y0),x(n.cut),y(mix(y0,y1,f)),{stroke:color,"stroke-width":n.id===activeId?2.8:1.8});
     else line(g,x(x0),y(n.cut),x(mix(x0,x1,f)),y(n.cut),{stroke:color,"stroke-width":n.id===activeId?2.8:1.8});
   }
@@ -228,7 +228,7 @@ function splitScene(g,w,h,p,T,tree,data,points){
   if(candidate){
     const total=candidate.nLeft+candidate.nRight,a=candidate.nLeft/total,b=candidate.nRight/total,gap=Math.abs(candidate.meanLeft-candidate.meanRight);
     text(g,cx,stats+(narrow?18:23),`Mean signal: ${effectText(candidate.meanLeft)} | ${effectText(candidate.meanRight)}`,{anchor:"middle","font-size":narrow?12:14});
-    text(g,cx,stats+(narrow?36:46),`${a.toFixed(2)} × ${b.toFixed(2)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`,{anchor:"middle",fill:C.blue,"font-size":narrow?12:14});
+    text(g,cx,stats+(narrow?36:46),`Score = ${a.toFixed(3)} × ${b.toFixed(3)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`,{anchor:"middle",fill:C.blue,"font-size":narrow?12:14});
   }
   const means=add(g,"g",{opacity:reveal,"data-heldout-means":"true"});
   const children=[T.nodes.get(root.left),T.nodes.get(root.right)];
@@ -239,7 +239,7 @@ function splitScene(g,w,h,p,T,tree,data,points){
     const arithmetic=Number(node.treatedMean).toFixed(3)+" − "+Number(node.controlMean).toFixed(3)+" = "+effectText(node.estimate);
     text(means,cxR,yy+(narrow?17:23)*(i+1),label+":  "+arithmetic,{anchor:"middle",fill:C.rust,"font-size":narrow?11.5:14});
   });
-  if(!chosen)text(g,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,style:`paint-order:stroke;stroke:white;stroke-width:5px;fill:${C.rust};font-size:${narrow?14:19}px`});
+  if(!chosen)text(g,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,"paint-order":"stroke",stroke:"white","stroke-width":5});
   return "Only the blue sample scores cuts: left share × right share × squared difference in mean effect signals. After the cut is fixed, the rust sample estimates each region’s effect.";
 }
 function growScene(g,w,h,p,T,tree,points){
@@ -278,7 +278,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     // while the equivalent tree appears. No observations start in a fake grid.
     svg.replaceChildren();
     const L=pairedLayout(width,height),t=ease(p/.7);
-    const fading=add(svg,"g",{opacity:1-t});
+    const fading=add(svg,"g",{opacity:1-ease(p/.25)});
     pairFrame(fading,width,height,L,tree);scatter(fading,L.left,points,{role:"split",opacity:.7});boundaries(fading,L.left,T,T.internal.length);
     const moving={x:mix(L.right.x,panel.x,t),y:mix(L.right.y,panel.y,t),s:mix(L.right.s,panel.s,t)};
     axes(svg,moving);scatter(svg,moving,points,{role:"estimate",opacity:.8});boundaries(svg,moving,T,T.internal.length);
