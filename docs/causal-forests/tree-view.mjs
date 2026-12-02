@@ -167,14 +167,14 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   if(narrow){
     text(g,r.x+r.w/2,r.y+9,featureName(root.feature)+" ≤ "+cutText(value)+(progress>=.99?" · chosen":""),{anchor:"middle",fill:C.rust});
     if(candidate){
-      text(g,r.x+r.w/2,r.y+35,`Mean signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
+      text(g,r.x+r.w/2,r.y+35,`Mean slope signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
       text(g,r.x+r.w/2,r.y+61,arithmetic,{anchor:"middle","font-size":12.5,fill:C.blue});
     }
     return;
   }
   const plot={x:r.x+27,y:r.y+25,w:r.w-45,h:145};
   const max=Math.max(1e-12,...candidates.map(c=>c.gain||0));
-  text(g,plot.x,plot.y-15,"GRF split gain",{fill:C.ink});
+  text(g,plot.x,plot.y-15,"Split score · gradient approximation",{fill:C.ink});
   line(g,plot.x,plot.y+plot.h,plot.x+plot.w,plot.y+plot.h);
   line(g,plot.x,plot.y,plot.x,plot.y+plot.h);
   text(g,plot.x-7,plot.y+plot.h+4,"0",{anchor:"end"});
@@ -194,8 +194,8 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   const chosen=progress>=.99;
   text(g,r.x+r.w/2,r.y+244,featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":""),{anchor:"middle",fill:C.blue,"font-size":19});
   if(candidate){
-    text(g,r.x+r.w/2,r.y+274,`Mean signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
-    text(g,r.x+r.w/2,r.y+302,"Gain = "+arithmetic,{anchor:"middle","font-size":14,fill:C.blue});
+    text(g,r.x+r.w/2,r.y+274,`Mean slope signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
+    text(g,r.x+r.w/2,r.y+302,"Score = "+arithmetic,{anchor:"middle","font-size":14,fill:C.blue});
   }
 }
 
@@ -238,7 +238,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   if(mode==="split"){
     scatter(svg,panel,points,{role:"split",opacity:.55});
     splitSearch(svg,panel,T,tree,data,p,right,narrow);
-    return "The splitting signal uses adjusted treatment and outcome relative to the parent node’s estimated effect. It is not an observed individual treatment effect.";
+    return "Slope signal = centered treatment residual × parent-regression error. Score = left share × right share × squared difference in mean signals. This approximates effect heterogeneity; it is not the exact regression-loss reduction.";
   }
   if(mode==="grow"){
     scatter(svg,panel,points,{role:"split",opacity:.35});
