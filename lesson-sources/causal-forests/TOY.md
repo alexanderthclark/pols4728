@@ -28,9 +28,19 @@ accuracy monotonically at a particular target.
 
 Run `docs/causal-forests/toy-forest.R` with grf 2.5.0 in the same directory as
 `toy-data.csv`. It fits 400 honest trees, inspects tree 1, obtains forest weights,
-and verifies the native prediction against a weighted regression with an
-intercept. The outcome nuisance model has 100 trees and uses out-of-bag
-predictions; the known treatment probability is 0.5.
+and verifies the native prediction against both a forest-weighted treated-minus-control
+mean outcome difference and a weighted regression of raw outcome on binary
+treatment with an intercept. The primary fit deliberately sets `Y.hat = 0`
+and uses the known treatment probability `W.hat = 0.5`. There is no outcome
+nuisance forest in the published fit. Constant treatment centering does not
+change a slope when an intercept is included.
+
+The R script also contains an optional adjusted fit (`run_adjusted_example`).
+That extension trains a 100-tree outcome forest, obtains out-of-bag outcome
+predictions, and refits the causal forest on residualized outcomes and treatment.
+It is presented after aggregation for teaching, but the residuals are computed
+before growing the adjusted forest. The browser numbers all refer to the first,
+unadjusted fit; the optional R extension was not used to generate them.
 
 ## Browser export
 
@@ -43,15 +53,19 @@ python lesson-sources/causal-forests/generate_toy.py docs/causal-forests/toy-dat
 work=$(mktemp -d)
 git clone --quiet --depth 1 --branch v2.5.0 https://github.com/grf-labs/grf.git "$work/grf"
 core="$work/grf/core"
+# Eigen headers are provided by RcppEigen (install that R package first).
+eigen=$(Rscript -e 'cat(system.file("include", package = "RcppEigen"))')
 find "$core/src" -name '*.cpp' -print0 | xargs -0 g++ -std=c++17 -O2 -pthread \
-  -I"$core/src" -I"$core/third_party" lesson-sources/causal-forests/toy-fit.cpp -o "$work/toy-fit"
+  -I"$core/src" -I"$core/third_party" -I"$eigen" lesson-sources/causal-forests/toy-fit.cpp -o "$work/toy-fit"
 "$work/toy-fit" docs/causal-forests/toy-data.csv "$work/raw-forest.json"
 python lesson-sources/causal-forests/export_toy.py "$work/raw-forest.json" docs/causal-forests/toy-fit.json
 ```
 
-The exporter checks 42 predictions independently against weighted residual
-covariances divided by weighted residual treatment variances. The maximum
-discrepancy in the published export is below 1e-13. Every tree gives one unit
+The exporter checks 42 full-forest predictions against weighted regressions
+and weighted treated-minus-control mean outcome differences. It also checks
+all 1,192 nonempty native leaves and the 1-, 3-, 20-, and 400-tree stages against
+the unmodified native prediction strategy applied to stored leaf moments.
+The maximum discrepancy in the published export is below 2e-14. Every tree gives one unit
 of total weight to the estimation observations in the target leaf; stages
 1, 3, 20, and 400 average the first B trees in native order.
 
@@ -61,6 +75,12 @@ zero-based IDs. The selected tree's full sample has 600 splitting rows,
 80 of these respectively. Every weight vector has 2,400 entries and is indexed
 by original observation ID: use `weights[point.id]`. The 20-by-20 grids sum
 weights for all observations, with cell `ix + 20 * iy` and `x2` increasing up.
+
+Each exported node includes `treatedMean`, `controlMean`, `treatedCount`,
+`controlCount`, `difference`, and `estimate` for its estimation observations.
+Each weight stage includes `treatedMean`, `controlMean`, `treatedWeight`, and
+`controlWeight`. The two weighted means normalize separately by the total
+weight of their treatment group, and their difference equals `prediction`.
 
 Node rectangles are `[xmin, xmax, ymin, ymax]`. Features 0 and 1 are `x1`
 and `x2`; leaves have `feature: null`. The export retains full splitting and

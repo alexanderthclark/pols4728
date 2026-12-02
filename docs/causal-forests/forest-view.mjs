@@ -100,16 +100,70 @@ function combineScene(svg,w,h,p,data){
 }
 function estimateScene(svg,w,h,p,data){
   const stage=data.weightStages[data.weightStages.length-1],narrow=w<700;
-  const labels=["Weighted covariance","Weighted treatment variance","Local slope"],values=[num(stage.cov,4),num(stage.var,4),num(stage.prediction,3)+" points"];
-  const x=narrow?15:w*.16,right=narrow?w-15:w*.84,top=narrow?35:70,row=narrow?77:Math.min(91,(h-120)/3);
+  const signed=value=>(value>=0?"+":"−")+num(Math.abs(value));
+  const labels=["Weighted treated mean","Weighted control mean","CATE: treated − control"];
+  const values=[num(stage.treatedMean),num(stage.controlMean),signed(stage.prediction)+" points"];
+  const details=[
+    `${num(stage.treatedMean*stage.treatedWeight,4)} / ${num(stage.treatedWeight,4)}`,
+    `${num(stage.controlMean*stage.controlWeight,4)} / ${num(stage.controlWeight,4)}`,
+    `${num(stage.treatedMean)} − ${num(stage.controlMean)}`
+  ];
+  const x=narrow?15:w*.15,right=narrow?w-15:w*.85;
+  const top=narrow?21:45,row=narrow?Math.min(92,(h-35)/3):Math.min(100,(h-55)/3);
   for(let i=0;i<3;i++){
-    const a=.2+.8*ease(p*3-i),g=el(svg,"g",{opacity:a}),yy=top+i*row;
+    const reveal=ease(p*3-i),g=el(svg,"g",{opacity:.15+.85*reveal}),yy=top+i*row;
     label(g,x,yy,labels[i],"start",i===2?BLUE:MUTED,narrow?14:16);
-    label(g,right,yy+(narrow?31:7),values[i],"end",i===2?RUST:BLUE,narrow?28:34);
-    line(g,x,yy+(narrow?45:25),right,yy+(narrow?45:25),i===2?BLUE:RULE,i===2?1.5:1);
+    label(g,right,yy+(narrow?30:8),values[i],"end",i===2?RUST:BLUE,narrow?26:34);
+    label(g,x,yy+(narrow?54:33),details[i],"start",MUTED,narrow?13:15);
+    line(g,x,yy+(narrow?66:48),right,yy+(narrow?66:48),i===2?BLUE:RULE,i===2?1.5:1);
   }
-  label(svg,w/2,h-19,"Slope = covariance / treatment variance","middle",MUTED,narrow?13:16);
-  return `One local regression with an intercept uses all ${data.meta.numTrees} trees. Known target CATE: ${data.target.truth} score points.`;
+  return "First average weights across trees. Within each treatment group, divide its weighted outcome sum by its total weight; then subtract the two means.";
+}
+function arrow(g,x1,y1,x2,y2,progress,color=BLUE){
+  const t=clamp(progress),xx=mix(x1,x2,t),yy=mix(y1,y2,t);
+  line(g,x1,y1,xx,yy,color,1.5);
+  if(t>.02){
+    const angle=Math.atan2(y2-y1,x2-x1),back=7;
+    line(g,xx,yy,xx-back*Math.cos(angle-.5),yy-back*Math.sin(angle-.5),color,1.5);
+    line(g,xx,yy,xx-back*Math.cos(angle+.5),yy-back*Math.sin(angle+.5),color,1.5);
+  }
+}
+function adjustmentScene(svg,w,h,p){
+  const narrow=w<700,t=ease(clamp(p/.5)),flow=ease(clamp((p-.35)/.65));
+  const left=narrow?16:w*.1,right=narrow?w-16:w*.9;
+  const rawX=narrow?left+15:w*.27,finalX=narrow?left+43:w*.32;
+  const predictionX=narrow?w*.48:w*.58;
+  const row1=narrow?49:h*.18,row2=narrow?122:h*.42;
+  const formulaSize=narrow?26:32,small=narrow?12.5:14;
+  label(svg,left,narrow?16:22,"Inputs before growing the trees","start",MUTED,narrow?14:16);
+  [
+    {y:row1,raw:"Y",subtract:"− m̂(X)",definition:"m̂(X): predicted outcome"},
+    {y:row2,raw:"W",subtract:"− ê(X)",definition:"ê(X): predicted treatment probability"}
+  ].forEach(row=>{
+    label(svg,rawX,row.y,row.raw,"start",BLUE,formulaSize);
+    const term=label(svg,mix(predictionX,finalX,t),row.y,row.subtract,"start",RUST,formulaSize);
+    term.setAttribute("opacity",.15+.85*t);
+    label(svg,left,row.y+25,row.definition,"start",MUTED,small);
+  });
+  // As adjustment is introduced, its outputs enter tree growth. At p=1 the
+  // complete route remains visible for reduced-motion readers.
+  const pipelineY=narrow?row2+69:h*.64;
+  const g=el(svg,"g",{opacity:.15+.85*flow});
+  if(narrow){
+    arrow(g,w/2,row2+36,w/2,pipelineY-21,flow);
+    label(g,w/2,pipelineY,"Grow trees using the residuals","middle",BLUE,14);
+    label(g,w/2,pipelineY+28,"Average the new neighbor weights","middle",BLUE,14);
+    label(g,w/2,pipelineY+56,"Fit a weighted residual regression","middle",BLUE,14);
+    label(g,w/2,pipelineY+83,"With intercept: slope = CATE","middle",RUST,16);
+  }else{
+    const centers=[w*.2,w*.5,w*.8],labels=["Grow trees","Average neighbor weights","Fit a weighted regression"];
+    arrow(g,(rawX+finalX)/2,row2+35,centers[0],pipelineY-23,flow);
+    labels.forEach((text,i)=>label(g,centers[i],pipelineY,text,"middle",BLUE,16));
+    for(let i=0;i<2;i++)arrow(g,centers[i]+(i===0?65:112),pipelineY-5,centers[i+1]-(i===0?112:108),pipelineY-5,clamp(flow*2-i));
+    label(g,w/2,pipelineY+47,"Regress residual outcome on residual treatment","middle",RUST,19);
+    label(g,w/2,pipelineY+75,"Include an intercept; the weighted slope is the CATE.","middle",MUTED,14);
+  }
+  return "Randomization makes e(X) known and constant; outcome adjustment can improve precision. Residualization precedes tree growth and can change the splits and weights.";
 }
 function curveScene(svg,w,h,p,data){
   const narrow=w<700,left=narrow?43:80,right=w-(narrow?18:50),top=35,bottom=h-65,x=t=>left+t*(right-left),y=v=>bottom-v/2.4*(bottom-top);
@@ -135,5 +189,6 @@ export function drawForestScene(svg,w,h,p,mode,data){
   if(mode==="combine")return combineScene(svg,w,h,p,data);
   if(mode==="estimate")return estimateScene(svg,w,h,p,data);
   if(mode==="curve")return curveScene(svg,w,h,p,data);
+  if(mode==="adjustment")return adjustmentScene(svg,w,h,p);
   throw new Error("Unknown forest scene: "+mode);
 }

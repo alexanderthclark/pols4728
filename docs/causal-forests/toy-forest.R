@@ -10,8 +10,11 @@ X <- as.matrix(d[c("x1", "x2")])
 # The known CATE falls from 2 to 1 to 0 as ideology moves left to right.
 truth <- function(x1) 2 - as.numeric(x1 >= 1 / 3) - as.numeric(x1 >= 2 / 3)
 
+# For this randomized teaching example, deliberately omit outcome adjustment.
+# W.hat is the known assignment probability. With an intercept, subtracting
+# this constant from W leaves the treatment-effect slope unchanged.
 forest <- causal_forest(
-  X, d$Y, d$W, W.hat = 0.5,
+  X, d$Y, d$W, Y.hat = 0, W.hat = 0.5,
   num.trees = 400, mtry = 2, min.node.size = 75,
   sample.fraction = 0.5, honesty = TRUE, honesty.fraction = 0.5,
   honesty.prune.leaves = TRUE, alpha = 0.05, imbalance.penalty = 0,
@@ -39,15 +42,36 @@ tree_weights <- vapply(seq_len(3), function(b) {
 stopifnot(max(abs(colSums(tree_weights) - 1)) < 1e-12)
 three_tree_weights <- rowMeans(tree_weights)
 
-# The complete forest averages observation weights, then estimates one local
-# residual regression WITH an intercept. It does not average tree-specific CATEs.
+# Each leaf's slope is exactly its treated-minus-control mean outcome.
+leaf_effects <- lapply(tree$nodes, function(node) {
+  ids <- node$samples
+  if (length(ids) == 0) return(NULL)
+  rows <- d[ids, ]
+  treated_mean <- mean(rows$Y[rows$W == 1])
+  control_mean <- mean(rows$Y[rows$W == 0])
+  c(treated_mean = treated_mean, control_mean = control_mean,
+    difference = treated_mean - control_mean)
+})
+print(leaf_effects)
+
+# The complete forest averages OBSERVATION weights, then computes one weighted
+# treated-minus-control difference. It does not average tree-specific CATEs.
+weighted_difference <- function(weights) {
+  treated <- d$W == 1
+  treated_mean <- weighted.mean(d$Y[treated], weights[treated])
+  control_mean <- weighted.mean(d$Y[!treated], weights[!treated])
+  c(treated_mean = treated_mean, control_mean = control_mean,
+    difference = treated_mean - control_mean)
+}
 alpha <- as.numeric(get_forest_weights(forest, target, num.threads = 1))
-residual_y <- d$Y - forest$Y.hat
-residual_w <- d$W - forest$W.hat
-local <- lm(residual_y ~ residual_w, weights = alpha)
+comparison <- weighted_difference(alpha)
+local <- lm(Y ~ W, data = d, weights = alpha)
 native <- as.numeric(predict(forest, target)$predictions)
-reconstructed <- unname(coef(local)["residual_w"])
-stopifnot(abs(sum(alpha) - 1) < 1e-10, abs(native - reconstructed) < 1e-8)
+reconstructed <- unname(comparison["difference"])
+stopifnot(abs(sum(alpha) - 1) < 1e-10,
+          abs(native - reconstructed) < 1e-8,
+          abs(unname(coef(local)["W"]) - reconstructed) < 1e-8)
+print(comparison)
 print(c(native = native, reconstructed = reconstructed, truth = truth(target[1, 1])))
 
 # Move the target along X1 while holding X2 fixed.
@@ -64,3 +88,31 @@ checkerboard <- function(x1, x2) as.numeric((x1 < 0.5) == (x2 < 0.5))
 continuous <- function(x1, x2) 0.5 + 0.5 * (2 * x1 - 1) * (2 * x2 - 1)
 # For independent uniform covariates, both functions average to 0.5 conditional
 # on either covariate. Boundaries at 0.5 have probability zero.
+
+# Optional extension, introduced after tree-to-forest averaging in the lesson.
+# Outcome adjustment is useful even when treatment is randomized: m(X) need
+# not be constant. The usual adjusted fit computes residuals BEFORE growing
+# its trees; this is a new fit, not a postprocessing change to the first forest.
+run_adjusted_example <- FALSE
+if (run_adjusted_example) {
+  outcome_forest <- regression_forest(
+    X, d$Y, num.trees = 100, seed = 4728, num.threads = 1
+  )
+  # No newdata: these are out-of-bag predictions for the training observations.
+  m_hat <- as.numeric(predict(outcome_forest)$predictions)
+  adjusted_forest <- causal_forest(
+    X, d$Y, d$W, Y.hat = m_hat, W.hat = 0.5,
+    num.trees = 400, mtry = 2, min.node.size = 75,
+    sample.fraction = 0.5, honesty = TRUE, honesty.fraction = 0.5,
+    honesty.prune.leaves = TRUE, alpha = 0.05, imbalance.penalty = 0,
+    stabilize.splits = TRUE, ci.group.size = 2,
+    seed = 4728, num.threads = 1
+  )
+  adjusted_weights <- as.numeric(get_forest_weights(adjusted_forest, target))
+  residual_y <- d$Y - m_hat
+  residual_w <- d$W - 0.5
+  adjusted_local <- lm(residual_y ~ residual_w, weights = adjusted_weights)
+  adjusted_native <- as.numeric(predict(adjusted_forest, target)$predictions)
+  stopifnot(abs(adjusted_native - unname(coef(adjusted_local)["residual_w"])) < 1e-8)
+  print(c(unadjusted = native, adjusted = adjusted_native))
+}

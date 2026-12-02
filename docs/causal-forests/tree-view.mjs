@@ -167,7 +167,7 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   if(narrow){
     text(g,r.x+r.w/2,r.y+9,featureName(root.feature)+" ≤ "+cutText(value)+(progress>=.99?" · chosen":""),{anchor:"middle",fill:C.rust});
     if(candidate){
-      text(g,r.x+r.w/2,r.y+35,`Mean slope signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
+      text(g,r.x+r.w/2,r.y+35,`Mean effect signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
       text(g,r.x+r.w/2,r.y+61,arithmetic,{anchor:"middle","font-size":12.5,fill:C.blue});
     }
     return;
@@ -194,7 +194,7 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   const chosen=progress>=.99;
   text(g,r.x+r.w/2,r.y+244,featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":""),{anchor:"middle",fill:C.blue,"font-size":19});
   if(candidate){
-    text(g,r.x+r.w/2,r.y+274,`Mean slope signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
+    text(g,r.x+r.w/2,r.y+274,`Mean effect signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
     text(g,r.x+r.w/2,r.y+302,"Score = "+arithmetic,{anchor:"middle","font-size":14,fill:C.blue});
   }
 }
@@ -238,7 +238,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   if(mode==="split"){
     scatter(svg,panel,points,{role:"split",opacity:.55});
     splitSearch(svg,panel,T,tree,data,p,right,narrow);
-    return "Slope signal = centered treatment residual × parent-regression error. Score = left share × right share × squared difference in mean signals. This approximates effect heterogeneity; it is not the exact regression-loss reduction.";
+    return "Signal = (treatment − parent’s treated share) × (outcome − parent’s mean for that treatment arm). Score = left share × right share × squared difference in mean signals.";
   }
   if(mode==="grow"){
     scatter(svg,panel,points,{role:"split",opacity:.35});
@@ -257,7 +257,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     });
     if(narrow)text(svg,width/2,right.y+14,"Fixed branches · fresh leaf observations",{anchor:"middle",fill:C.ink});
     else drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:p>.85});
-    return "Each leaf retains its estimation observations and summaries of their adjusted treatment and outcome.";
+    return "Each leaf retains its estimation observations, including their treatment assignments and outcomes.";
   }
   if(mode==="leaf-effects"){
     text(svg,panel.x,panel.y-13,"Estimated CATE · score points",{fill:C.ink,"font-size":narrow?13:14});
@@ -271,15 +271,18 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
       const [x0,x1,y0,y1]=n.rect,cx=scale.x((x0+x1)/2),cy=scale.y((y0+y1)/2),opacity=reveals.get(n.id);
       text(svg,cx,cy,effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":narrow?17:22,opacity});
       text(svg,cx,cy+22,"n = "+num((n.estimationIds||[]).length),{anchor:"middle","font-size":12,opacity});
+      if(narrow)text(svg,cx,cy-23,Number(n.treatedMean).toFixed(2)+" − "+Number(n.controlMean).toFixed(2),{anchor:"middle","font-size":11.5,opacity});
     }
     if(!narrow){
-      const pos=drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-150},splitCount,{leafCounts:true});
+      text(svg,right.x+right.w/2,21,"Treated mean − control mean",{anchor:"middle",fill:C.ink});
+      const pos=drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-180},splitCount,{leafCounts:true});
       for(const n of T.leaves){
         const q=pos.get(n.id);
-        text(svg,q.x,q.y+49,effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":20,opacity:reveals.get(n.id)});
+        text(svg,q.x,q.y+47,Number(n.treatedMean).toFixed(3)+" − "+Number(n.controlMean).toFixed(3),{anchor:"middle","font-size":13,opacity:reveals.get(n.id)});
+        text(svg,q.x,q.y+70,"= "+effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":20,opacity:reveals.get(n.id)});
       }
     }
-    return "One tree gives a piecewise-constant CATE estimate. Counts refer to the reserved estimation observations.";
+    return "Leaf CATE = treated mean − control mean, using only the reserved estimation observations. Displayed arithmetic is rounded.";
   }
   if(mode==="target"||mode==="weights"){
     const estIds=memberIds(leaf,"estimationIds"),travel=mode==="weights"?1:ease(p);
