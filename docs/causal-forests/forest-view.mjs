@@ -33,7 +33,6 @@ function mapTree(g,x,y,s,tree,data,reveal=1){
     el(g,"circle",{cx:x+s*p.x1,cy:y+s*(1-p.x2),r:selected?2.7:1.6,fill:selected?BLUE:"#a9afb1",opacity:selected?.25+.75*reveal:.35});
   }
   if(leaf?.rect)box(g,...rectPixel(leaf.rect,x,y,s),"none",BLUE,reveal);
-  diamond(g,x+s*data.target.x1,y+s*(1-data.target.x2));
 }
 function treeScene(svg,w,h,p,data){
   const trees=data.trees.slice(0,3),narrow=w<700;
@@ -49,14 +48,13 @@ function treeScene(svg,w,h,p,data){
   }
   return "Each tree gives equal weight to its target leaf; the selected observations can change across trees.";
 }
-function heatmap(g,x,y,s,grid,size,max,target){
+function heatmap(g,x,y,s,grid,size,max){
   const cell=s/size;
   for(let iy=0;iy<size;iy++)for(let ix=0;ix<size;ix++){
     const v=grid[ix+size*iy]||0,alpha=v>0?.08+.82*Math.sqrt(clamp(v/max)):0;
     box(g,x+ix*cell,y+(size-1-iy)*cell,cell+.15,cell+.15,"#f5f5f5");
     if(v>0)box(g,x+ix*cell,y+(size-1-iy)*cell,cell+.15,cell+.15,BLUE,"none",alpha);
   }
-  diamond(g,x+s*target.x1,y+s*(1-target.x2));
   axes(g,x,y,s);
 }
 function exampleRows(data){
@@ -93,10 +91,10 @@ function combineScene(svg,w,h,p,data){
   const narrow=w<700;
   if(narrow&&p<.45){weightTable(svg,7,30,w-14,h-40,data,p/.45);return "For each observation, average its weights across trees. Five observations are shown; all weights enter the fit.";}
   const q=narrow?clamp((p-.45)/.55):p,stage=combinedStage(data,q),max=Math.max(...data.weightStages.flatMap(a=>a.grid));
-  if(narrow){const s=mapsize(w,h-20),x=(w-s)/2+12,y=39;label(svg,w/2,16,stage.label,"middle",BLUE,16);heatmap(svg,x,y,s,stage.grid,stage.size,max,data.target);}
+  if(narrow){const s=mapsize(w,h-20),x=(w-s)/2+12,y=39;label(svg,w/2,16,stage.label,"middle",BLUE,16);heatmap(svg,x,y,s,stage.grid,stage.size,max);}
   else{
     const tableW=w*.48;weightTable(svg,15,53,tableW,h-65,data,p);
-    const s=Math.min(w*.39,h-100),x=w-s-28,y=46;label(svg,x+s/2,18,stage.label,"middle",BLUE,16);heatmap(svg,x,y,s,stage.grid,stage.size,max,data.target);
+    const s=Math.min(w*.39,h-100),x=w-s-28,y=46;label(svg,x+s/2,18,stage.label,"middle",BLUE,16);heatmap(svg,x,y,s,stage.grid,stage.size,max);
     label(svg,15,h-9,`The same averaging uses all ${data.meta.numTrees} trees and ${data.meta.n.toLocaleString("en-US")} observations.`,"start",MUTED);
   }
   return "Darker cells carry more combined observation weight. Shading uses a fixed scale throughout the animation.";

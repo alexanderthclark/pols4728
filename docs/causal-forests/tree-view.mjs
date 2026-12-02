@@ -21,7 +21,6 @@ function text(g,x,y,value,opts={}){
 function line(g,x1,y1,x2,y2,opts={}){return add(g,"line",{x1,y1,x2,y2,stroke:C.rule,"stroke-width":1.2,...opts});}
 function box(g,x,y,w,h,opts={}){return add(g,"rect",{x,y,width:Math.max(0,w),height:Math.max(0,h),fill:"white",...opts});}
 function dot(g,x,y,r=3,opts={}){return add(g,"circle",{cx:x,cy:y,r,fill:C.blue,...opts});}
-function diamond(g,x,y,r=6,opts={}){return add(g,"path",{d:`M${x},${y-r}l${r},${r}l${-r},${r}l${-r},${-r}Z`,fill:C.rust,stroke:"white","stroke-width":1.5,...opts});}
 
 function topology(tree){
   const nodes=new Map(tree.nodes.map(n=>[n.id,{...n}]));
@@ -203,14 +202,13 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   axes(svg,panel);
   if(mode==="truth"){
     surface(svg,panel);
-    diamond(svg,scale.x(target.x1),scale.y(target.x2));
     if(!narrow){
-      text(svg,right.x+right.w/2,120,"Known effect for this target",{anchor:"middle",fill:C.ink});
-      text(svg,right.x+right.w/2,181,"+2",{anchor:"middle",fill:C.blue,"font-family":"LM,Georgia,serif","font-size":48});
+      text(svg,right.x+right.w/2,120,"Known treatment effects",{anchor:"middle",fill:C.ink});
+      text(svg,right.x+right.w/2,181,"0 · +1 · +2",{anchor:"middle",fill:C.blue,"font-family":"LM,Georgia,serif","font-size":48});
       text(svg,right.x+right.w/2,213,"intention-to-vote score points",{anchor:"middle"});
       text(svg,right.x+right.w/2,277,"Only voter ideology modifies the effect.",{anchor:"middle"});
-    }else text(svg,width/2,right.y+17,"Diamond: target · true effect +2",{anchor:"middle",fill:C.ink});
-    return "Known truth: 0, +1, or +2 score points. The diamond marks the same target throughout.";
+    }else text(svg,width/2,right.y+17,"Only voter ideology matters.",{anchor:"middle",fill:C.ink});
+    return "Known truth: 0, +1, or +2 score points.";
   }
   if(mode==="sample"){
     const est=points.filter(a=>a.role==="estimate"),t=ease(p);
@@ -263,7 +261,6 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     region(svg,panel,activeNode.rect,{"fill-opacity":.12});
     boundaries(svg,panel,T,splitCount);
     scatter(svg,panel,points,{role:"estimate",selected:mode==="weights"?estIds:null,opacity:.8});
-    diamond(svg,scale.x(target.x1),scale.y(target.x2),6.5);
     if(narrow){
       compactTree(svg,T,travel,splitCount,path,mode,right);
       if(mode==="weights")text(svg,width/2,right.y+76,"Each weight = 1/"+num(estIds.size),{anchor:"middle",fill:C.rust});
