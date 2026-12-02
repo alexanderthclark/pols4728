@@ -55,9 +55,44 @@ async function init() {
     else node.textContent=node.dataset.math;
   }
   $('#fit-audit').textContent='The downloadable fit contains all tree thresholds, estimation memberships, and forest weights used by the lesson. Native predictions are checked against the weighted treated–control differences, as well as the equivalent regression slopes.';
-  let last=-1,frame=0,stamp='';
+  const stage=$('.stage'),copy=$('.story-text'),figure=$('#stage-figure');
+  const leafBeats=beats.filter(beat=>beat.id==='honesty'||beat.id==='leaf-effects');
+  let last=-1,frame=0,stamp='',leafLayoutDirty=true,fontsReady=false;
+  function measureLeafLayout() {
+    // Measure only on font readiness or resize. The two scenes reserve the
+    // same copy and caption space, so their shared SVG cannot move vertically.
+    const copyWidth=copy.getBoundingClientRect().width;
+    const figureWidth=figure.getBoundingClientRect().width;
+    const bounds=plot.getBoundingClientRect();
+    const measure=document.createElement('div');
+    measure.setAttribute('aria-hidden','true');
+    measure.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none;';
+    const samples=leafBeats.map(beat=>{
+      const article=copy.cloneNode(true);
+      article.querySelector('h2').hidden=false;
+      article.querySelector('h2').textContent=beat.title;
+      article.querySelector('.story-copy p').textContent=beat.text;
+      for(const note of article.querySelectorAll('.story-copy p:not(:first-child)')) note.hidden=true;
+      article.removeAttribute('id');
+      for(const node of article.querySelectorAll('[id]')) node.removeAttribute('id');
+      article.style.cssText=`width:${copyWidth}px;height:auto;min-height:0;max-height:none;transform:none;opacity:1;`;
+      const captionFigure=document.createElement('figure');
+      captionFigure.style.width=`${figureWidth}px`;
+      const caption=document.createElement('figcaption');
+      caption.style.cssText='height:auto;min-height:0;max-height:none;';
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      caption.textContent=drawTreeScene(svg,Math.round(bounds.width),Math.round(bounds.height),1,beat.mode,data);
+      captionFigure.append(caption);measure.append(article,captionFigure);
+      return {article,caption};
+    });
+    stage.append(measure);
+    stage.style.setProperty('--leaf-copy-height',Math.ceil(Math.max(...samples.map(s=>s.article.getBoundingClientRect().height)))+'px');
+    stage.style.setProperty('--leaf-caption-height',Math.ceil(Math.max(...samples.map(s=>s.caption.getBoundingClientRect().height)))+'px');
+    measure.remove();leafLayoutDirty=false;
+  }
   function paint() {
     frame=0;
+    if(leafLayoutDirty&&fontsReady) measureLeafLayout();
     const header=$('.mast').getBoundingClientRect().height;
     // Keep fractional viewport units: integer offsetTop values drift across beats.
     const travel=anchors[1].getBoundingClientRect().top-anchors[0].getBoundingClientRect().top;
@@ -68,6 +103,7 @@ async function init() {
     const key=[Math.round(progress*140),width,height,motion.matches].join('/');
     if (key===stamp) return;stamp=key;
     if (i!==last) {
+      stage.dataset.leafLayout=leafBeats.includes(beat)?'true':'false';
       $('#chapter').textContent=beat.chapter;$('#position').textContent=`${i+1} of ${beats.length}`;
       $('#beat-title').textContent=beat.title;$('#beat-title').hidden=!beat.title;
       $('#explain').textContent=beat.text;$('#fig-title').textContent=beat.figure;
@@ -90,9 +126,10 @@ async function init() {
   }
   const update=()=>{if(!frame)frame=requestAnimationFrame(paint);};
   addEventListener('scroll',update,{passive:true});
-  addEventListener('resize',()=>{stamp='';update();});
+  addEventListener('resize',()=>{leafLayoutDirty=true;stamp='';update();});
   motion.addEventListener('change',()=>{stamp='';update();});
   await document.fonts.ready;
+  fontsReady=true;leafLayoutDirty=true;stamp='';
   if(location.hash==='#split-score') $('#split-score').open=true;
   const target=document.getElementById(location.hash==='#target'?'weights':location.hash.slice(1));
   if(target) target.scrollIntoView({behavior:'instant'});

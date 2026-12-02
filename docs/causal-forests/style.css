@@ -168,3 +168,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
 }
 
 .math-block{overflow-x:auto;padding:.45rem 0}.math-block .katex{white-space:nowrap}#split-score{scroll-margin-top:1.5rem}
+
+/* Keep the finished partition pinned while its leaf estimates appear. */
+.stage[data-leaf-layout="true"]>.stage-body>.story-text{height:var(--leaf-copy-height);min-height:var(--leaf-copy-height);flex-shrink:0}
+.stage[data-leaf-layout="true"]>.stage-body>#stage-figure>figcaption{height:var(--leaf-caption-height);min-height:var(--leaf-caption-height)}

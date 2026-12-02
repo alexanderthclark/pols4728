@@ -267,9 +267,12 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   if(!tree?.nodes?.length)throw Error("A fitted tree is required for the tree scenes");
   const T=topology(tree),target=data.target||{x1:.72,x2:.25},path=targetPath(tree,T,target),leaf=T.nodes.get(path.at(-1));
   const points=pointsFor(data),narrow=width<700;
-  const side=mode==="truth"||(narrow&&mode==="leaf-effects")?Math.max(100,Math.min(width-87,height-92)):narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
+  const leafSequence=mode==="honesty"||mode==="leaf-effects";
+  const side=mode==="truth"||(narrow&&leafSequence)?Math.max(100,Math.min(width-87,height-92)):narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
   const panel={x:narrow||mode==="truth"?(width-side)/2+13:64,y:26,s:side};
   const right=narrow?{x:8,y:panel.y+side+65,w:width-16,h:90}:{x:panel.x+side+65,y:24,w:width-panel.x-side-85,h:height-65};
+  // Hold both the feature box and tree nodes fixed when leaf effects appear.
+  const leafTree={x:right.x,y:58,w:right.w,h:height-180};
   const scale=scales(panel),splitCount=mode==="grow"?clamp(p)*T.internal.length:["honesty","leaf-effects","target","weights"].includes(mode)?T.internal.length:0;
   if(mode==="sample")return sampleScene(svg,width,height,p,tree,points);
   if(mode==="split")return splitScene(svg,width,height,p,T,tree,data,points);
@@ -289,8 +292,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     const moving={x:mix(L.right.x,panel.x,t),y:mix(L.right.y,panel.y,t),s:mix(L.right.s,panel.s,t)};
     axes(svg,moving);scatter(svg,moving,points,{role:"estimate",opacity:.8});boundaries(svg,moving,T,T.internal.length);
     const g=add(svg,"g",{opacity:ease((p-.55)/.45)});
-    if(narrow)text(g,width/2,right.y+14,"Fixed branches · estimation observations",{anchor:"middle",fill:C.rust,"font-size":13});
-    else drawTree(g,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:true});
+    if(!narrow)drawTree(g,T,leafTree,splitCount,{leafCounts:true});
     return "The fixed partitions assign every reserved observation to a leaf. Treatment and outcome stay with each observation; × is treated, ○ is control.";
   }
   if(mode==="leaf-effects"){
@@ -299,7 +301,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     for(const n of T.leaves){
       region(svg,panel,n.rect,{fill:C.blue,"fill-opacity":reveals.get(n.id)*(.03+.28*clamp(n.estimate/2))});
     }
-    scatter(svg,panel,points,{role:"estimate",opacity:.3*(1-p)});
+    scatter(svg,panel,points,{role:"estimate",opacity:.8*(1-p)});
     boundaries(svg,panel,T,splitCount);
     for(const n of T.leaves){
       const [x0,x1,y0,y1]=n.rect,cx=scale.x((x0+x1)/2),cy=scale.y((y0+y1)/2),opacity=reveals.get(n.id);
@@ -309,7 +311,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     }
     if(!narrow){
       text(svg,right.x+right.w/2,21,"Treated mean − control mean",{anchor:"middle",fill:C.ink});
-      const pos=drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-180},splitCount,{leafCounts:true});
+      const pos=drawTree(svg,T,leafTree,splitCount,{leafCounts:true});
       for(const n of T.leaves){
         const q=pos.get(n.id);
         text(svg,q.x,q.y+47,Number(n.treatedMean).toFixed(3)+" − "+Number(n.controlMean).toFixed(3),{anchor:"middle","font-size":13,opacity:reveals.get(n.id)});
