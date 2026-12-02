@@ -109,18 +109,18 @@ function pairAxes(g,p,{narrow=false,yLabels=true}={}){
     if(yLabels)text(g,p.x-7,y(v)+4,v,{anchor:"end","font-size":narrow?11:13});
   }
 }
-function pairFrame(g,w,h,L,tree,{rightOpacity=1,leftTitle,rightTitle}={}){
+function pairFrame(g,w,h,L,tree,{leftOpacity=1,rightOpacity=1,leftTitle,rightTitle}={}){
   const {left,right,narrow}=L;
-  pairAxes(g,left,{narrow});
-  const rg=add(g,"g",{opacity:rightOpacity});pairAxes(rg,right,{narrow,yLabels:!narrow});
-  text(g,left.x+left.s/2,16,leftTitle||(narrow?"Choose splits":"Choose splits · "+tree.splitCount),{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
+  const lg=add(g,"g",{opacity:leftOpacity,"data-sample-panel":"split"});pairAxes(lg,left,{narrow});
+  const rg=add(g,"g",{opacity:rightOpacity,"data-sample-panel":"estimate"});pairAxes(rg,right,{narrow,yLabels:!narrow});
+  text(lg,left.x+left.s/2,16,leftTitle||(narrow?"Choose splits":"Choose splits · "+tree.splitCount),{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
   text(rg,right.x+right.s/2,16,rightTitle||(narrow?"Estimate effects":"Estimate effects · "+tree.estimationCount),{anchor:"middle",fill:C.rust,"font-size":narrow?13:16});
   const xx=left.x-(narrow?27:39),yy=left.y+left.s/2;
-  text(g,xx,yy,"Canvasser ideology",{anchor:"middle",fill:C.ink,"font-size":narrow?11:14,transform:`rotate(-90 ${xx} ${yy})`});
+  text(lg,xx,yy,"Canvasser ideology",{anchor:"middle",fill:C.ink,"font-size":narrow?11:14,transform:`rotate(-90 ${xx} ${yy})`});
   if(narrow)text(g,w/2,left.y+left.s+37,"Voter ideology",{anchor:"middle",fill:C.ink,"font-size":12});
-  else for(const a of [left,right])text(g,a.x+a.s/2,a.y+a.s+38,"Voter ideology",{anchor:"middle",fill:C.ink});
+  else for(const [a,group] of [[left,lg],[right,rg]])text(group,a.x+a.s/2,a.y+a.s+38,"Voter ideology",{anchor:"middle",fill:C.ink});
   assignmentKey(g,w/2,h-3,narrow?12:13);
-  return rg;
+  return {left:lg,right:rg};
 }
 function cutLine(g,p,feature,value,{opacity=1,fraction=1,chosen=false}={}){
   const {x,y}=scales(p);
@@ -215,22 +215,28 @@ function nearestCandidate(candidates,f,value){
 }
 function splitScene(g,w,h,p,T,tree,data,points){
   const L=pairedLayout(w,h),{left,right,narrow,stats}=L,root=T.root,candidates=rootCandidates(data,tree);
-  pairFrame(g,w,h,L,tree);scatter(g,left,points,{role:"split",opacity:.8});scatter(g,right,points,{role:"estimate",opacity:.75});
+  // Transfer attention only once the cut is fixed. Restore estimation first,
+  // then quiet the split sample; reversing scroll restores the earlier focus.
+  const rightOpacity=mix(.2,1,ease((p-.62)/.08));
+  const leftOpacity=mix(1,.25,ease((p-.70)/.08));
+  const panels=pairFrame(g,w,h,L,tree,{leftOpacity,rightOpacity});
+  scatter(panels.left,left,points,{role:"split",opacity:.8});
+  scatter(panels.right,right,points,{role:"estimate",opacity:.75});
   const search=clamp(p/.62),sweeping=search<.75;
   const raw=sweeping?mix(.12,.88,search/.75):mix(.88,root.cut,ease((search-.75)/.25));
   const candidate=nearestCandidate(candidates,root.feature,search>=1?root.cut:raw),value=candidate?.cut??root.cut;
   const chosen=p>=.62,copy=ease((p-.65)/.13),reveal=ease((p-.80)/.12);
-  cutLine(g,left,root.feature,value,{chosen});
-  if(copy>0)cutLine(g,right,root.feature,root.cut,{chosen:true,fraction:copy});
+  cutLine(panels.left,left,root.feature,value,{chosen});
+  if(copy>0)cutLine(panels.right,right,root.feature,root.cut,{chosen:true,fraction:copy});
   const threshold=featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":" · candidate");
   const cx=narrow?w/2:left.x+left.s/2;
-  text(g,cx,stats,threshold,{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
+  text(panels.left,cx,stats,threshold,{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
   if(candidate){
     const total=candidate.nLeft+candidate.nRight,a=candidate.nLeft/total,b=candidate.nRight/total,gap=Math.abs(candidate.meanLeft-candidate.meanRight);
-    text(g,cx,stats+(narrow?18:23),`Mean signal: ${effectText(candidate.meanLeft)} | ${effectText(candidate.meanRight)}`,{anchor:"middle","font-size":narrow?12:14});
-    text(g,cx,stats+(narrow?36:46),`Score = ${a.toFixed(3)} × ${b.toFixed(3)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`,{anchor:"middle",fill:C.blue,"font-size":narrow?12:14});
+    text(panels.left,cx,stats+(narrow?18:23),`Mean signal: ${effectText(candidate.meanLeft)} | ${effectText(candidate.meanRight)}`,{anchor:"middle","font-size":narrow?12:14});
+    text(panels.left,cx,stats+(narrow?36:46),`Score = ${a.toFixed(3)} × ${b.toFixed(3)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`,{anchor:"middle",fill:C.blue,"font-size":narrow?12:14});
   }
-  const means=add(g,"g",{opacity:reveal,"data-heldout-means":"true"});
+  const means=add(panels.right,"g",{opacity:reveal,"data-heldout-means":"true"});
   const children=[T.nodes.get(root.left),T.nodes.get(root.right)];
   const yy=narrow?stats+58:stats,cxR=narrow?w/2:right.x+right.s/2;
   text(means,cxR,yy,narrow?"Fixed cut: treated − control":"Fixed cut · treated mean − control mean",{anchor:"middle",fill:C.rust,"font-size":narrow?12:14});
@@ -239,7 +245,7 @@ function splitScene(g,w,h,p,T,tree,data,points){
     const arithmetic=Number(node.treatedMean).toFixed(3)+" − "+Number(node.controlMean).toFixed(3)+" = "+effectText(node.estimate);
     text(means,cxR,yy+(narrow?17:23)*(i+1),label+":  "+arithmetic,{anchor:"middle",fill:C.rust,"font-size":narrow?11.5:14});
   });
-  if(!chosen)text(g,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,"paint-order":"stroke",stroke:"white","stroke-width":5});
+  if(!chosen)text(panels.right,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,"paint-order":"stroke",stroke:"white","stroke-width":5});
   return "Only the blue sample scores cuts: left share × right share × squared difference in mean effect signals. After the cut is fixed, the rust sample estimates each region’s effect.";
 }
 function growScene(g,w,h,p,T,tree,points){
