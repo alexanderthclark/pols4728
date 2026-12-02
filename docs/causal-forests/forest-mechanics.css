@@ -19,6 +19,8 @@
 .weight-equations{display:grid;grid-template-columns:1fr 1fr;gap:7%}
 .weight-step{text-align:center}
 .weight-step>p{max-width:28em;margin-inline:auto!important;font-size:1rem;line-height:1.4}
+.weight-explanation{--explanation-progress:0;opacity:var(--explanation-progress);transform:translateY(calc((1 - var(--explanation-progress))*6px));visibility:hidden}
+@media(prefers-reduced-motion:reduce){.weight-explanation{transform:none}}
 .weight-step .mechanics-math{min-height:5.3rem;display:flex;align-items:center;justify-content:center}
 
 .arm-equations{display:grid;grid-template-columns:1fr 1fr;gap:5%;text-align:center}
