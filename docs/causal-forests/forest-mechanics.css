@@ -73,7 +73,7 @@
  .effect-equation{margin-top:.6rem}
 }
 @media(max-height:640px) and (max-width:740px){
- .stage[data-mechanics="weights"] #plot{height:320px}
+ .stage[data-mechanics="weights"] #plot,.stage[data-mechanics="randomness"] #plot{height:320px}
  /* Preserve every definition on short phones without letting a centered
     equation column spill into the introduction or caption. */
  #forest-mechanics h3{font-size:.9rem;line-height:1.15}
