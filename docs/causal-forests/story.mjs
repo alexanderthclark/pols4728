@@ -1,6 +1,6 @@
 import { drawTreeScene } from './tree-view.mjs';
 import { drawForestScene } from './forest-view.mjs';
-import { drawForestMechanics } from './forest-mechanics.mjs';
+import { drawForestMechanics } from './forest-mechanics.mjs?v=7f1d0c3';
 import { drawCheckerboard } from './checkerboard.mjs';
 import { drawCheckerboardResults } from './checkerboard-results.mjs';
 import { drawNoiseResults } from './noise-results.mjs';
