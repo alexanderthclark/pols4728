@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff"><title>Causal forests · The GSS wording experiment · POLS 4728</title>
+<meta name="description" content="Follow the General Social Survey welfare-wording experiment through the R-learner loss, honest tree splits, forest weights, and a CATE estimate.">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css"><script defer src="../vendor/katex/katex.min.js"></script><script type="module" src="story.mjs"></script></head>
+<body><a href="#experiment" class="skip">Skip to lesson</a>
+<main><section class="cover" id="top" aria-labelledby="lesson-title">
+<figure class="cover-art"><img src="../forest.webp" width="1400" height="915" alt="A round character consults a map beneath a grove of trees."></figure>
+<h1 id="lesson-title">Causal Forests</h1></section>
+<header class="mast"><div class="mast-inner"><a href="#top" class="brand">POLS 4728</a><nav aria-label="Lesson navigation"><details class="contents"><summary>Contents</summary><div><a href="#experiment">The experiment</a><a href="#residuals">Residualize</a><a href="#loss">Measure loss</a><a href="#split">Choose a split</a><a href="#weights">Find neighbors</a><a href="#cate">Estimate the CATE</a><a href="#code">R example</a><a href="../simulation/">Ground-truth simulation</a></div></details><a class="code-link" href="#code">R example</a></nav></div><div class="progress"></div></header>
+<div id="walk" class="walk">
+<div class="stage"><div class="stage-head"><span id="chapter"></span><span id="position"></span></div>
+<div class="stage-body"><article class="story-text"><h2 id="beat-title" hidden></h2><p id="explain">Survey respondents were randomly assigned to hear “welfare” or “assistance to the poor.”</p><div id="equation" class="equation"></div></article>
+<figure id="stage-figure"><h3 id="fig-title" class="sr-only">Who said spending was “too much”?</h3><svg id="plot" role="img" aria-labelledby="fig-title" aria-describedby="chart-note"></svg><figcaption id="chart-note"></figcaption></figure></div>
+<nav class="stage-foot" aria-label="Lesson steps"><div id="beat-links"></div></nav></div></div>
+<noscript><p class="fallback">The interactive figures require JavaScript. The data and complete analysis are available in the R example below.</p></noscript>
+<section id="explore" class="explore"><div><p class="eyebrow">Explore the fitted forest</p><h2>Choose a respondent profile.</h2><p>Hold survey year at 2000. Change ideology to inspect the neighborhood and its local slope.</p>
+<label for="profile">Political views</label><select id="profile"><option value="1">1 · Extremely liberal</option><option value="2">2 · Liberal</option><option value="3">3 · Slightly liberal</option><option value="4" selected>4 · Moderate</option><option value="5">5 · Slightly conservative</option><option value="6">6 · Conservative</option><option value="7">7 · Extremely conservative</option></select></div>
+<div id="profile-result" aria-live="polite"><p class="panel-kicker">Estimated change in “too much” responses</p><strong id="profile-cate"></strong><p id="profile-ci"></p><p id="profile-audit"></p></div></section>
+<section id="code" class="afterword"><div class="code-intro"><p class="eyebrow">R example</p><h2>Fit the GSS forest.</h2><p>Each row in the CSV counts respondents with the same year, ideology, wording, and answer. The script expands those counts, fits <code>causal_forest()</code>, and reproduces the prediction from the forest weights.</p><div class="downloads"><a href="../gss-forest.R" download>Download R script</a><a href="../gss-counts.csv" download>Download GSS counts</a></div></div><div class="listing"><div class="listing-head"><span>gss-forest.R</span></div><pre><code>library(grf)
+cells &lt;- read.csv("../gss-counts.csv")
+d &lt;- cells[rep(seq_len(nrow(cells)), cells$n), ]
+X &lt;- as.matrix(d[c("year", "ideology")])
+
+forest &lt;- causal_forest(
+  X, d$Y, d$W, W.hat = 0.5, num.trees = 400,
+  min.node.size = 75, seed = 4728, num.threads = 1
+)
+x &lt;- cbind(year = 2000, ideology = 4)
+100 * predict(forest, x)$predictions</code></pre></div></section>
+<section class="methods"><h2>Data and interpretation</h2><p>Green and Kern used probit BART. This lesson reanalyzes the GSS experiment with <code>grf</code> 2.5.0 and two predictors, survey year and seven-category ideology. The teaching sample contains 27,895 respondents in the 15 waves listed in the paper’s Table 1, from 1986 through 2010. It includes everyone with a valid ideology and a substantive answer to exactly one wording. Estimates are unweighted and describe this analytic sample.</p><p>The paper used additional covariates and reported 15,517 respondents and a 36.4-point difference in Table 1. The raw difference in this extract is 34.9 points. Randomization supports a causal interpretation of wording within a profile. Differences across profiles describe heterogeneity by ideology. An individual respondent’s effect and the true CATE curve are unobserved.</p>
+<details class="note"><summary>How the split score connects to R-loss</summary><p>Within the parent, center the treatment and outcome residuals around their node means. Multiply the centered treatment residual by the error from the parent’s fitted slope. This gradient label is the direction and size of the change that one row favors in that slope. For child shares <em>p</em> and 1 − <em>p</em>, the normalized split gain is their product times the squared difference between mean gradient labels. The package searches admissible cuts using these labels, then fits the final local slope with the forest weights.</p></details><p class="simulation-link"><a href="../simulation/">Try the simulated turnout experiment</a> to compare a fitted CATE curve with its known ground truth.</p></section>
+<section class="methods scene-notes"><details class="note"><summary>Worked examples and figure details</summary><div id="scene-notes"></div></details></section>
+<section class="references"><h2>Further reading</h2><div><a href="https://doi.org/10.1093/poq/nfs036">Green &amp; Kern (2012) <small>GSS wording experiment and BART analysis</small></a><a href="https://github.com/gsbDBI/ExperimentData/tree/97a11199ba559f01c7b3803a1493ffa08631732e/Welfare/RawData/GSS_stata">GSS cumulative data, release 3 <small>Archived source extract</small></a><a href="https://arxiv.org/abs/1712.04912">Nie &amp; Wager <small>The R-learner loss</small></a><a href="https://grf-labs.github.io/grf/articles/grf_guide.html">An introduction to grf <small>Local regression and forest weights</small></a><a href="https://doi.org/10.1214/18-AOS1709">Athey, Tibshirani &amp; Wager <small>Generalized random forests</small></a></div></section>
+</main><footer><span>POLS 4728 · Machine Learning &amp; AI for the Social Sciences</span><a href="#top">Back to top</a></footer></body></html>
+
