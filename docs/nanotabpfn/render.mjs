@@ -118,24 +118,31 @@ function rowCells(data,column=2,reader=19,t=1){
 function informationFlow(data,t){
  const c=data.conditions.original,initial=stage(c,'embed').embeddings,within=stage(c,'block1-feature').embeddings,across=stage(c,'block1-row').embeddings;
  const first=clamp(t*2),second=clamp(t*2-1),xs=[190,410,630],width=160;
+ const columns=['Bear','Response','Target'];
+ const encounters=[
+  {row:1,y:190,label:'Context 2',features:data.context.x[1],outcome:c.labels[1]?'Survived':'Died'},
+  {row:19,y:435,label:'Query 4',features:data.queries.x[3],outcome:'?'}
+ ];
  let b='';
- ['Brown','Lie down','Target'].forEach((label,j)=>b+=text(xs[j]+width/2,58,label,24,C.muted,'middle'));
- [{row:1,y:190,label:'Context 2'},{row:19,y:435,label:'Query 4'}].forEach(({row,y,label})=>{
+ columns.forEach((label,j)=>b+=text(xs[j]+width/2,58,label,24,C.muted,'middle'));
+ encounters.forEach(({row,y,label,features,outcome})=>{
+  const cellLabels=[features[0]?'Brown':'Black',features[1]?'Lie down':'Fight',outcome];
   b+=text(25,y+26,label,23,C.ink);
   xs.forEach((x,j)=>{
    const onPath=(row===1&&(j===0||j===2))||(row===19&&j===2);
    b+='<g opacity="'+(onPath?1:.2)+'">';
-   b+=strip(initial[row][j],x,y,width,38,EM,1,label+' · initial '+['Brown','Lie down','Target'][j]);
+   b+=strip(initial[row][j],x,y,width,38,EM,1,label+' · '+cellLabels[j]+' · initial '+columns[j]);
    if(row!==1||j!==0)b+=strip(within[row][j],x,y,width,38,EM,first,label+' · after within-row attention');
    if(row===19&&j===2)b+=strip(across[row][j],x,y,width,38,EM,second,'Query 4 target · after across-row attention');
    b+=rect(x,y,width,38,'none',onPath?C.blue:C.rule,onPath?1.5:1)+'</g>';
+   b+=text(x+width/2,y+68,cellLabels[j],24,C.ink,'middle');
   });
  });
  b+=text(490,100,'1 · Across the row',24,C.blue,'middle');
  b+='<path d="M270 184 C270 108 710 108 710 184" fill="none" stroke="'+C.blue+'" stroke-width="2.5" pathLength="1" stroke-dasharray="'+first+' 1"/>';
  if(first>.98)b+=arrow(710,177,710,184,C.blue,2.5);
- b+='<g opacity="'+second+'">'+text(680,337,'2 · Down the column',24,C.blue,'end')+arrow(710,240,710,422,C.blue,2.5)+'</g>';
- b+=text(450,580,'Different row. Different column. One block.',23,C.muted,'middle');
+ b+='<g opacity="'+second+'">'+text(680,350,'2 · Down the column',24,C.blue,'end')+arrow(710,282,710,282+140*second,C.blue,2.5)+'</g>';
+ b+=text(450,580,'One possible information path',23,C.muted,'middle');
  return b;
 }
 function values(data,t,mobile,condition='original',block=0,head=0,q=3){

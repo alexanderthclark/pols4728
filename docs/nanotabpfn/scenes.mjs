@@ -1,7 +1,7 @@
 export const scenes=[
  {id:'start',title:'nanoTabPFN',caption:'',view:'hero',note:''},
  {id:'bear-rule',title:"The Rule for Bear Encounters",caption:"If it’s brown, lie down. If it’s black, fight back.",view:'bearRule',note:''},
- {id:'table',title:'Sixteen encounters.',caption:'Four new encounters need predictions.',view:'table',note:'16 context rows · 4 queries'},
+ {id:'table',title:'Sixteen encounters.',caption:'In-context learning: 16 labeled encounters inform four predictions.',view:'table',note:'The network weights stay fixed.'},
  {id:'embed',title:'Embed each cell.',caption:'Learned encoders turn cell values into vectors. Missing query targets get vectors too, using the context-label mean (0.375) as a placeholder input.',view:'embed',note:'96 coordinates per cell'},
  {id:'same-value',title:'Is every brown=0 embedding identical?',caption:'',view:'embeddingQuestion',note:''},
  {id:'same-value-answer',title:'Initially, yes.',caption:'Attention makes it depend on the encounter.',view:'embeddingAnswer',note:'Here, lie down = 0 starts with that same vector too.'},
