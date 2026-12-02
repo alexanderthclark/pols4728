@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Causal forests · POLS 4728</title>
+<meta name="description" content="Follow a simulated turnout experiment from the R-learner loss through honest tree splits and forest weights to a conditional treatment effect.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script><script type="module" src="story.mjs"></script>
+</head>
+<body>
+<a href="#residuals" class="skip">Skip to lesson</a>
+<header class="mast"><div class="mast-inner">
+<a href="#top" class="brand">POLS 4728</a><span class="course">Machine Learning &amp; AI for the Social Sciences</span>
+<nav aria-label="Lesson navigation"><details class="contents"><summary>Contents</summary><div><a href="#residuals">Residualize</a><a href="#loss">Measure loss</a><a href="#split">Choose a split</a><a href="#weights">Find neighbors</a><a href="#cate">Estimate the CATE</a><a href="#code">R example</a></div></details><a href="#code" class="code-link"><span aria-hidden="true">{ }</span> R example</a></nav>
+</div><div class="progress" aria-hidden="true"></div></header>
+<main>
+<section class="cover" id="top" aria-labelledby="title">
+<div class="cover-inner"><div class="cover-copy">
+<p class="eyebrow"><span class="swatch"></span>Heterogeneous treatment effects</p>
+<h1 id="title">Causal <em>forests</em></h1>
+<p class="dek">Where does a turnout mailer make the biggest difference?</p>
+<p class="intro">Use the R-learner loss and a fitted forest to see how the effect varies from one precinct to another.</p>
+<a class="begin" href="#residuals">Begin the lesson</a>
+</div><figure class="cover-art"><img src="forest.webp" fetchpriority="high" width="1400" height="915" alt="A small course character consults a map along a winding path through a grove of trees."></figure></div>
+<div class="route"><span class="route-label">Lesson path</span><ol><li><a href="#residuals">Residualize</a></li><li><a href="#loss">Measure loss</a></li><li><a href="#split">Choose a split</a></li><li><a href="#weights">Find neighbors</a></li><li><a href="#cate">Estimate the CATE</a></li></ol></div>
+</section>
+<noscript><p class="fallback">Enable JavaScript for the interactive figures. The written lesson and <a href="causal-forest.R" download>R script</a> are available below.</p></noscript>
+<div class="story">
+<div class="steps">
+<section id="residuals" class="step" data-index="0">
+<p class="eyebrow">The experiment</p><h2>What turnout was already predictable?</h2>
+<p>In 480 simulated precincts, a fair coin assigns each precinct to send a turnout mailer (<span class="math">W=1</span>) or serve as a control (<span class="math">W=0</span>). We observe election turnout <span class="math">Y</span>, past turnout, and the share of residents who recently moved. The <em>conditional average treatment effect</em> (CATE) is the expected change in turnout from mailing precincts with a given pair of characteristics.</p>
+<p>Past turnout predicts current turnout. A regression forest uses both covariates to predict each precinct’s outcome, pooling both treatment arms. For precinct <span class="math">i</span>, only trees trained without that precinct contribute to its prediction <span class="math">\hat m_i</span>.</p>
+<div class="formula"><span class="math">\widetilde Y_i=Y_i-\hat m_i,\qquad \widetilde W_i=W_i-0.5</span></div>
+<p class="prompt">Switch to residuals. Watch precinct 2 move from its observed turnout to the part left unexplained.</p>
+<details class="note"><summary>What is the causal target?</summary><p>For precincts with characteristics <span class="math">x</span>, the CATE is <span class="math">\tau(x)=E[Y(1)-Y(0)\mid X=x]</span>, in turnout percentage points. Random assignment identifies this contrast here, assuming consistency and no interference across precincts. In observational data, identification also requires conditional exchangeability and overlap.</p></details>
+<div class="inline-figure"></div>
+</section>
+<section id="loss" class="step" data-index="1">
+<p class="eyebrow">The R-learner</p><h2>Which slope explains the residuals?</h2>
+<p>A candidate effect of six points predicts a residual turnout of +3 for a mailed precinct and −3 for a control, because their treatment residuals are +½ and −½. The R-loss averages the squared errors in those predictions.</p>
+<div class="formula"><span class="math">\widehat L_R(\tau)=\frac1n\sum_i\big[\widetilde Y_i-\widetilde W_i\,\tau(X_i)\big]^2</span></div>
+<p>The curve tries a single slope <span class="math">t</span> for the selected precincts. Its minimum estimates the average effect in that group. If the minimum changes with the share of recent movers, a single slope misses that variation.</p>
+<p class="prompt">Fit a slope to each group. Where does the bottom of the curve move?</p>
+<details class="note"><summary>Why does this loss target the CATE?</summary><p>Write <span class="math">e(x)=E[W\mid X=x]</span> and <span class="math">m(x)=E[Y\mid X=x]</span>. For binary treatment, the conditional outcome contrast gives <span class="math">Y-m(X)=(W-e(X))\tau(X)+\varepsilon</span>, with <span class="math">E[\varepsilon\mid X,W]=0</span> under the identifying assumptions. At each <span class="math">x</span> with overlap, the expected squared residual is minimized at <span class="math">\tau(x)</span>.</p></details>
+<div class="inline-figure"></div>
+</section>
+<section id="split" class="step" data-index="2">
+<p class="eyebrow">Growing a tree</p><h2>Where does the slope change?</h2>
+<p>Tree 1 draws 240 precincts. It uses 120 to choose splits and reserves 120 to populate the finished leaves. This separation is called <em>honesty</em>. The diagram uses only the 120 splitting precincts.</p>
+<p>At the root, <code>grf</code> fits a parent slope. Each precinct receives a score measuring how much it pulls that slope up or down. A good split separates precincts pulling in different directions.</p>
+<p class="prompt">Compare the tree’s chosen split with a split on past turnout. Read the two child slopes and the gain in the splitting score.</p>
+<details class="note"><summary>How does grf score a split?</summary><p>Center both residuals within the parent node, writing them as <span class="math">w_i^c,y_i^c</span>. With parent slope <span class="math">t_P</span>, the gradient label is <span class="math">\rho_i=w_i^c(y_i^c-t_Pw_i^c)</span>. This is the negative derivative of that row’s half-squared error with respect to the slope, evaluated at the parent fit. Up to a common scaling, the gain is <span class="math">p_Lp_R(\bar\rho_L-\bar\rho_R)^2</span>, where the <span class="math">p</span>’s are child shares. The diagram reports this normalized gain. The implementation checks admissible splits for sufficient size and treatment variation. Child slopes help interpret the split.</p></details>
+<div class="inline-figure"></div>
+</section>
+<section id="weights" class="step" data-index="3">
+<p class="eyebrow">The forest neighborhood</p><h2>Who shares a leaf with this precinct?</h2>
+<p>Consider a new precinct with 55% past turnout. Send it down tree 1. Each estimation precinct in the same leaf gets an equal share of the tree’s weight. All other precincts get zero.</p>
+<p>Other trees draw different samples and choose different splits. Averaging their contributions gives each precinct a forest weight <span class="math">\alpha_i(x)</span>. All weights sum to one.</p>
+<div class="formula"><span class="math">\alpha_i(x)=\frac{1}{B}\sum_{b=1}^B\frac{\mathbf{1}\{i\in L_b(x)\}}{|L_b(x)|}</span></div>
+<p class="prompt">Start with one tree to see its leaf. Add trees, then move the target and watch which precincts carry weight.</p>
+<details class="note"><summary>Which rows count?</summary><p><span class="math">L_b(x)</span> contains the estimation rows in the target’s leaf of tree <span class="math">b</span>. Even a splitting row at the same location gets zero weight from that tree. Out-of-bag nuisance prediction protects the residuals. Honesty separates split selection from leaf estimation inside each causal tree.</p></details>
+<div class="inline-figure"></div>
+</section>
+<section id="cate" class="step" data-index="4">
+<p class="eyebrow">Local estimation</p><h2>Fit one slope in that neighborhood.</h2>
+<p>At the target precinct, <code>grf</code> pools the weights from all 400 trees and fits a weighted regression of residual turnout on residual treatment. It includes a local intercept. The slope is the predicted CATE.</p>
+<div class="formula"><span class="math">\widehat\tau(x)=\frac{\operatorname{Cov}_{\alpha(x)}(\widetilde W,\widetilde Y)}{\operatorname{Var}_{\alpha(x)}(\widetilde W)}</span></div>
+<p>Move across the curve. Each point uses a different neighborhood and estimates the change in expected turnout from mailing precincts with those characteristics.</p>
+<p class="prompt">Reveal the simulated effect to see where the forest recovers it and where the fit is noisy.</p>
+<details class="note"><summary>How does this relate to the R-loss?</summary><p>The R-learner objective above uses residuals centered by the nuisance models. In a finite forest neighborhood their weighted means can differ from zero. The package fits <span class="math">\min_{a,t}\sum_i\alpha_i(x)(\widetilde Y_i-a-t\widetilde W_i)^2</span>. Centering the residuals by their weighted local means yields the covariance-over-variance slope. Little local treatment variation makes that slope imprecise.</p></details>
+<div class="inline-figure"></div>
+</section>
+</div>
+<div class="visual-column"><div id="dock" class="dock" aria-label="Interactive figures"></div></div>
+</div>
+<section id="code" class="afterword">
+<div class="code-intro"><p class="eyebrow">R example</p><h2>Fit the same forest.</h2><p>The figures use the C++ core of <code>grf</code> 2.5.0. This R example uses the same data, seed, tree counts, and split settings. The script also reconstructs the local slope from the forest weights.</p><div class="downloads"><a href="causal-forest.R" download>Download R script</a><a href="precincts.csv" download>Download data</a></div></div>
+<div class="listing"><div class="listing-head"><span>causal-forest.R</span><button type="button" id="copy">Copy example</button></div><pre><code id="sample-code">library(grf)
+d &lt;- read.csv("precincts.csv")
+X &lt;- as.matrix(d[c("prior", "movers")])
+
+forest &lt;- causal_forest(
+  X, d$Y, d$W, W.hat = 0.5,
+  num.trees = 400, min.node.size = 8,
+  seed = 4728, num.threads = 1
+)
+
+x &lt;- cbind(prior = 55, movers = 40)
+predict(forest, x)$predictions</code></pre></div>
+</section>
+<section class="references" aria-label="Sources"><h2>Further reading</h2><div>
+<a href="https://grf-labs.github.io/grf/articles/grf_guide.html">An introduction to grf <small>Package vignette</small></a>
+<a href="https://arxiv.org/abs/1712.04912">Quasi-oracle estimation of heterogeneous treatment effects <small>Nie &amp; Wager</small></a>
+<a href="https://doi.org/10.1214/18-AOS1709">Generalized random forests <small>Athey, Tibshirani &amp; Wager</small></a>
+<a href="https://grf-labs.github.io/grf/REFERENCE.html">The GRF algorithm <small>Training and prediction reference</small></a></div></section>
+</main><footer><span>POLS 4728 · Machine Learning &amp; AI for the Social Sciences</span><a href="#top">Back to top</a></footer>
+</body></html>
