@@ -4,12 +4,14 @@ import { drawForestMechanics } from './forest-mechanics.mjs';
 import { drawCheckerboard } from './checkerboard.mjs';
 import { drawCheckerboardResults } from './checkerboard-results.mjs';
 import { drawNoiseResults } from './noise-results.mjs';
+import { drawRLoss } from './r-loss-view.mjs';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 const beats = [
   {id:'experiment',chapter:'A simulated experiment',title:"",text:"Randomly offer half the voters a visit. Outcome: intention-to-vote score.",kind:'tree',mode:'truth',figure:'The known treatment-effect surface in the simulated experiment'},
   {id:'sample',chapter:'Build one tree',title:"Honesty",text:"",kind:'tree',mode:'sample',figure:'The estimation observations move into a separate unit box while keeping their covariate positions; color indicates sample and crosses or circles indicate treatment assignment'},
+  {id:'r-loss',chapter:'Build one tree',title:'A loss for treatment effects.',text:'Use out-of-sample predictions of outcome and treatment probability. Score candidate effects by the residual errors they leave.',kind:'r-loss',figure:'The R-learner loss, illustrated by changing a constant effect within one region and calculating its squared residual errors',splitNote:true},
   {id:'split',chapter:'Build one tree',title:"Choose a split",text:"Choose the cut with the blue sample; estimate effects with the rust sample.",kind:'tree',mode:'split',figure:'The splitting sample chooses a cut; the separate estimation sample receives that fixed cut and supplies treated and control outcome means',splitNote:true},
   {id:'grow',chapter:'Build one tree',title:"Split again",text:"Search within a child region.",kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree uses only the splitting sample'},
   {id:'honesty',chapter:'Build one tree',title:"Route the estimation sample",text:"Fix the partitions before using the reserved outcomes.",kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
@@ -38,6 +40,7 @@ let data,checkerFit,noiseFit;
 document.addEventListener('click', event => {
   if (!menu.contains(event.target) || event.target.closest('.contents a')) menu.open=false;
   if (event.target.closest('a[href="#split-score"]')) $('#split-score').open=true;
+  if (event.target.closest('a[href="#r-loss-notes"]')) $('#r-loss-notes').open=true;
   if (event.target.closest('a[href="#checkerboard-study"]')) $('#checkerboard-study').open=true;
   if (event.target.closest('a[href="#noise-study"]')) $('#noise-study').open=true;
 });
@@ -140,6 +143,9 @@ async function init() {
       $('#fig-title').textContent=beat.figure;
       $('#footnote-ref').hidden=!beat.footnote;
       $('#split-note-ref').hidden=!beat.splitNote;
+      const noteLink=$('#split-note-ref a');
+      noteLink.href=beat.kind==='r-loss'?'#r-loss-notes':'#split-score';
+      noteLink.textContent=beat.kind==='r-loss'?'R-loss':'Split criterion';
       $('#simulation-note-ref').hidden=!(beat.simulationNote||beat.noiseNote);
       const simulationLink=$('#simulation-note-ref a');
       simulationLink.href=beat.noiseNote?'#noise-study':'#checkerboard-study';
@@ -154,6 +160,7 @@ async function init() {
     else if (beat.kind==='forest') caption=drawForestScene(plot,width,height,p,beat.mode,data);
     else if (beat.kind==='noise-fit') caption=drawNoiseResults(plot,width,height,p,noiseFit);
     else if (beat.kind==='checker-fit') caption=drawCheckerboardResults(plot,width,height,p,checkerFit);
+    else if (beat.kind==='r-loss') caption=drawRLoss(plot,width,height,p);
     else caption=drawCheckerboard(plot,width,height,p,beat.mode);
     $('#chart-note').textContent=caption||'';
     $('#chart-note').hidden=!caption;
@@ -172,6 +179,7 @@ async function init() {
   await document.fonts.ready;
   fontsReady=true;leafLayoutDirty=true;stamp='';
   if(location.hash==='#split-score') $('#split-score').open=true;
+  if(location.hash==='#r-loss-notes') $('#r-loss-notes').open=true;
   if(location.hash==='#checkerboard-study') $('#checkerboard-study').open=true;
   if(location.hash==='#noise-study') $('#noise-study').open=true;
   const aliases={target:'weights',combine:'weights'};
