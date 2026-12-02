@@ -4,7 +4,6 @@ const clamp = x => Math.max(0,Math.min(1,x));
 const smooth = x => {const t=clamp(x);return t*t*(3-2*t);};
 const number = x => Number(x).toLocaleString('en-US');
 const fixed = x => Number(x).toFixed(3);
-const signed = x => (x<0?'−':'')+Math.abs(x).toFixed(3);
 const color = value => {
   const t=clamp(value),lo=[247,247,247],hi=[35,78,112];
   return `rgb(${lo.map((v,i)=>Math.round(v+(hi[i]-v)*t)).join(',')})`;
@@ -95,7 +94,6 @@ export function drawCheckerboardResults(svg,width,height,progress,data){
       add(root,'rect',{x:xs[i],y,width:side,height:side,fill:'#fff'});
       fitted(root,defs,xs[i],y,side,config,data.grid,reveals[i],i);
       frame(root,xs[i],y,side,{font:11,yTicks:i===0});
-      label(root,xs[i]+side/2,y+side+57,`Run RMSE ${fixed(config.firstRun.rmse)}`,{size:12,anchor:'middle',fill:C.blue});
     });
     label(root,(xs[0]+xs[1]+side)/2,y+side+38,'Voter ideology',{size:13,anchor:'middle'});
     label(root,11,y+side/2,'Canvasser ideology',{size:12,anchor:'middle',transform:`rotate(-90 11 ${y+side/2})`});
@@ -104,12 +102,11 @@ export function drawCheckerboardResults(svg,width,height,progress,data){
     const left=(width-(3*side+2*gap+40))/2+8,y=(height-side-66)/2+26;
     const xs=[left,left+side+gap,left+2*(side+gap)];
     label(root,xs[0]+side/2,y-30,'Known CATE',{size:16,anchor:'middle',fill:C.blue});
-    label(root,xs[0]+side/2,y-11,'+1 in matching halves; 0 otherwise',{size:13,anchor:'middle'});
     truth(root,xs[0],y,side,28);frame(root,xs[0],y,side,{font:13});
     fits.forEach((config,i)=>{
       const x=xs[i+1];
       label(root,x+side/2,y-30,`min.node.size = ${config.minNodeSize}`,{size:16,anchor:'middle',fill:C.blue});
-      label(root,x+side/2,y-11,`n = ${number(config.n)} · Run RMSE ${fixed(config.firstRun.rmse)}`,{size:13,anchor:'middle'});
+      if(fits[0].n!==fits[1].n) label(root,x+side/2,y-11,`n = ${number(config.n)}`,{size:13,anchor:'middle'});
       add(root,'rect',{x,y,width:side,height:side,fill:'#fff'});
       fitted(root,defs,x,y,side,config,data.grid,reveals[i],i);
       frame(root,x,y,side,{font:13,yTicks:false});
@@ -120,8 +117,6 @@ export function drawCheckerboardResults(svg,width,height,progress,data){
     label(root,lx+6,y-11,'Effect',{size:12,anchor:'middle'});
     legend(root,defs,lx,y,12,side,true);
   }
-  const values=fits.flatMap(config=>config.firstRun.predictions),min=Math.min(...values),max=Math.max(...values);
   const means=fits.map(config=>fixed(config.summary.rmseMean)).join(' vs ');
-  const range=min<0||max>1?` Colors cap at 0–1; fitted range ${signed(min)} to ${signed(max)}.`:'';
-  return `Across ${data.meta.nReplicates} datasets, mean CATE RMSE: ${means}. Constant 0.5 gives 0.500; lower is better.${range}`;
+  return `Mean CATE RMSE over ${data.meta.nReplicates} simulations: ${means}. Constant 0.5: 0.500.`;
 }
