@@ -23,7 +23,7 @@ const scenes = {
   weights: {
     html: String.raw`
       <div class="neighbor-definition">
-        <p><span data-math="\mathcal E_b"></span>: estimation sample. <span data-math="L_b(x)"></span>: tree <span data-math="b"></span>’s leaf containing <span data-math="x"></span>.</p>
+        <p><span data-math="\mathcal E_b"></span>: estimation sample. <span data-math="L_b(x)"></span>: tree <span data-math="b"></span>’s leaf at <span data-math="x"></span>.</p>
         <div class="mechanics-math neighbor-set" data-display data-math="\mathcal N_b(x)=\{i\in\mathcal E_b:X_i\in L_b(x)\}"></div>
       </div>
       <div class="weight-equations">
