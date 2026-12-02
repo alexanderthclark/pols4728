@@ -163,7 +163,7 @@ function adjustmentScene(svg,w,h,p){
     label(g,w/2,pipelineY+47,"Regress residual outcome on residual treatment","middle",RUST,19);
     label(g,w/2,pipelineY+75,"Include an intercept; the weighted slope is the CATE.","middle",MUTED,14);
   }
-  return "Randomization makes e(X) known and constant; outcome adjustment can improve precision. Residualization precedes tree growth and can change the splits and weights.";
+  return "Here, randomization makes e(X) known and constant; outcome adjustment can improve precision. Residualization precedes tree growth and can change the splits and weights.";
 }
 function curveScene(svg,w,h,p,data){
   const narrow=w<700,left=narrow?43:80,right=w-(narrow?18:50),top=35,bottom=h-65,x=t=>left+t*(right-left),y=v=>bottom-v/2.4*(bottom-top);
