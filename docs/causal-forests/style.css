@@ -47,6 +47,7 @@ summary{cursor:pointer}
 .story-text{will-change:transform,opacity}
 .story-text h2{font-size:clamp(2.25rem,3.2vw,3.75rem);letter-spacing:-.035em;line-height:1.08}
 .story-text p{font-size:clamp(1.15rem,1.55vw,1.45rem);margin:1.1rem 0 0;line-height:1.45;max-width:29em}
+.story-text h2[hidden] + p{margin-top:0}
 .equation{color:var(--blue);font-size:clamp(1rem,1.3vw,1.25rem);overflow:auto;padding:.3rem 0;margin-top:1.2rem}
 .equation .katex-display{margin:0}
 .equation .katex{font-size:1em}

@@ -22,7 +22,7 @@ const affine=(a,b,c,d)=>x=>c+(x-a)/(b-a)*(d-c);
 const opt=fit=>fit.uv/fit.vv;
 const L=(fit,t)=>fit.uu-2*t*fit.uv+t*t*fit.vv;
 const beats=[
-["experiment","The experiment","One question, two wordings.","The GSS randomly assigned “welfare” or “assistance to the poor”; the outcome records whether respondents said spending was too high.","Who said spending was “too much”?",String.raw`W_i=1:\ \text{welfare},\quad Y_i=1:\ \text{too much}`],
+["experiment","The experiment","","The GSS randomly assigned “welfare” or “assistance to the poor”; the outcome records whether respondents said spending was too high.","Who said spending was “too much”?",String.raw`W_i=1:\ \text{welfare},\quad Y_i=1:\ \text{too much}`],
 ["contrast","The experiment","From an average effect to a CATE.","A conditional average treatment effect (CATE) asks how the wording effect varies with respondents’ characteristics.","The observed wording contrast",String.raw`\tau(x)=E[Y(1)-Y(0)\mid X=x]`],
 ["residuals","Residualize","Subtract what was predictable.","Predict each answer using trees grown without that respondent, then subtract the prediction and the known treatment probability.","One respondent, before and after centering",String.raw`\widetilde Y_i=Y_i-\hat m_i,\quad\widetilde W_i=W_i-0.5`],
 ["loss","Measure loss","Score a candidate effect.","The R-loss measures how well a candidate effect predicts the outcome residual from the treatment residual.","The R-loss over all respondents",String.raw`\widehat L_R(\tau)=n^{-1}\sum_i [\widetilde Y_i-\widetilde W_i\tau(X_i)]^2`],
@@ -179,20 +179,20 @@ async function init(){
   // Preserve the fuller explanations and numeric audits outside the slide sequence.
   beats.forEach((beat,i)=>{
     const section=document.createElement("section"),title=document.createElement("h3"),text=document.createElement("p"),audit=document.createElement("p");
-    title.textContent=beat[2];text.textContent=sceneNotes[i];
+    title.textContent=beat[2]||beat[1];text.textContent=sceneNotes[i];
     audit.textContent=draws[i](document.createElementNS(ns,"svg"),600,265,1);
     section.append(title,text,audit);$("#scene-notes").append(section);
   });
   let last=-1,raf=0,lastDraw="",height=265;
   const anchors=beats.map((b,i)=>{const a=document.createElement("span");a.id=b[0];a.className="anchor";a.style.top="calc("+i+" * var(--travel))";walk.prepend(a);
-    const link=document.createElement("a");link.href="#"+b[0];link.title=b[2];link.setAttribute("aria-label",b[2]);$("#beat-links").append(link);return a;});
+    const link=document.createElement("a");link.href="#"+b[0];link.title=b[2]||b[1];link.setAttribute("aria-label",b[2]||b[1]);$("#beat-links").append(link);return a;});
   function paint(){
     raf=0;const head=$(".mast").getBoundingClientRect().height,span=anchors[1].offsetTop-anchors[0].offsetTop;
     const progress=clamp((head-walk.getBoundingClientRect().top+2)/span,0,beats.length-.00001);
     const i=Math.floor(progress),b=beats[i],p=motion.matches?1:clamp((progress-i)*1.6+.04),w=Math.round(clamp(plot.getBoundingClientRect().width,280,640));
     const stamp=Math.round(progress*120)+"/"+p+"/"+w;if(stamp===lastDraw)return;lastDraw=stamp;
     if(i!==last){
-      $("#chapter").textContent=b[1];$("#position").textContent=(i+1)+" of "+beats.length;$("#beat-title").textContent=b[2];$("#explain").textContent=b[3];$("#fig-title").textContent=b[4];
+      $("#chapter").textContent=b[1];$("#position").textContent=(i+1)+" of "+beats.length;$("#beat-title").textContent=b[2];$("#beat-title").hidden=!b[2];$("#explain").textContent=b[3];$("#fig-title").textContent=b[4];
       const eq=$("#equation");eq.replaceChildren();eq.hidden=!b[5];
       if(b[5]){if(window.katex)window.katex.render(b[5],eq,{displayMode:true,throwOnError:true});else eq.textContent=b[5];}
       Array.from($("#beat-links").children).forEach((a,j)=>j===i?a.setAttribute("aria-current","step"):a.removeAttribute("aria-current"));last=i;
