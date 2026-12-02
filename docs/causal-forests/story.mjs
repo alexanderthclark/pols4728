@@ -2,6 +2,7 @@ import { drawTreeScene } from './tree-view.mjs';
 import { drawForestScene } from './forest-view.mjs';
 import { drawForestMechanics } from './forest-mechanics.mjs';
 import { drawCheckerboard } from './checkerboard.mjs';
+import { drawCheckerboardResults } from './checkerboard-results.mjs';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
@@ -20,7 +21,9 @@ const beats = [
   {id:'checkerboard',chapter:'A hidden interaction',title:'Now alignment matters.',text:'Suppose the visit adds one score point when voter and canvasser share an ideological half, and zero otherwise.',kind:'checker',mode:'truth',figure:'The sharp checkerboard treatment-effect surface',footnote:true},
   {id:'scan-voter',chapter:'A hidden interaction',title:'Try every first cut.',text:'With independent uniform ideologies, every first cut on voter ideology leaves an average effect of one half on each side.',kind:'checker',mode:'scan-x',figure:'Every first voter-ideology split has zero population gain'},
   {id:'scan-canvasser',chapter:'A hidden interaction',title:'The other variable also hides it.',text:'Moving the first cut across canvasser ideology again leaves equal average effects. Neither variable reveals the interaction alone.',kind:'checker',mode:'scan-y',figure:'Every first canvasser-ideology split also has zero population gain'},
-  {id:'interaction',chapter:'A hidden interaction',title:'A first cut unlocks the next.',text:'Impose one split for illustration. Within each child, a second split now separates effects of zero and one.',kind:'checker',mode:'recurse',figure:'An imposed first split enables a depth-two tree to represent the interaction'}
+  {id:'interaction',chapter:'A hidden interaction',title:'A first cut unlocks the next.',text:'Impose one split for illustration. Within each child, a second split now separates effects of zero and one.',kind:'checker',mode:'recurse',figure:'An imposed first split enables a depth-two tree to represent the interaction'},
+  {id:'checkerboard-fit',chapter:'A fitted checkerboard',title:'GRF can recover the checkerboard.',text:'Fit both forests to the same 2,400 simulated observations, with every cut chosen by GRF. Smaller leaves recover the checkerboard much more clearly.',kind:'checker-fit',figure:'Actual causal-forest predictions for the checkerboard, compared with the known treatment effects',simulationNote:true},
+  {id:'summary',chapter:'Summary',title:'What a causal forest does.',text:'Learn partitions, combine estimation neighbors, and estimate an effect at each covariate vector. The forest supplies a different weighted comparison for each prediction point.',kind:'mechanics',mode:'summary',figure:'Summary of honest tree growth, forest weights, and local treatment-effect estimation'}
 ];
 
 const plot = $('#plot');
@@ -28,20 +31,29 @@ const mechanics = $('#forest-mechanics');
 const walk = $('#walk');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const menu = $('.contents');
-let data;
+let data,checkerFit;
 
 document.addEventListener('click', event => {
   if (!menu.contains(event.target) || event.target.closest('.contents a')) menu.open=false;
   if (event.target.closest('a[href="#split-score"]')) $('#split-score').open=true;
+  if (event.target.closest('a[href="#checkerboard-study"]')) $('#checkerboard-study').open=true;
 });
 document.addEventListener('keydown', event => {
   if (event.key==='Escape' && menu.open) { menu.open=false; menu.querySelector('summary').focus(); }
 });
 
 async function init() {
-  const response=await fetch('toy-fit.json');
-  if (!response.ok) throw new Error('Could not load the fitted forest');
-  data=await response.json();
+  const responses=await Promise.all([fetch('toy-fit.json'),fetch('checkerboard-fit.json')]);
+  if (responses.some(response=>!response.ok)) throw new Error('Could not load the fitted forests');
+  [data,checkerFit]=await Promise.all(responses.map(response=>response.json()));
+  $('#checkerboard-repetition').textContent=`We repeat all four settings on ${checkerFit.meta.nReplicates} independently generated datasets. Within each repetition, the leaf-size comparison uses identical observations and forest seeds; the smaller sample is nested in the larger sample. The first dataset was selected for display before fitting.`;
+  const resultsBody=$('#checkerboard-metrics tbody');
+  for (const config of checkerFit.configs) {
+    const row=document.createElement('tr');
+    const values=[config.n.toLocaleString('en-US'),config.minNodeSize,config.summary.rmseMean.toFixed(3),`${config.summary.rmseQ10.toFixed(3)}–${config.summary.rmseQ90.toFixed(3)}`];
+    for (const value of values) { const cell=document.createElement('td');cell.textContent=value;row.append(cell); }
+    resultsBody.append(row);
+  }
   walk.style.setProperty('--steps',beats.length);
   const anchors=beats.map((beat,i)=>{
     const anchor=document.createElement('span');
@@ -114,6 +126,7 @@ async function init() {
       $('#explain').textContent=beat.text;$('#fig-title').textContent=beat.figure;
       $('#footnote-ref').hidden=!beat.footnote;
       $('#split-note-ref').hidden=!beat.splitNote;
+      $('#simulation-note-ref').hidden=!beat.simulationNote;
       Array.from($('#beat-links').children).forEach((link,j)=>j===i?link.setAttribute('aria-current','step'):link.removeAttribute('aria-current'));
       last=i;
     }
@@ -122,6 +135,7 @@ async function init() {
     if (beat.kind==='mechanics') caption=drawForestMechanics(mechanics,p,beat.mode);
     else if (beat.kind==='tree') caption=drawTreeScene(plot,width,height,p,beat.mode,data);
     else if (beat.kind==='forest') caption=drawForestScene(plot,width,height,p,beat.mode,data);
+    else if (beat.kind==='checker-fit') caption=drawCheckerboardResults(plot,width,height,p,checkerFit);
     else caption=drawCheckerboard(plot,width,height,p,beat.mode);
     $('#chart-note').textContent=caption||'';
     const intro=$('.story-text');
@@ -137,6 +151,7 @@ async function init() {
   await document.fonts.ready;
   fontsReady=true;leafLayoutDirty=true;stamp='';
   if(location.hash==='#split-score') $('#split-score').open=true;
+  if(location.hash==='#checkerboard-study') $('#checkerboard-study').open=true;
   const aliases={target:'weights',combine:'weights'};
   const hash=location.hash.slice(1);
   const target=document.getElementById(aliases[hash]||hash);

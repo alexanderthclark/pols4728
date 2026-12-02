@@ -1,6 +1,15 @@
 const clamp = x => Math.max(0, Math.min(1, x));
 
 const scenes = {
+  summary: {
+    html: String.raw`
+      <ol class="randomness-list">
+        <li data-step="0"><span class="mechanism-number" aria-hidden="true">1</span><h3>Learn partitions honestly</h3><p>Randomize rows and candidate covariates. One sample chooses the splits; a separate sample supplies estimation observations.</p></li>
+        <li data-step="1"><span class="mechanism-number" aria-hidden="true">2</span><h3>Average observation weights</h3><p>For each prediction point, give equal weight to estimation neighbors within each tree’s leaf, then average across trees.</p></li>
+        <li data-step="2"><span class="mechanism-number" aria-hidden="true">3</span><h3>Estimate the local effect</h3><p>Compare forest-weighted treated and control means. With adjustment, residualize before growing trees and estimate a weighted regression slope.</p></li>
+      </ol>`,
+    caption: 'A simple interaction can hide from the first split. Sample size and tree-growth settings matter.'
+  },
   randomness: {
     html: String.raw`
       <ol class="randomness-list">

@@ -37,7 +37,7 @@ summary{cursor:pointer}
 .progress{height:2px;background:var(--rust);position:absolute;left:0;bottom:-1px;width:0}
 
 /* One explanation and one quantitative visual per scroll beat. */
-.walk{position:relative;height:calc(100svh + var(--travel)*var(--steps,15));margin:0 auto}
+.walk{position:relative;height:calc(100svh + var(--travel)*var(--steps,17));margin:0 auto}
 .anchor{position:absolute;left:0;width:1px;height:1px;scroll-margin:0}
 .stage{position:sticky;top:var(--header);height:calc(100svh - var(--header));max-width:1600px;margin:auto;padding:1.5rem 5.2% 1rem;display:flex;flex-direction:column;background:white}
 .stage-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;font:.875rem/1.35 var(--sans);color:var(--muted)}
@@ -105,7 +105,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
 .story-text:has(h2[hidden]){display:block}
 .story-text h2{font-size:clamp(1.8rem,2.6vw,3rem);line-height:1.08;max-width:23ch}
 .story-text p{font-size:clamp(1.08rem,1.5vw,1.35rem);margin:0;max-width:50em}
-#footnote-ref,#split-note-ref{margin-top:.4rem;font:.875rem/1.3 var(--sans)}
+#footnote-ref,#split-note-ref,#simulation-note-ref{margin-top:.4rem;font:.875rem/1.3 var(--sans)}
 #stage-figure{width:100%;min-height:0}
 #plot-frame{position:relative}
 #plot{font-family:var(--sans);width:100%;height:min(52svh,500px);aspect-ratio:auto;overflow:visible}
@@ -131,11 +131,11 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
  .story-text{display:block;min-height:0}
  .story-text h2{font-size:1.7rem;max-width:none;margin-bottom:.5rem}
  .story-text p{font-size:1rem;line-height:1.35}
- #footnote-ref,#split-note-ref{font-size:.8rem;margin-top:.3rem}
+ #footnote-ref,#split-note-ref,#simulation-note-ref{font-size:.8rem;margin-top:.3rem}
  #plot{height:clamp(330px,52svh,430px)}
  .stage figcaption{font-size:.82rem;line-height:1.3;text-align:left;min-height:2.4rem}
  .stage-foot{padding-top:.2rem}
- #beat-links{gap:1px;max-width:100%}#beat-links a{width:17px;height:22px}
+ #beat-links{gap:1px;max-width:100%}#beat-links a{width:16px;height:22px}
  .explore,.afterword,.references{grid-template-columns:1fr;gap:1.8rem}
  .explore,.afterword,.methods,.references{padding:2.5rem 6%}
  .afterword h2{font-size:2.3rem}
@@ -169,6 +169,13 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
 }
 
 .math-block{overflow-x:auto;padding:.45rem 0}.math-block .katex{white-space:nowrap}#split-score{scroll-margin-top:1.5rem}
+.study-table{overflow-x:auto;margin:1rem 0}
+.study-table table{border-collapse:collapse;font:.94rem/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.study-table caption{text-align:left;color:var(--muted);padding-bottom:.6rem}
+.study-table th,.study-table td{text-align:right;padding:.6rem 1.2rem;border-bottom:1px solid var(--light-rule);white-space:nowrap}
+.study-table th{font-weight:400;color:var(--blue);border-bottom-color:var(--rule)}
+.study-table th:first-child,.study-table td:first-child{padding-left:0;text-align:left}
+#checkerboard-study{scroll-margin-top:1.5rem}
 
 /* Keep the finished partition pinned while its leaf estimates appear. */
 .stage[data-leaf-layout="true"]>.stage-body>.story-text{height:var(--leaf-copy-height);min-height:var(--leaf-copy-height);flex-shrink:0}
