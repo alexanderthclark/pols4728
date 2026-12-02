@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const ns = "http://www.w3.org/2000/svg";
-const navy="#234e70", rust="#a54f32", gray="#cedade", muted="#647880";
+const navy="#234e70", rust="#a54f32", gray="#d7d7d7";
 const pretty = n => n.toLocaleString("en-US");
 const pp = (v,d=1) => (v>=0?"+":"−")+Math.abs(100*v).toFixed(d)+" pp";
 const percent = v => (100*v).toFixed(1)+"%";
@@ -22,23 +22,38 @@ const affine=(a,b,c,d)=>x=>c+(x-a)/(b-a)*(d-c);
 const opt=fit=>fit.uv/fit.vv;
 const L=(fit,t)=>fit.uu-2*t*fit.uv+t*t*fit.vv;
 const beats=[
-["experiment","The experiment","One question, two wordings.","The GSS randomly assigned respondents to hear “welfare” or “assistance to the poor.” The outcome is one if they said the government spends too much, and zero otherwise.","Who said spending was “too much”?",""],
-["contrast","The experiment","How large is the wording effect?","The difference in response rates estimates the average effect of the wording in this sample. A conditional average treatment effect (CATE) asks how large that difference is for respondents with particular characteristics.","The observed wording contrast",String.raw`\tau(x)=E[Y(1)-Y(0)\mid X=x]`],
-["residuals","Residualize","Subtract what was predictable.","A regression forest predicts an answer from survey year and ideology, pooling both arms. Each respondent’s prediction uses only trees grown without that respondent. The known assignment probability is one half.","One respondent, before and after centering",String.raw`\widetilde Y_i=Y_i-\hat m_i,\quad\widetilde W_i=W_i-0.5`],
-["loss","Measure loss","Try a candidate wording effect.","A 20-point effect predicts response residuals of +0.10 under “welfare” and −0.10 under “assistance.” The R-loss scores a candidate by its mean squared error over the observed respondents.","The R-loss over all respondents",String.raw`\widehat L_R(\tau)=n^{-1}\sum_i [\widetilde Y_i-\widetilde W_i\tau(X_i)]^2`],
-["groups","Measure loss","The best slope moves.","Pool years and fit a constant separately to respondents on the liberal and conservative sides of the scale. Their loss minima fall at different slopes. This gives the forest something to look for.","Two groups, two R-loss minima",String.raw`\hat t_G=\frac{\sum_{i\in G}\widetilde W_i\widetilde Y_i}{\sum_{i\in G}\widetilde W_i^2}`],
-["split","Choose a split","Which split separates the effects?","Tree 2 compares candidate cuts. The displayed child slopes explain what each cut separates. The actual search scores a cut by how well it separates the parent’s gradient labels.","One root, two candidate cuts",""],
-["honesty","Choose a split","Honesty gives respondents different jobs.","Within each tree’s random subsample, one group chooses the splits. A disjoint group fills the leaves after the tree structure is fixed. The roles are redrawn for other trees.","Inside tree 2’s subsample",""],
-["weights","Find neighbors","Follow one respondent down a tree.","Send a hypothetical moderate respondent from the 2000 survey down tree 2. Every estimation respondent sharing its terminal leaf receives the same weight. The grid adds those weights within each year and ideology.","Where tree 2 puts its weight",String.raw`\alpha_{ib}(x)=\frac{\mathbf1\{i\in L_b(x)\}}{|L_b(x)|}`],
-["forest","Find neighbors","Average the neighborhoods.","Across trees, the same target shares leaves with different respondents. The forest averages each respondent’s weights. Smaller leaves give their individual members more weight.","From one tree to a forest",String.raw`\alpha_i(x)=\frac1B\sum_{b=1}^B\alpha_{ib}(x)`],
-["local","Estimate the CATE","Turn those weights into a slope.","Using all 400 trees, regress residualized response on residualized treatment with a local intercept. The slope estimates how much the wording changes the probability of saying “too much” for this profile.","The local residual regression",String.raw`\hat\tau(x)=\frac{\operatorname{Cov}_{\alpha}(\widetilde W,\widetilde Y)}{\operatorname{Var}_{\alpha}(\widetilde W)}`],
-["cate","Estimate the CATE","Move the target across ideology.","Keep the year fixed at 2000 and change political views. At each of the seven actual scale values, the forest finds a new neighborhood and fits a new slope.","Estimated wording effects in 2000",""],
-["uncertainty","Estimate the CATE","How precisely is each effect estimated?","The intervals quantify uncertainty around each profile’s estimated effect. Comparing two profiles requires inference for their difference. The accompanying simulation lets you compare estimates with a known effect curve.","Pointwise 95% intervals",""]
+["experiment","The experiment","One question, two wordings.","The GSS randomly assigned “welfare” or “assistance to the poor”; the outcome records whether respondents said spending was too high.","Who said spending was “too much”?",String.raw`W_i=1:\ \text{welfare},\quad Y_i=1:\ \text{too much}`],
+["contrast","The experiment","From an average effect to a CATE.","A conditional average treatment effect (CATE) asks how the wording effect varies with respondents’ characteristics.","The observed wording contrast",String.raw`\tau(x)=E[Y(1)-Y(0)\mid X=x]`],
+["residuals","Residualize","Subtract what was predictable.","Predict each answer using trees grown without that respondent, then subtract the prediction and the known treatment probability.","One respondent, before and after centering",String.raw`\widetilde Y_i=Y_i-\hat m_i,\quad\widetilde W_i=W_i-0.5`],
+["loss","Measure loss","Score a candidate effect.","The R-loss measures how well a candidate effect predicts the outcome residual from the treatment residual.","The R-loss over all respondents",String.raw`\widehat L_R(\tau)=n^{-1}\sum_i [\widetilde Y_i-\widetilde W_i\tau(X_i)]^2`],
+["groups","Measure loss","Different groups, different slopes.","Liberal and conservative respondents minimize their R-loss at different slopes.","Two groups, two R-loss minima",String.raw`\hat t_G=\frac{\sum_{i\in G}\widetilde W_i\widetilde Y_i}{\sum_{i\in G}\widetilde W_i^2}`],
+["split","Choose a split","Find a useful split.","The tree scores candidate cuts by how strongly they separate the parent’s gradient labels.","One root, two candidate cuts",""],
+["honesty","Choose a split","Separate splitting from estimation.","Within each tree, one group chooses the splits; a disjoint group supplies the observations in the finished leaves.","Inside tree 2’s subsample",""],
+["weights","Find neighbors","A leaf defines the neighbors.","Estimation respondents sharing the target’s leaf receive equal weight.","Where tree 2 puts its weight",String.raw`\alpha_{ib}(x)=\frac{\mathbf1\{i\in L_b(x)\}}{|L_b(x)|}`],
+["forest","Find neighbors","Average across trees.","Average each respondent’s weight across trees to form the target’s neighborhood.","From one tree to a forest",String.raw`\alpha_i(x)=\frac1B\sum_{b=1}^B\alpha_{ib}(x)`],
+["local","Estimate the CATE","Estimate a local slope.","Regress outcome residuals on treatment residuals using forest weights and a local intercept; the slope estimates the CATE.","The local residual regression",String.raw`\hat\tau(x)=\frac{\operatorname{Cov}_{\alpha}(\widetilde W,\widetilde Y)}{\operatorname{Var}_{\alpha}(\widetilde W)}`],
+["cate","Estimate the CATE","Move the target.","Hold the year at 2000 and estimate a new neighborhood and slope at each ideology value.","Estimated wording effects in 2000",""],
+["uncertainty","Estimate the CATE","Add uncertainty.","Each interval describes uncertainty for one profile’s effect; comparing profiles requires inference for their difference.","Pointwise 95% intervals",""]
+];
+const sceneNotes=[
+  "The GSS randomly assigned respondents to hear “welfare” or “assistance to the poor.” The outcome is one if they said the government spends too much, and zero otherwise.",
+  "The difference in response rates estimates the average effect of the wording in this sample. A conditional average treatment effect (CATE) asks how large that difference is for respondents with particular characteristics.",
+  "A regression forest predicts an answer from survey year and ideology, pooling both arms. Each respondent’s prediction uses only trees grown without that respondent. The known assignment probability is one half.",
+  "A 20-point effect predicts response residuals of +0.10 under “welfare” and −0.10 under “assistance.” The R-loss scores a candidate by its mean squared error over the observed respondents.",
+  "Pool years and fit a constant separately to respondents on the liberal and conservative sides of the scale. Their loss minima fall at different slopes. This gives the forest something to look for.",
+  "Tree 2 compares candidate cuts. The displayed child slopes explain what each cut separates. The actual search scores a cut by how well it separates the parent’s gradient labels.",
+  "Within each tree’s random subsample, one group chooses the splits. A disjoint group fills the leaves after the tree structure is fixed. The roles are redrawn for other trees.",
+  "Send a hypothetical moderate respondent from the 2000 survey down tree 2. Every estimation respondent sharing its terminal leaf receives the same weight. The grid adds those weights within each year and ideology.",
+  "Across trees, the same target shares leaves with different respondents. The forest averages each respondent’s weights. Smaller leaves give their individual members more weight.",
+  "Using all 400 trees, regress residualized response on residualized treatment with a local intercept. The slope estimates how much the wording changes the probability of saying “too much” for this profile.",
+  "Keep the year fixed at 2000 and change political views. At each of the seven actual scale values, the forest finds a new neighborhood and fits a new slope.",
+  "The intervals quantify uncertainty around each profile’s estimated effect. Comparing two profiles requires inference for their difference. The accompanying simulation lets you compare estimates with a known effect curve."
 ];
 const plot=$("#plot"),walk=$("#walk"),motion=matchMedia("(prefers-reduced-motion: reduce)");
 let data;
 function armPanel(g,w,h,t,contrast) {
   const x=affine(0,.60,16,w-20),ys=[64,141];
+  label(g,16,18,"Share answering “too much”");
   for(let a=0;a<2;a++){
     const v=data.arms[a].rate,cy=ys[a];label(g,16,cy-14,a?"“Welfare”":"“Assistance to the poor”","start",a?"rust":"blue");
     rect(g,x(0),cy,x(.60)-x(0),17,"#f0f3f4");rect(g,x(0),cy,(x(v)-x(0))*(contrast?1:mix(.18,1,ease(t*2.5))),17,a?rust:navy);
@@ -73,7 +88,7 @@ function lossPanel(g,w,h,t,groups){
     append(g,"path",{d:path(pts),fill:"none",stroke:color,"stroke-width":2.8,...(i===2?{"stroke-dasharray":"6 4"}:{})});
     const a=groups?best:mix(.20,best,ease(t*1.65));
     dot(g,x(a),y(fn(a)),5.5,color);
-    if(groups){label(g,x(a)+(i===1?-8:8),y(fn(a))-14,percent(best).replace("%"," pp"),i===1?"end":"start",i===1?"blue":"rust");}
+    if(groups){label(g,x(a)+(i===1?-8:8),y(fn(a))-34,i===1?"Liberal":"Conservative",i===1?"end":"start",i===1?"blue":"rust");label(g,x(a)+(i===1?-8:8),y(fn(a))-14,percent(best).replace("%"," pp"),i===1?"end":"start",i===1?"blue":"rust");}
     else label(g,x(a)+8,y(fn(a))-12,pp(a),"start","blue");
   }
   return groups?"Solid blue: liberal, scores 1–3. Dashed rust: conservative, scores 5–7. Subtracting each minimum makes the slopes easier to compare. Moderates are omitted from this comparison.":"The dot moves from a 20-point candidate to the sample minimum of "+pp(opt(data.loss[0]))+". The outcome and treatment residuals are measured on the 0–1 scale.";
@@ -82,7 +97,7 @@ function splitPanel(g,w,h,t){
   const b=data.tree, rows=[["Year ≤ 1998",b.alternative],["Ideology ≤ 3",b.chosen]],x=affine(.20,.45,23,w-25);
   rows.forEach(([name,s],i)=>{
     const yy=74+i*96,k=ease(t*2),color=i?rust:navy;
-    label(g,18,yy-32,name+(i?" · chosen":""));line(g,x(.2),yy,x(.45),yy,gray);
+    label(g,18,yy-32,name+(i?" · chosen":""));label(g,w-16,yy-32,"Gain "+(s.gain*10000).toFixed(2),"end",i?"rust":"blue");line(g,x(.2),yy,x(.45),yy,gray);
     const a=mix(b.parent,s.left,k),z=mix(b.parent,s.right,k);line(g,x(a),yy,x(z),yy,color,3);
     dot(g,x(a),yy,5,color);append(g,"rect",{x:x(z)-4,y:yy-4,width:8,height:8,fill:"white",stroke:color,"stroke-width":2});
     label(g,x(a),yy+24,pp(s.left),"middle");label(g,x(z),yy-12,pp(s.right),"middle");
@@ -115,7 +130,7 @@ function weightPanel(g,w,h,t,many){
 }
 function localPanel(g,w,h,t){
   const n=data.neighbors[3][400],terms=[["Weighted covariance",n.cov.toFixed(4)],["Weighted treatment variance",n.var.toFixed(4)],["Local slope",pp(n.cov/n.var)]];
-  terms.forEach(([name,value],i)=>{const yy=45+i*76;label(g,16,yy,name);label(g,w-16,yy+7,value,"end","large");line(g,16,yy+24,w-16,yy+24,i===2?navy:gray,i===2?1.5:1);});
+  terms.forEach(([name,value],i)=>{const narrow=w<400,yy=(narrow?26:45)+i*(narrow?83:76);label(g,16,yy,name);label(g,w-16,yy+(narrow?35:7),value,"end","large");line(g,16,yy+(narrow?54:24),w-16,yy+(narrow?54:24),i===2?navy:gray,i===2?1.5:1);});
   return "Moderate respondent in 2000. The local regression has an intercept, so the covariance and variance center both residuals by their forest-weighted means.";
 }
 function catePanel(g,w,h,t,ci){
@@ -134,6 +149,23 @@ function catePanel(g,w,h,t,ci){
   return ci?"Dots are forest estimates. Whiskers show pointwise 95% intervals from the grf variance estimator. The true effects are unobserved.":"Estimates use all 400 trees. The highlighted moderate profile has an estimated effect of "+pp(data.predictions[3])+".";
 }
 const draws=[(g,w,h,t)=>armPanel(g,w,h,t,false),(g,w,h,t)=>armPanel(g,w,h,t,true),residualPanel,(g,w,h,t)=>lossPanel(g,w,h,t,false),(g,w,h,t)=>lossPanel(g,w,h,t,true),splitPanel,honestyPanel,(g,w,h,t)=>weightPanel(g,w,h,t,false),(g,w,h,t)=>weightPanel(g,w,h,t,true),localPanel,(g,w,h,t)=>catePanel(g,w,h,t,false),(g,w,h,t)=>catePanel(g,w,h,t,true)];
+function caption(i,t){
+  const group=data.neighbors[3];
+  return [
+    "Random assignment · "+pretty(data.arms[0].n+data.arms[1].n)+" respondents.",
+    "Welfare minus assistance, averaged over this sample.",
+    "Year 2000 · moderate · heard “welfare” · answered “too much”.",
+    "Sample minimum: "+pp(opt(data.loss[0]))+".",
+    "Liberal: 1–3; conservative: 5–7. Moderates omitted; each minimum set to zero.",
+    "Child slopes shown; gradient-label gains multiplied by 10,000.",
+    "Disjoint groups within each tree; roles redrawn across trees.",
+    "Diamond: moderate, 2000. Darker cells carry more weight.",
+    (t<.01?"1 tree":t<.45?"1 to 20 trees":t<.85?"20 to 400 trees":"400 trees")+" · darker cells carry more weight.",
+    "Moderate, 2000 · "+pretty(group[400].support)+" weighted neighbors · 400 trees.",
+    "Year 2000 · 400 trees · highlighted point: moderate.",
+    "Pointwise 95% intervals; true effects are unobserved."
+  ][i];
+}
 function profile(){
   const k=Number($("#profile").value)-1,p=data.predictions[k],se=data.se[k],n=data.neighbors[k][400];
   $("#profile-cate").textContent=pp(p);$("#profile-ci").textContent="Pointwise 95% interval: "+pp(p-1.96*se)+" to "+pp(p+1.96*se)+".";
@@ -144,14 +176,21 @@ document.addEventListener("click",e=>{if(!menu.contains(e.target)||e.target.clos
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;menu.querySelector("summary").focus();}});
 async function init(){
   const res=await fetch("gss-fit.json");if(!res.ok)throw Error("Could not load the fitted forest");data=await res.json();
+  // Preserve the fuller explanations and numeric audits outside the slide sequence.
+  beats.forEach((beat,i)=>{
+    const section=document.createElement("section"),title=document.createElement("h3"),text=document.createElement("p"),audit=document.createElement("p");
+    title.textContent=beat[2];text.textContent=sceneNotes[i];
+    audit.textContent=draws[i](document.createElementNS(ns,"svg"),600,265,1);
+    section.append(title,text,audit);$("#scene-notes").append(section);
+  });
   let last=-1,raf=0,lastDraw="",height=265;
   const anchors=beats.map((b,i)=>{const a=document.createElement("span");a.id=b[0];a.className="anchor";a.style.top="calc("+i+" * var(--travel))";walk.prepend(a);
     const link=document.createElement("a");link.href="#"+b[0];link.title=b[2];link.setAttribute("aria-label",b[2]);$("#beat-links").append(link);return a;});
   function paint(){
     raf=0;const head=$(".mast").getBoundingClientRect().height,span=anchors[1].offsetTop-anchors[0].offsetTop;
     const progress=clamp((head-walk.getBoundingClientRect().top+2)/span,0,beats.length-.00001);
-    const i=Math.floor(progress),b=beats[i],p=motion.matches?1:clamp((progress-i)*1.6+.04),w=Math.round(clamp(plot.getBoundingClientRect().width,280,790));
-    const stamp=i+"/"+Math.round(p*60)+"/"+w;if(stamp===lastDraw)return;lastDraw=stamp;
+    const i=Math.floor(progress),b=beats[i],p=motion.matches?1:clamp((progress-i)*1.6+.04),w=Math.round(clamp(plot.getBoundingClientRect().width,280,640));
+    const stamp=Math.round(progress*120)+"/"+p+"/"+w;if(stamp===lastDraw)return;lastDraw=stamp;
     if(i!==last){
       $("#chapter").textContent=b[1];$("#position").textContent=(i+1)+" of "+beats.length;$("#beat-title").textContent=b[2];$("#explain").textContent=b[3];$("#fig-title").textContent=b[4];
       const eq=$("#equation");eq.replaceChildren();eq.hidden=!b[5];
@@ -159,7 +198,12 @@ async function init(){
       Array.from($("#beat-links").children).forEach((a,j)=>j===i?a.setAttribute("aria-current","step"):a.removeAttribute("aria-current"));last=i;
     }
     plot.setAttribute("viewBox","0 0 "+w+" "+height);plot.replaceChildren();
-    $("#chart-note").textContent=draws[i](plot,w,height,p);
+    draws[i](plot,w,height,p);$("#chart-note").textContent=caption(i,p);
+    // Float the brief explanation between beats; the quantitative stage stays pinned.
+    const beatProgress=progress-i,enter=clamp(beatProgress/.10),leave=clamp((1-beatProgress)/.12);
+    const opacity=motion.matches?1:Math.min(i===0?1:.35+.65*enter,i===beats.length-1?1:.35+.65*leave);
+    const text=$(".story-text");text.style.opacity=opacity;
+    text.style.transform=motion.matches?"none":"translateY("+((1-enter)*10-(1-leave)*10).toFixed(1)+"px)";
     $(".progress").style.width=100*clamp((progress+1)/beats.length)+"%";
   }
   const update=()=>{if(!raf)raf=requestAnimationFrame(paint);};
@@ -168,3 +212,4 @@ async function init(){
   const existing=document.getElementById(location.hash.slice(1));if(existing){await document.fonts.ready;existing.scrollIntoView({behavior:"instant"});paint();}
 }
 init().catch(e=>{$("#chart-note").textContent="The figure could not load. Use the downloadable R script below.";console.error(e);});
+
