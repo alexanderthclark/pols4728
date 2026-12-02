@@ -30,12 +30,12 @@ const scenes = {
         <section class="weight-step" data-step="0">
           <h3>One tree</h3>
           <div class="mechanics-math" data-display data-math="w_{bi}(x)=\frac{\mathbf 1\{i\in\mathcal N_b(x)\}}{|\mathcal N_b(x)|}"></div>
-          <p>Equal weight within the leaf; zero outside.</p>
+          <p class="weight-explanation" data-reveal="0.68">Only estimation observations in <span data-math="x"></span>’s leaf contribute; fewer observations in that leaf mean more weight for each.</p>
         </section>
         <section class="weight-step" data-step="1">
           <h3>Forest</h3>
           <div class="mechanics-math" data-display data-math="\alpha_i(x)=\frac{1}{B}\sum_{b=1}^{B}w_{bi}(x)"></div>
-          <p>Average across <span data-math="B=400"></span> trees.</p>
+          <p class="weight-explanation" data-reveal="0.80">Observation <span data-math="i"></span>’s overall weight at <span data-math="x"></span> averages its contributions across all <span data-math="B=400"></span> trees, including zeros.</p>
         </section>
       </div>`,
     caption: ''
@@ -88,5 +88,14 @@ export function drawForestMechanics(container, p, mode) {
     node.style.setProperty('--step-progress', amount.toFixed(3));
     node.dataset.active = progress >= .9 || (progress >= start && progress < (i + 1) / (steps.length + 1)) ? 'true' : 'false';
   });
+  // Explain the weights only after both equations are fully shown. Keep the
+  // text's space reserved so the equations stay pinned when scrolling back.
+  for (const node of container.querySelectorAll('[data-reveal]')) {
+    const amount = clamp((progress - Number(node.dataset.reveal)) / .12);
+    const eased = amount * amount * (3 - 2 * amount);
+    node.style.setProperty('--explanation-progress', eased.toFixed(3));
+    node.style.visibility = amount > 0 ? 'visible' : 'hidden';
+    node.setAttribute('aria-hidden', String(amount === 0));
+  }
   return scene.caption;
 }
