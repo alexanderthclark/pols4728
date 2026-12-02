@@ -12,8 +12,9 @@ cutoffs 1/3 and 2/3. Ideology runs from left-wing (0) to right-wing (1), so
 more left-wing voters have larger treatment effects. These effects are invented
 for teaching, not empirical findings.
 
-The displayed trees are the first three trees of a genuine GRF 2.5.0 causal
-forest. There is no selection by accuracy or hand editing of the branches.
+The displayed tree is the first tree of a genuine GRF 2.5.0 causal forest.
+The downloadable export retains the first three trees for inspection. There
+is no selection by accuracy or hand editing of the branches.
 The forest samples without replacement, rather than using bootstrap samples.
 With `ci.group.size = 2`, pairs of trees share a 1,200-row half-sample;
 each tree randomizes its honesty split and candidate covariates. With two

@@ -1,5 +1,6 @@
 import { drawTreeScene } from './tree-view.mjs';
 import { drawForestScene } from './forest-view.mjs';
+import { drawForestMechanics } from './forest-mechanics.mjs';
 import { drawCheckerboard } from './checkerboard.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -11,11 +12,10 @@ const beats = [
   {id:'grow',chapter:'Build one tree',title:'Split within a child.',text:'Repeat the search inside a child region, using only the blue sample. Each new branch adds a boundary within that region; the rust sample does not choose the branches.',kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree uses only the splitting sample'},
   {id:'honesty',chapter:'Build one tree',title:'Route the estimation sample.',text:'Keep the branches fixed. Send each reserved observation through the tree and record which leaf it reaches, together with its treatment and outcome.',kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
   {id:'leaf-effects',chapter:'Use one tree',title:'Estimate an effect in each leaf.',text:'Now use the reserved estimation observations. In each leaf, subtract the control group’s mean outcome from the treated group’s mean. That difference is the estimated effect throughout the partition.',kind:'tree',mode:'leaf-effects',figure:'Treated and control outcome means give an estimated effect in every fitted partition'},
-  {id:'weights',chapter:'Combine the forest',title:'From a tree to a forest.',text:'Predict for a voter at 0.72 with a canvasser at 0.25. This tree gives equal weight to estimation observations in the same leaf and zero elsewhere. A forest combines these weights across many trees.',kind:'tree',mode:'weights',figure:'One tree supplies equal weights within the target leaf and zero weights elsewhere'},
-  {id:'forest',chapter:'Combine the forest',title:'Grow different trees.',text:'Grow many trees using random subsamples without replacement, new honesty splits, and randomized candidate covariates at each node. These choices change the partitions and their estimation neighbors.',kind:'forest',mode:'trees',figure:'Three actual fitted trees supply different neighborhoods to the forest'},
-  {id:'combine',chapter:'Combine the forest',title:'Average observation weights.',text:'Align the same observations across trees, then average their weights to form one forest neighborhood.',kind:'forest',mode:'combine',figure:'Individual tree weights combine into forest weights'},
-  {id:'estimate',chapter:'Combine the forest',title:'Compare weighted means.',text:'Using the averaged forest weights, calculate separate weighted outcome means for treated and control observations. Subtract control from treated to estimate the target’s CATE.',kind:'forest',mode:'estimate',figure:'The forest-weighted treated mean minus the forest-weighted control mean estimates the conditional treatment effect'},
-  {id:'cate',chapter:'Combine the forest',title:'Move the target.',text:'Changing voter ideology changes the neighborhood and its estimated effect. Compare the fit with the known truth.',kind:'forest',mode:'curve',figure:'Fitted treatment effects compared with the known step function'},
+  {id:'forest',chapter:'Combine the forest',title:'What makes trees different?',text:'Repeat the same tree-building procedure with three sources of randomness. They change both the partitions and the observations used for estimation.',kind:'mechanics',mode:'randomness',figure:'Row subsampling, per-tree honesty partitions, and per-node candidate covariates make trees differ'},
+  {id:'weights',chapter:'Combine the forest',title:'From leaves to weights.',text:'For any new covariate vector x, find its leaf in each tree. Share that tree’s weight equally among its estimation observations in the leaf, then average across trees.',kind:'mechanics',mode:'weights',figure:'An equation defines each tree’s observation weights and their forest average'},
+  {id:'estimate',chapter:'Combine the forest',title:'Compare weighted means.',text:'Use the forest weights to calculate a mean outcome for each treatment group. Their difference estimates the CATE at x.',kind:'mechanics',mode:'estimate',figure:'The forest-weighted treated mean minus the forest-weighted control mean estimates the conditional treatment effect'},
+  {id:'cate',chapter:'Combine the forest',title:'Predict across the feature space.',text:'Apply the same calculation at each covariate vector. Here voter ideology varies while canvasser ideology stays at 0.25; compare the fitted effects with the known truth.',kind:'forest',mode:'curve',figure:'Fitted treatment effects compared with the known step function'},
   {id:'adjustment',chapter:'Add covariate adjustment',title:'Now use residuals.',text:'In randomized experiments, outcome adjustment can improve precision and treatment probability is known. With observational data, estimate treatment probabilities too. Refit on residuals: adjustment comes before tree growth and can change partitions and weights.',kind:'forest',mode:'adjustment',figure:'Covariate adjustment replaces outcomes and treatment with residuals before tree growth and forest-weighted estimation'},
   {id:'checkerboard',chapter:'A hidden interaction',title:'Now alignment matters.',text:'Suppose the visit adds one score point when voter and canvasser share an ideological half, and zero otherwise.',kind:'checker',mode:'truth',figure:'The sharp checkerboard treatment-effect surface',footnote:true},
   {id:'scan-voter',chapter:'A hidden interaction',title:'Try every first cut.',text:'With independent uniform ideologies, every first cut on voter ideology leaves an average effect of one half on each side.',kind:'checker',mode:'scan-x',figure:'Every first voter-ideology split has zero population gain'},
@@ -24,6 +24,7 @@ const beats = [
 ];
 
 const plot = $('#plot');
+const mechanics = $('#forest-mechanics');
 const walk = $('#walk');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const menu = $('.contents');
@@ -104,6 +105,10 @@ async function init() {
     if (key===stamp) return;stamp=key;
     if (i!==last) {
       stage.dataset.leafLayout=leafBeats.includes(beat)?'true':'false';
+      stage.dataset.mechanics=beat.kind==='mechanics'?beat.mode:'';
+      mechanics.hidden=beat.kind!=='mechanics';
+      plot.style.visibility=beat.kind==='mechanics'?'hidden':'visible';
+      plot.setAttribute('aria-hidden',String(beat.kind==='mechanics'));
       $('#chapter').textContent=beat.chapter;$('#position').textContent=`${i+1} of ${beats.length}`;
       $('#beat-title').textContent=beat.title;$('#beat-title').hidden=!beat.title;
       $('#explain').textContent=beat.text;$('#fig-title').textContent=beat.figure;
@@ -114,7 +119,8 @@ async function init() {
     }
     plot.setAttribute('viewBox',`0 0 ${width} ${height}`);plot.replaceChildren();
     let caption;
-    if (beat.kind==='tree') caption=drawTreeScene(plot,width,height,p,beat.mode,data);
+    if (beat.kind==='mechanics') caption=drawForestMechanics(mechanics,p,beat.mode);
+    else if (beat.kind==='tree') caption=drawTreeScene(plot,width,height,p,beat.mode,data);
     else if (beat.kind==='forest') caption=drawForestScene(plot,width,height,p,beat.mode,data);
     else caption=drawCheckerboard(plot,width,height,p,beat.mode);
     $('#chart-note').textContent=caption||'';
@@ -131,7 +137,9 @@ async function init() {
   await document.fonts.ready;
   fontsReady=true;leafLayoutDirty=true;stamp='';
   if(location.hash==='#split-score') $('#split-score').open=true;
-  const target=document.getElementById(location.hash==='#target'?'weights':location.hash.slice(1));
+  const aliases={target:'weights',combine:'weights'};
+  const hash=location.hash.slice(1);
+  const target=document.getElementById(aliases[hash]||hash);
   if(target) target.scrollIntoView({behavior:'instant'});
   paint();
 }
