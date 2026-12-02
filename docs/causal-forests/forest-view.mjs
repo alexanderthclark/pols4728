@@ -44,7 +44,6 @@ function treeScene(svg,w,h,p,data){
   }else{
     const gap=50,slot=(w-40-2*gap)/3,s=Math.min(slot-25,h-100),start=(w-(3*s+2*gap))/2,y=48;
     trees.forEach((tree,i)=>{const x=start+i*(s+gap),reveal=ease(p*3-i);label(svg,x+s/2,21,`Tree ${tree.index+1}`,"middle",BLUE,16);mapTree(svg,x,y,s,tree,data,reveal);axes(svg,x,y,s,{labels:false});label(svg,x+s/2,y+s+46,`${weightCount(tree.weights)} neighbors`,"middle",MUTED);});
-    label(svg,w/2,h-5,"Same target: voter ideology 0.72, canvasser ideology 0.25","middle",MUTED);
   }
   return "Each tree gives equal weight to its target leaf; the selected observations can change across trees.";
 }
