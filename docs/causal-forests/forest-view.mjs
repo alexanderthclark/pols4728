@@ -45,7 +45,7 @@ function treeScene(svg,w,h,p,data){
     const gap=50,slot=(w-40-2*gap)/3,s=Math.min(slot-25,h-100),start=(w-(3*s+2*gap))/2,y=48;
     trees.forEach((tree,i)=>{const x=start+i*(s+gap),reveal=ease(p*3-i);label(svg,x+s/2,21,`Tree ${tree.index+1}`,"middle",BLUE,16);mapTree(svg,x,y,s,tree,data,reveal);axes(svg,x,y,s,{labels:false});label(svg,x+s/2,y+s+46,`${weightCount(tree.weights)} neighbors`,"middle",MUTED);});
   }
-  return "Each tree gives equal weight to its target leaf; the selected observations can change across trees.";
+  return `Each tree uses ${Math.round(data.meta.n*data.meta.sampleFraction).toLocaleString("en-US")} of ${data.meta.n.toLocaleString("en-US")} observations. Unlike ordinary bootstrap bagging, a tree’s subsample contains no duplicate rows.`;
 }
 function heatmap(g,x,y,s,grid,size,max){
   const cell=s/size;

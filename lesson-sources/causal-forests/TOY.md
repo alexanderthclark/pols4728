@@ -14,6 +14,11 @@ for teaching, not empirical findings.
 
 The displayed trees are the first three trees of a genuine GRF 2.5.0 causal
 forest. There is no selection by accuracy or hand editing of the branches.
+The forest samples without replacement, rather than using bootstrap samples.
+With `ci.group.size = 2`, pairs of trees share a 1,200-row half-sample;
+each tree randomizes its honesty split and candidate covariates. With two
+covariates and `mtry = 2`, the native core draws a Poisson(2) count at each
+node and clips it to one or two before sampling candidate covariates.
 Large leaves keep this teaching forest shallow. An actual tree may split on
 the irrelevant covariate because each node samples candidate variables and
 the observed responses contain noise. Forest aggregation need not improve

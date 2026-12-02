@@ -6,6 +6,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const num=n=>Number(n).toLocaleString("en-US");
 const cutText=n=>Number(n).toFixed(2);
+const effectText=n=>(n>=0?"+":"−")+Math.abs(n).toFixed(3);
 const featureName=f=>f===0?"Voter":"Canvasser";
 function add(g,tag,attrs={},value){
   const e=document.createElementNS(NS,tag);
@@ -204,10 +205,10 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   if(!tree?.nodes?.length)throw Error("A fitted tree is required for the tree scenes");
   const T=topology(tree),target=data.target||{x1:.72,x2:.25},path=targetPath(tree,T,target),leaf=T.nodes.get(path.at(-1));
   const points=pointsFor(data),narrow=width<700;
-  const side=mode==="truth"?Math.max(100,Math.min(width-87,height-92)):narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
+  const side=mode==="truth"||(narrow&&mode==="leaf-effects")?Math.max(100,Math.min(width-87,height-92)):narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
   const panel={x:narrow||mode==="truth"?(width-side)/2+13:64,y:26,s:side};
   const right=narrow?{x:8,y:panel.y+side+65,w:width-16,h:90}:{x:panel.x+side+65,y:24,w:width-panel.x-side-85,h:height-65};
-  const scale=scales(panel),splitCount=mode==="grow"?clamp(p)*T.internal.length:["honesty","target","weights"].includes(mode)?T.internal.length:0;
+  const scale=scales(panel),splitCount=mode==="grow"?clamp(p)*T.internal.length:["honesty","leaf-effects","target","weights"].includes(mode)?T.internal.length:0;
   axes(svg,panel);
   if(mode==="truth"){
     surface(svg,panel);
@@ -258,6 +259,28 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     else drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:p>.85});
     return "Each leaf retains its estimation observations and summaries of their adjusted treatment and outcome.";
   }
+  if(mode==="leaf-effects"){
+    text(svg,panel.x,panel.y-13,"Estimated CATE · score points",{fill:C.ink,"font-size":narrow?13:14});
+    const reveals=new Map(T.leaves.map((n,i)=>[n.id,ease(clamp(p*T.leaves.length-i))]));
+    for(const n of T.leaves){
+      region(svg,panel,n.rect,{fill:C.blue,"fill-opacity":reveals.get(n.id)*(.03+.28*clamp(n.estimate/2))});
+    }
+    scatter(svg,panel,points,{role:"estimate",opacity:.3*(1-p)});
+    boundaries(svg,panel,T,splitCount);
+    for(const n of T.leaves){
+      const [x0,x1,y0,y1]=n.rect,cx=scale.x((x0+x1)/2),cy=scale.y((y0+y1)/2),opacity=reveals.get(n.id);
+      text(svg,cx,cy,effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":narrow?17:22,opacity});
+      text(svg,cx,cy+22,"n = "+num((n.estimationIds||[]).length),{anchor:"middle","font-size":12,opacity});
+    }
+    if(!narrow){
+      const pos=drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-150},splitCount,{leafCounts:true});
+      for(const n of T.leaves){
+        const q=pos.get(n.id);
+        text(svg,q.x,q.y+49,effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":20,opacity:reveals.get(n.id)});
+      }
+    }
+    return "One tree gives a piecewise-constant CATE estimate. Counts refer to the reserved estimation observations.";
+  }
   if(mode==="target"||mode==="weights"){
     const estIds=memberIds(leaf,"estimationIds"),travel=mode==="weights"?1:ease(p);
     const activeNode=T.nodes.get(path[Math.min(path.length-1,Math.floor(travel*(path.length-1)))]);
@@ -267,18 +290,16 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     if(narrow){
       compactTree(svg,T,travel,splitCount,path,mode,right);
       if(mode==="weights"){
-        const effect=(leaf.estimate>=0?"+":"−")+Math.abs(leaf.estimate).toFixed(3);
-        text(svg,width/2,right.y+76,`One-tree CATE: ${effect} points`,{anchor:"middle",fill:C.rust});
+        text(svg,width/2,right.y+76,"Weight per neighbor: 1/"+num(estIds.size),{anchor:"middle",fill:C.rust});
       }
     }else{
       drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-155},splitCount,{path,pathProgress:travel,leafCounts:true});
       if(mode==="weights"){
-        const effect=(leaf.estimate>=0?"+":"−")+Math.abs(leaf.estimate).toFixed(3);
-        text(svg,right.x+right.w/2,height-48,`One-tree CATE: ${effect} points`,{anchor:"middle",fill:C.rust,"font-size":19});
-        text(svg,right.x+right.w/2,height-22,"Each neighbor: 1/"+num(estIds.size)+" · elsewhere: 0",{anchor:"middle"});
+        text(svg,right.x+right.w/2,height-48,"Weight per neighbor: 1/"+num(estIds.size),{anchor:"middle",fill:C.rust,"font-size":19});
+        text(svg,right.x+right.w/2,height-22,"All other observations: 0",{anchor:"middle"});
       }
     }
-    return mode==="weights"?"This tree gives each of its "+num(estIds.size)+" neighbors weight 1/"+num(estIds.size)+". Their adjusted-outcome-on-treatment slope gives the one-tree estimate.":"The target follows the fitted rules. Its terminal region identifies this tree’s estimation neighbors.";
+    return mode==="weights"?"Equal weights within the target’s leaf; zero elsewhere. The forest averages these observation weights across trees.":"The target follows the fitted rules. Its terminal region identifies this tree’s estimation neighbors.";
   }
   throw Error("Unknown tree scene: "+mode);
 }
