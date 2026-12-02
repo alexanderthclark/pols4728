@@ -37,7 +37,7 @@ summary{cursor:pointer}
 .progress{height:2px;background:var(--rust);position:absolute;left:0;bottom:-1px;width:0}
 
 /* One explanation and one quantitative visual per scroll beat. */
-.walk{position:relative;height:calc(100svh + var(--travel)*var(--steps,17));margin:0 auto}
+.walk{position:relative;height:calc(100svh + var(--travel)*var(--steps,18));margin:0 auto}
 .anchor{position:absolute;left:0;width:1px;height:1px;scroll-margin:0}
 .stage{position:sticky;top:var(--header);height:calc(100svh - var(--header));max-width:1600px;margin:auto;padding:1.5rem 5.2% 1rem;display:flex;flex-direction:column;background:white}
 .stage-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;font:.875rem/1.35 var(--sans);color:var(--muted)}
@@ -175,7 +175,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
 .study-table th,.study-table td{text-align:right;padding:.6rem 1.2rem;border-bottom:1px solid var(--light-rule);white-space:nowrap}
 .study-table th{font-weight:400;color:var(--blue);border-bottom-color:var(--rule)}
 .study-table th:first-child,.study-table td:first-child{padding-left:0;text-align:left}
-#checkerboard-study{scroll-margin-top:1.5rem}
+#checkerboard-study,#noise-study{scroll-margin-top:1.5rem}
 
 /* Keep the finished partition pinned while its leaf estimates appear. */
 .stage[data-leaf-layout="true"]>.stage-body>.story-text{height:var(--leaf-copy-height);min-height:var(--leaf-copy-height);flex-shrink:0}
