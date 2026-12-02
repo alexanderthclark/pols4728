@@ -58,11 +58,11 @@ function axes(g,p){
   text(g,p.x-43,p.y+p.s/2,"Canvasser ideology",{anchor:"middle",fill:C.ink,transform:`rotate(-90 ${p.x-43} ${p.y+p.s/2})`});
 }
 function surface(g,p){
-  const {x,y}=scales(p),fills=["#fff","#dbe5ed","#8ba9bf"];
+  const {x,y}=scales(p),fills=["#8ba9bf","#dbe5ed","#fff"];
   for(let k=0;k<3;k++){
     box(g,x(k/3),y(1),p.s/3,p.s,{fill:fills[k]});
     if(k)line(g,x(k/3),y(0),x(k/3),y(1),{stroke:C.rule,"stroke-dasharray":"3 4"});
-    text(g,x((k+.5)/3),y(.78),k===0?"0":"+"+k,{anchor:"middle",fill:C.blue,"font-size":22});
+    text(g,x((k+.5)/3),y(.78),k===2?"0":"+"+(2-k),{anchor:"middle",fill:C.blue,"font-size":22});
   }
   text(g,p.x,p.y-13,"True CATE · score points",{fill:C.ink});
 }
@@ -195,20 +195,14 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   if(!tree?.nodes?.length)throw Error("A fitted tree is required for the tree scenes");
   const T=topology(tree),target=data.target||{x1:.72,x2:.25},path=targetPath(tree,T,target),leaf=T.nodes.get(path.at(-1));
   const points=pointsFor(data),narrow=width<700;
-  const side=narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
-  const panel={x:narrow?(width-side)/2+13:64,y:26,s:side};
+  const side=mode==="truth"?Math.max(100,Math.min(width-87,height-92)):narrow?Math.max(100,Math.min(width-87,height-170)):Math.min(height-92,width*.42);
+  const panel={x:narrow||mode==="truth"?(width-side)/2+13:64,y:26,s:side};
   const right=narrow?{x:8,y:panel.y+side+65,w:width-16,h:90}:{x:panel.x+side+65,y:24,w:width-panel.x-side-85,h:height-65};
   const scale=scales(panel),splitCount=mode==="grow"?clamp(p)*T.internal.length:["honesty","target","weights"].includes(mode)?T.internal.length:0;
   axes(svg,panel);
   if(mode==="truth"){
     surface(svg,panel);
-    if(!narrow){
-      text(svg,right.x+right.w/2,120,"Known treatment effects",{anchor:"middle",fill:C.ink});
-      text(svg,right.x+right.w/2,181,"0 · +1 · +2",{anchor:"middle",fill:C.blue,"font-family":"LM,Georgia,serif","font-size":48});
-      text(svg,right.x+right.w/2,213,"intention-to-vote score points",{anchor:"middle"});
-      text(svg,right.x+right.w/2,277,"Only voter ideology modifies the effect.",{anchor:"middle"});
-    }else text(svg,width/2,right.y+17,"Only voter ideology matters.",{anchor:"middle",fill:C.ink});
-    return "Known truth: 0, +1, or +2 score points.";
+    return "Ideology runs from left-wing (0) to right-wing (1). More left-wing voters have larger effects.";
   }
   if(mode==="sample"){
     const est=points.filter(a=>a.role==="estimate"),t=ease(p);

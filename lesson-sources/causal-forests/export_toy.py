@@ -95,16 +95,16 @@ for k in range(41):
         for i in ids:sums[i]+=contrib
     estimate=local(sums)['prediction'];delta=abs(estimate-raw['prediction'][k+1]);max_error=max(max_error,delta)
     assert delta<1e-10
-    curve.append(dict(x1=q[0],x2=q[1],truth=int(q[0]>=1/3)+int(q[0]>=2/3),prediction=estimate,se=raw['se'][k+1]))
+    curve.append(dict(x1=q[0],x2=q[1],truth=2-int(q[0]>=1/3)-int(q[0]>=2/3),prediction=estimate,se=raw['se'][k+1]))
 result=dict(meta=dict(n=n,numTrees=B,seed=4728,grfVersion='2.5.0',engine='Unmodified GRF 2.5.0 C++ core',
                      minNodeSize=75,nuisanceTrees=100,sampleFraction=.5,honestyFraction=.5,
                      displayedPointCount=len(points),weightIndex='Original zero-based observation ID; weights[point.id]',
                      gridLayout='grid[ix + gridSize * iy], x1 horizontal, x2 vertical increasing upward',
                      treeSelection='First three trees in native forest order; no accuracy-based selection.',
                      outcome='Simulated intention-to-vote score',units='score points',
-                     dgp='Y = 4 + X1 + W * tau(X1) + epsilon; tau = 0, 1, 2 at X1=1/3,2/3; epsilon uniform[-0.5,0.5].',
+                     dgp='Y = 4 + X1 + W * tau(X1) + epsilon; tau = 2, 1, 0 at X1=1/3,2/3; 0 is left-wing and 1 is right-wing; epsilon uniform[-0.5,0.5].',
                      adjustment='100-tree honest regression forest; out-of-bag outcome predictions; treatment propensity 0.5.'),
-            target=dict(x1=.72,x2=.25,truth=2,prediction=raw['prediction'][0],se=raw['se'][0]),
+            target=dict(x1=.72,x2=.25,truth=0,prediction=raw['prediction'][0],se=raw['se'][0]),
             points=points,trees=display_trees,weightStages=stages,curve=curve,
             verification=dict(maxPredictionDelta=max_error,queries=42,allWeightsSumToOne=True))
 Path(sys.argv[2]).write_text(json.dumps(result,separators=(',',':'))+'\n')

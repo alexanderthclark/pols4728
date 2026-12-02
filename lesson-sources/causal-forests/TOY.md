@@ -7,8 +7,10 @@ The continuous intention-to-vote score is
 
 `Y = 4 + x1 + W * tau(x1) + epsilon`,
 
-where `epsilon` is Uniform(-0.5, 0.5) and `tau` is 0, 1, or 2 at the cutoffs
-1/3 and 2/3. These effects are invented for teaching, not empirical findings.
+where `epsilon` is Uniform(-0.5, 0.5) and `tau` falls from 2 to 1 to 0 at the
+cutoffs 1/3 and 2/3. Ideology runs from left-wing (0) to right-wing (1), so
+more left-wing voters have larger treatment effects. These effects are invented
+for teaching, not empirical findings.
 
 The displayed trees are the first three trees of a genuine GRF 2.5.0 causal
 forest. There is no selection by accuracy or hand editing of the branches.

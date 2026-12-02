@@ -109,7 +109,7 @@ function estimateScene(svg,w,h,p,data){
     line(g,x,yy+(narrow?45:25),right,yy+(narrow?45:25),i===2?BLUE:RULE,i===2?1.5:1);
   }
   label(svg,w/2,h-19,"Slope = covariance / treatment variance","middle",MUTED,narrow?13:16);
-  return `One local regression with an intercept uses all ${data.meta.numTrees} trees. Known target CATE: +2 score points.`;
+  return `One local regression with an intercept uses all ${data.meta.numTrees} trees. Known target CATE: ${data.target.truth} score points.`;
 }
 function curveScene(svg,w,h,p,data){
   const narrow=w<700,left=narrow?43:80,right=w-(narrow?18:50),top=35,bottom=h-65,x=t=>left+t*(right-left),y=v=>bottom-v/2.4*(bottom-top);
@@ -117,7 +117,7 @@ function curveScene(svg,w,h,p,data){
   for(const tick of[0,1/3,2/3,1])label(svg,x(tick),bottom+22,tick===1/3?"1/3":tick===2/3?"2/3":tick,"middle",MUTED,14);
   label(svg,left,16,"Effect on intention-to-vote score","start",MUTED,narrow?13:16);
   label(svg,(left+right)/2,h-12,"Voter ideology","middle",MUTED);
-  const truth=[[0,0],[1/3,0],[1/3,1],[2/3,1],[2/3,2],[1,2]];
+  const truth=[[0,2],[1/3,2],[1/3,1],[2/3,1],[2/3,0],[1,0]];
   el(svg,"path",{d:truth.map(([xx,yy],i)=>(i?"L":"M")+x(xx)+","+y(yy)).join(" "),fill:"none",stroke:MUTED,"stroke-width":2,"stroke-dasharray":"6 4"});
   el(svg,"path",{d:data.curve.map((d,i)=>(i?"L":"M")+x(d.x1)+","+y(d.prediction)).join(" "),fill:"none",stroke:BLUE,"stroke-width":2.7});
   const index=Math.min(data.curve.length-1,Math.floor(p*data.curve.length)),point=data.curve[index];

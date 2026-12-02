@@ -7,8 +7,8 @@ X <- as.matrix(d[c("x1", "x2")])
 
 # X1: voter ideology; X2: ideology of a canvasser assigned before treatment.
 # W: randomized canvassing; Y: simulated intention-to-vote score.
-# The known CATE is 0, 1, or 2 at the two X1 cutoffs below.
-truth <- function(x1) as.numeric(x1 >= 1 / 3) + as.numeric(x1 >= 2 / 3)
+# The known CATE falls from 2 to 1 to 0 as ideology moves left to right.
+truth <- function(x1) 2 - as.numeric(x1 >= 1 / 3) - as.numeric(x1 >= 2 / 3)
 
 forest <- causal_forest(
   X, d$Y, d$W, W.hat = 0.5,
@@ -56,7 +56,7 @@ predictions <- as.numeric(predict(forest, grid)$predictions)
 plot(grid[, 1], predictions, type = "l", ylim = c(-0.1, 2.1),
      xlab = "Voter ideology", ylab = "CATE (score points)")
 lines(grid[, 1], truth(grid[, 1]), type = "s", lty = 2)
-legend("topleft", c("Fitted forest", "Known CATE"), lty = c(1, 2), bty = "n")
+legend("topright", c("Fitted forest", "Known CATE"), lty = c(1, 2), bty = "n")
 
 # The second teaching example is analytic: it shows population split gains,
 # not the behavior of a fitted finite-sample forest.
