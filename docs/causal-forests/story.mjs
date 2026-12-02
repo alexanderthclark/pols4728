@@ -1,247 +1,170 @@
-import {loadExperiment, truth, lossSummary, weightedFit, neighborhood, splitsAtRoot} from "./model.mjs";
-
-const blue="#234e70", rust="#a54f32", ink="#263f4c", muted="#51636b", light="#dce4e6";
-const NS="http://www.w3.org/2000/svg";
-const $=(s,parent=document)=>parent.querySelector(s);
-const steps=[...document.querySelectorAll(".step")];
-const mobile=matchMedia("(max-width:740px), (max-height:570px)");
-const panels=[], renders=[];
-const named=["The experiment","R-learner loss","Root split","Forest weights","Local CATE"];
-const titles=["Turnout in 480 precincts","Loss for a candidate effect","Two possible first splits","A neighborhood learned from data","The mailer’s estimated effect"];
-const f=(x,d=1)=>Number(x).toFixed(d);
-const signed=(x,d=1)=>(x>=0?"+":"−")+f(Math.abs(x),d);
-const pct=v=>f(v,0)+"%";
-const el=(tag,cls="",text="")=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;return e;};
-function svg(tag,attrs={},label) {
-  const e=document.createElementNS(NS,tag);
-  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
-  if(label!==undefined)e.textContent=label;
-  return e;
+const $ = s => document.querySelector(s);
+const ns = "http://www.w3.org/2000/svg";
+const navy="#234e70", rust="#a54f32", gray="#cedade", muted="#647880";
+const pretty = n => n.toLocaleString("en-US");
+const pp = (v,d=1) => (v>=0?"+":"−")+Math.abs(100*v).toFixed(d)+" pp";
+const percent = v => (100*v).toFixed(1)+"%";
+const clamp = (x,lo=0,hi=1) => Math.max(lo,Math.min(hi,x));
+const ease = t => { const p=clamp(t); return p*p*(3-2*p); };
+const mix=(a,b,t)=>a+(b-a)*t;
+const path=points=>points.map(([x,y],i)=>(i?"L":"M")+x.toFixed(2)+","+y.toFixed(2)).join(" ");
+function append(g,type,attrs={},text) {
+  const node=document.createElementNS(ns,type);
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+  if(text!==undefined)node.textContent=text;
+  g.append(node);return node;
 }
-function add(g,tag,attrs,txt){const e=svg(tag,attrs,txt);g.append(e);return e;}
-function line(g,x1,y1,x2,y2,color=light,width=1,dash) {
-  return add(g,"line",{x1,y1,x2,y2,stroke:color,"stroke-width":width,...(dash?{"stroke-dasharray":dash}:{})});
-}
-function label(g,x,y,str,options={}) {return add(g,"text",{x,y,...options},str);}
-function dot(g,x,y,r,fill,attrs={}){return add(g,"circle",{cx:x,cy:y,r,fill,...attrs});}
-function diamond(g,x,y,r=6){return add(g,"path",{d:"M "+x+" "+(y-r)+" l "+r+" "+r+" -"+r+" "+r+" -"+r+" -"+r+" Z",fill:rust,stroke:"white","stroke-width":1.5});}
-function pointPath(points) {return points.map(([x,y],i)=>(i?"L":"M")+x.toFixed(2)+","+y.toFixed(2)).join(" ");}
-const scale=(a,b,c,d)=>v=>c+(v-a)*(d-c)/(b-a);
-function dimensions(p,H=300) {
-  const W=Math.round(Math.min(760,Math.max(305,p.node.getBoundingClientRect().width||600)));
-  p.plot.setAttribute("viewBox","0 0 "+W+" "+H);
-  return {W,H,left:41,right:W-17,top:34,bottom:H-50};
-}
-function axes(g,d,xt,yt,x,y,xTitle,yTitle,formatX=String,formatY=String) {
-  const {left,right,top,bottom,W,H}=d;
-  for(const t of yt) {
-    line(g,left,y(t),right,y(t),t===0?"#aab8be":light,1,t===0?null:"2 4");
-    label(g,left-8,y(t)+4,formatY(t),{"text-anchor":"end"});
+function label(g,x,y,text,anchor="start",cls=""){return append(g,"text",{x,y,"text-anchor":anchor,class:cls},text);}
+function line(g,x1,y1,x2,y2,stroke=gray,width=1,dash){return append(g,"line",{x1,y1,x2,y2,stroke,"stroke-width":width,...(dash?{"stroke-dasharray":dash}:{})});}
+function rect(g,x,y,w,h,fill){return append(g,"rect",{x,y,width:Math.max(0,w),height:Math.max(0,h),fill});}
+function dot(g,x,y,r,fill){return append(g,"circle",{cx:x,cy:y,r,fill,stroke:"white","stroke-width":1.25});}
+const affine=(a,b,c,d)=>x=>c+(x-a)/(b-a)*(d-c);
+const opt=fit=>fit.uv/fit.vv;
+const L=(fit,t)=>fit.uu-2*t*fit.uv+t*t*fit.vv;
+const beats=[
+["experiment","The experiment","One question, two wordings.","The GSS randomly assigned respondents to hear “welfare” or “assistance to the poor.” The outcome is one if they said the government spends too much, and zero otherwise.","Who said spending was “too much”?",""],
+["contrast","The experiment","How large is the wording effect?","The difference in response rates estimates the average effect of the wording in this sample. A conditional average treatment effect (CATE) asks how large that difference is for respondents with particular characteristics.","The observed wording contrast",String.raw`\tau(x)=E[Y(1)-Y(0)\mid X=x]`],
+["residuals","Residualize","Subtract what was predictable.","A regression forest predicts an answer from survey year and ideology, pooling both arms. Each respondent’s prediction uses only trees grown without that respondent. The known assignment probability is one half.","One respondent, before and after centering",String.raw`\widetilde Y_i=Y_i-\hat m_i,\quad\widetilde W_i=W_i-0.5`],
+["loss","Measure loss","Try a candidate wording effect.","A 20-point effect predicts response residuals of +0.10 under “welfare” and −0.10 under “assistance.” The R-loss scores a candidate by its mean squared error over the observed respondents.","The R-loss over all respondents",String.raw`\widehat L_R(\tau)=n^{-1}\sum_i [\widetilde Y_i-\widetilde W_i\tau(X_i)]^2`],
+["groups","Measure loss","The best slope moves.","Pool years and fit a constant separately to respondents on the liberal and conservative sides of the scale. Their loss minima fall at different slopes. This gives the forest something to look for.","Two groups, two R-loss minima",String.raw`\hat t_G=\frac{\sum_{i\in G}\widetilde W_i\widetilde Y_i}{\sum_{i\in G}\widetilde W_i^2}`],
+["split","Choose a split","Which split separates the effects?","Tree 2 compares candidate cuts. The displayed child slopes explain what each cut separates. The actual search scores a cut by how well it separates the parent’s gradient labels.","One root, two candidate cuts",""],
+["honesty","Choose a split","Honesty gives respondents different jobs.","Within each tree’s random subsample, one group chooses the splits. A disjoint group fills the leaves after the tree structure is fixed. The roles are redrawn for other trees.","Inside tree 2’s subsample",""],
+["weights","Find neighbors","Follow one respondent down a tree.","Send a hypothetical moderate respondent from the 2000 survey down tree 2. Every estimation respondent sharing its terminal leaf receives the same weight. The grid adds those weights within each year and ideology.","Where tree 2 puts its weight",String.raw`\alpha_{ib}(x)=\frac{\mathbf1\{i\in L_b(x)\}}{|L_b(x)|}`],
+["forest","Find neighbors","Average the neighborhoods.","Across trees, the same target shares leaves with different respondents. The forest averages each respondent’s weights. Smaller leaves give their individual members more weight.","From one tree to a forest",String.raw`\alpha_i(x)=\frac1B\sum_{b=1}^B\alpha_{ib}(x)`],
+["local","Estimate the CATE","Turn those weights into a slope.","Using all 400 trees, regress residualized response on residualized treatment with a local intercept. The slope estimates how much the wording changes the probability of saying “too much” for this profile.","The local residual regression",String.raw`\hat\tau(x)=\frac{\operatorname{Cov}_{\alpha}(\widetilde W,\widetilde Y)}{\operatorname{Var}_{\alpha}(\widetilde W)}`],
+["cate","Estimate the CATE","Move the target across ideology.","Keep the year fixed at 2000 and change political views. At each of the seven actual scale values, the forest finds a new neighborhood and fits a new slope.","Estimated wording effects in 2000",""],
+["uncertainty","Estimate the CATE","How precisely is each effect estimated?","The intervals quantify uncertainty around each profile’s estimated effect. Comparing two profiles requires inference for their difference. The accompanying simulation lets you compare estimates with a known effect curve.","Pointwise 95% intervals",""]
+];
+const plot=$("#plot"),walk=$("#walk"),motion=matchMedia("(prefers-reduced-motion: reduce)");
+let data;
+function armPanel(g,w,h,t,contrast) {
+  const x=affine(0,.60,16,w-20),ys=[64,141];
+  for(let a=0;a<2;a++){
+    const v=data.arms[a].rate,cy=ys[a];label(g,16,cy-14,a?"“Welfare”":"“Assistance to the poor”","start",a?"rust":"blue");
+    rect(g,x(0),cy,x(.60)-x(0),17,"#f0f3f4");rect(g,x(0),cy,(x(v)-x(0))*(contrast?1:mix(.18,1,ease(t*2.5))),17,a?rust:navy);
+    label(g,x(v)+5,cy+15,percent(v),"start",a?"rust":"blue");
   }
-  line(g,left,bottom,right,bottom,"#99aab2");
-  for(const t of xt) {
-    line(g,x(t),bottom,x(t),bottom+4,"#99aab2");
-    label(g,x(t),bottom+20,formatX(t),{"text-anchor":"middle"});
+  if(contrast){const yy=209;line(g,x(data.arms[0].rate),yy,x(data.arms[1].rate),yy,navy,2);
+    for(const a of data.arms)line(g,x(a.rate),yy-6,x(a.rate),yy+6,navy,2);
+    label(g,(x(data.arms[0].rate)+x(data.arms[1].rate))/2,yy+27,pp(data.arms[1].rate-data.arms[0].rate),"middle","large");}
+  return "Assistance: "+pretty(data.arms[0].n)+" respondents. Welfare: "+pretty(data.arms[1].n)+". Positive effects mean more respondents say spending is too high.";
+}
+function residualPanel(g,w,h,t){
+  const a=data.respondent,p=ease(t*1.7),x=affine(0,1,22,w-30);
+  for(const [i,entry] of [[0,["Answer",a.m,a.y]],[1,["Treatment",.5,1]]]){
+    const [name,expected,obs]=entry,cy=i?173:71,value=obs-p*expected;
+    label(g,22,cy-27,name+" minus "+expected.toFixed(2),"start",i?"rust":"blue");
+    line(g,x(0),cy,x(1),cy,gray,4);line(g,x(value),cy,x(1),cy,i?rust:navy,4,"4 4");dot(g,x(value),cy,7,i?rust:navy);
+    label(g,x(0),cy+23,"0");label(g,x(1),cy+23,"1","end");
+    label(g,clamp(x(value),65,w-65),cy-10,value.toFixed(2),"middle",i?"rust":"blue");
   }
-  label(g,left,top-15,yTitle);label(g,(left+right)/2,H-4,xTitle,{"text-anchor":"middle"});
+  return "A moderate respondent in 2000 heard “welfare” and answered “too much.” The out-of-bag outcome prediction was "+a.m.toFixed(2)+". The residuals are "+(1-a.m).toFixed(2)+" and 0.50.";
 }
-function choices(container,labels,initial,fn) {
-  const bar=el("div","toolbar");bar.setAttribute("role","group");bar.setAttribute("aria-label",labels.join(" or "));
-  const items=labels.map((name,i)=>{const b=el("button","",name);b.type="button";b.setAttribute("aria-pressed",String(i===initial));bar.append(b);return b;});
-  items.forEach((button,i)=>button.addEventListener("click",()=>{items.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));fn(i);}));
-  container.append(bar);
-  return items;
+function lossPanel(g,w,h,t,groups){
+  const x=affine(0,.70,49,w-22), y=groups?affine(0,.045,h-48,39):affine(.155,.205,h-48,39);
+  const ticks=groups?[0,.015,.030,.045]:[.16,.17,.18,.19,.20];
+  ticks.forEach(a=>{line(g,49,y(a),w-22,y(a),gray,1,"2 4");label(g,43,y(a)+4,a.toFixed(groups?3:2),"end");});
+  for(const k of [0,10,20,30,40,50,60,70])label(g,x(k/100),h-25,k,"middle");
+  label(g,w/2,h-3,"Candidate wording effect (percentage points)","middle");label(g,49,18,groups?"R-loss above the group minimum":"Mean squared residual");
+  const series=groups?[1,2]:[0];
+  for(const i of series){
+    const s=data.loss[i],best=opt(s),fn=v=>groups?L(s,v)-L(s,best):L(s,v),color=i===2?rust:navy;
+    const pts=Array.from({length:71},(_,j)=>[x(j/100),y(fn(j/100))]);
+    append(g,"path",{d:path(pts),fill:"none",stroke:color,"stroke-width":2.8,...(i===2?{"stroke-dasharray":"6 4"}:{})});
+    const a=groups?best:mix(.20,best,ease(t*1.65));
+    dot(g,x(a),y(fn(a)),5.5,color);
+    if(groups){label(g,x(a)+(i===1?-8:8),y(fn(a))-14,percent(best).replace("%"," pp"),i===1?"end":"start",i===1?"blue":"rust");}
+    else label(g,x(a)+8,y(fn(a))-12,pp(a),"start","blue");
+  }
+  return groups?"Solid blue: liberal, scores 1–3. Dashed rust: conservative, scores 5–7. Subtracting each minimum makes the slopes easier to compare. Moderates are omitted from this comparison.":"The dot moves from a 20-point candidate to the sample minimum of "+pp(opt(data.loss[0]))+". The outcome and treatment residuals are measured on the 0–1 scale.";
 }
-function legend(container,entries) {
-  const l=el("div","legend");
-  entries.forEach(([kind,str])=>{const item=el("span");const mark=el("i","mark "+kind);mark.setAttribute("aria-hidden","true");item.append(mark,document.createTextNode(str));l.append(item);});
-  container.append(l);return l;
+function splitPanel(g,w,h,t){
+  const b=data.tree, rows=[["Year ≤ 1998",b.alternative],["Ideology ≤ 3",b.chosen]],x=affine(.20,.45,23,w-25);
+  rows.forEach(([name,s],i)=>{
+    const yy=74+i*96,k=ease(t*2),color=i?rust:navy;
+    label(g,18,yy-32,name+(i?" · chosen":""));line(g,x(.2),yy,x(.45),yy,gray);
+    const a=mix(b.parent,s.left,k),z=mix(b.parent,s.right,k);line(g,x(a),yy,x(z),yy,color,3);
+    dot(g,x(a),yy,5,color);append(g,"rect",{x:x(z)-4,y:yy-4,width:8,height:8,fill:"white",stroke:color,"stroke-width":2});
+    label(g,x(a),yy+24,pp(s.left),"middle");label(g,x(z),yy-12,pp(s.right),"middle");
+  });
+  label(g,w/2,h-19,"● Left child     □ Right child","middle");
+  return "Candidate gain × 10,000: year "+(b.alternative.gain*10000).toFixed(2)+", ideology "+(b.chosen.gain*10000).toFixed(2)+". The higher gradient-label gain favors the ideology split.";
 }
-function slider(container,id,text,min,max,step,value,cb) {
-  const wrap=el("div","slider-line"), lab=el("label","",text),input=el("input"),out=el("output");
-  input.type="range";input.min=min;input.max=max;input.step=step;input.value=value;input.id=id;
-  lab.htmlFor=id;out.htmlFor=id;input.addEventListener("input",()=>cb(Number(input.value)));
-  wrap.append(lab,input,out);container.append(wrap);
-  return {input,out,wrap};
+function honestyPanel(g,w,h,t){
+  const a=data.tree,p=ease(t*1.8),margin=16,span=w-2*margin,mid=margin+span*a.split/(a.est+a.split);
+  label(g,margin,47,pretty(a.split+a.est)+" respondents sampled for tree 2","start","blue");
+  rect(g,margin,75,span,33,"#e4e9ec");rect(g,margin,75,(mid-margin)*p,33,navy);rect(g,mid,75,(margin+span-mid)*p,33,rust);
+  line(g,mid,70,mid,115,"white",3);
+  label(g,margin,153,pretty(a.split),"start","large");label(g,margin,181,"Choose splits");
+  label(g,mid+8,153,pretty(a.est),"start","large");label(g,mid+8,181,"Fill leaves");
+  return "The two groups are disjoint within this tree. Nuisance prediction is a separate step: each respondent’s residual uses an out-of-bag prediction.";
 }
-function makePanel(i) {
-  const node=el("figure","panel"),top=el("div","panel-top");node.id="figure-"+steps[i].id;
-  top.append(el("span","panel-kicker",named[i]),el("span","panel-count","0"+(i+1)+" / 05"));
-  const h=el("h3","",titles[i]);h.id=node.id+"-title";
-  const controls=el("div"),plot=svg("svg",{class:"plot",role:"img","aria-labelledby":node.id+"-title "+node.id+"-desc"}),under=el("div"),caption=el("figcaption");
-  caption.id=node.id+"-desc";node.append(top,h,controls,plot,under,caption);
-  $(".inline-figure",steps[i]).append(node);
-  return {node,controls,plot,under,caption};
+function weightPanel(g,w,h,t,many){
+  const target=4,neigh=data.neighbors[target-1],indices=many?(t<.45?[1,20]:[20,400]):[1,1],ratio=many?ease(t<.45?t/.45:(t-.45)/.4):0;
+  const left=55,top=23,bottom=h-49,right=w-16,dx=(right-left)/7,dy=(bottom-top)/data.years.length;
+  for(let j=0;j<data.years.length;j++){
+    for(let k=0;k<7;k++){const n=j*7+k,weight=mix(neigh[indices[0]].mass[n],neigh[indices[1]].mass[n],ratio);
+      const opacity=weight?Math.min(1,.18+.82*Math.sqrt(weight/.38)):0;
+      rect(g,left+k*dx,top+j*dy,dx-1,dy-1,opacity?"rgb("+[35,78,112].map(v=>Math.round(248+(v-248)*opacity)).join(",")+")":"#f1f4f5");}
+    if([1986,1990,1996,2000,2006,2010].includes(data.years[j]))label(g,left-5,top+(j+.64)*dy+3,data.years[j],"end");
+  }
+  const cx=left+(target-.5)*dx,cy=top+(data.years.indexOf(2000)+.5)*dy;
+  append(g,"path",{d:"M "+cx+" "+(cy-5)+" l 5 5 -5 5 -5 -5 Z",fill:rust,stroke:"white","stroke-width":1});
+  for(let k=1;k<=7;k++)label(g,left+(k-.5)*dx,bottom+18,k,"middle");label(g,(left+right)/2,h-5,"Political views · liberal to conservative","middle");label(g,left,15,"Survey wave");
+  return "Rust diamond: target. Darker cells carry more combined weight. "+(many?"The snapshots contain "+pretty(neigh[1].support)+", "+pretty(neigh[20].support)+", and "+pretty(neigh[400].support)+" distinct neighbors in 1, 20, and 400 trees.":"The target leaf has "+pretty(neigh[1].support)+" estimation respondents. Each receives 1/"+neigh[1].support+" of this tree’s weight.");
 }
-function setupResiduals(exp,p) {
-  let residual=false, marks, structure, overlay, oldWidth=-1;
-  choices(p.controls,["Observed turnout","Residual turnout"],0,i=>{residual=!!i;draw();});
-  const key=legend(p.controls,[["","Control"],["mail","Mailer"]]);
-  const draw=()=>{
-    const d=dimensions(p),x=scale(30,80,d.left,d.right),y=residual?scale(-10,10,d.bottom,d.top):scale(35,85,d.bottom,d.top);
-    if(oldWidth!==d.W){
-      p.plot.replaceChildren();structure=add(p.plot,"g");marks=add(p.plot,"g");overlay=add(p.plot,"g");oldWidth=d.W;
-      for(const a of exp.rows) {
-        const e=a.w?add(marks,"path",{d:"M 0 -3 l 3.1 5.4 h -6.2 Z",fill:rust,opacity:.65}):dot(marks,0,0,2.6,blue,{opacity:.56});
-        e.setAttribute("class","data-mark");
-      }
-    }
-    structure.replaceChildren();overlay.replaceChildren();
-    axes(structure,d,[30,40,50,60,70,80],residual?[-10,-5,0,5,10]:[40,50,60,70,80],x,y,"Past turnout (%)",residual?"Residual turnout (pp)":"Election turnout (%)");
-    exp.rows.forEach((a,i)=>{marks.children[i].style.transform="translate("+x(a.prior)+"px,"+y(residual?a.u:a.y)+"px)";});
-    const a=exp.rows[1],cx=x(a.prior),cy=y(residual?a.u:a.y);
-    dot(overlay,cx,cy,7.5,"none",{stroke:ink,"stroke-width":1.6});
-    line(overlay,cx+5,cy-6,cx+21,cy-21,ink);
-    add(overlay,"rect",{x:cx+17,y:cy-39,width:75,height:20,fill:"white",opacity:.96});
-    label(overlay,cx+20,cy-24,"Precinct 2",{class:"tag"});
-    key.children[0].lastChild.textContent=residual?"Control (−0.5)":"Control";
-    key.children[1].lastChild.textContent=residual?"Mailer (+0.5)":"Mailer";
-    p.caption.textContent=residual?"Precinct 2 turned out "+f(a.y,1)+"% against an out-of-bag prediction of "+f(a.m,1)+"%. Its outcome residual is "+signed(a.u)+" pp and its treatment residual is +0.5.":"Each mark is one precinct. Precinct 2 received the mailer and recorded "+f(a.y)+"% turnout. The upward trend shows how much past turnout already predicts.";
-  };return draw;
+function localPanel(g,w,h,t){
+  const n=data.neighbors[3][400],terms=[["Weighted covariance",n.cov.toFixed(4)],["Weighted treatment variance",n.var.toFixed(4)],["Local slope",pp(n.cov/n.var)]];
+  terms.forEach(([name,value],i)=>{const yy=45+i*76;label(g,16,yy,name);label(g,w-16,yy+7,value,"end","large");line(g,16,yy+24,w-16,yy+24,i===2?navy:gray,i===2?1.5:1);});
+  return "Moderate respondent in 2000. The local regression has an intercept, so the covariance and variance center both residuals by their forest-weighted means.";
 }
-function setupLoss(exp,p) {
-  let group=0, t=6;
-  const groups=[exp.rows,exp.rows.filter(d=>d.movers<=30),exp.rows.filter(d=>d.movers>=55)];
-  const fits=groups.map(lossSummary);
-  choices(p.controls,["All precincts","Movers ≤ 30%","Movers ≥ 55%"],0,i=>{group=i;draw();});
-  const handle=slider(p.under,"candidate","Candidate effect",-2,12,.01,t,v=>{t=v;draw();});
-  const fit=el("button","plain-button","Find minimum");fit.type="button";handle.wrap.append(fit);
-  fit.addEventListener("click",()=>{t=fits[group].optimum;draw();});
-  const draw=()=>{
-    handle.input.value=t;handle.out.value=signed(t,2)+" pp";
-    p.plot.replaceChildren();const d=dimensions(p),x=scale(-2,12,d.left,d.right),y=scale(0,36,d.bottom,d.top);
-    axes(p.plot,d,[-2,0,2,4,6,8,10,12],[0,10,20,30],x,y,"Candidate effect (pp)","Mean squared residual (pp²)");
-    const fn=fits[group].loss, points=Array.from({length:141},(_,i)=>{const s=-2+i/10;return [x(s),y(fn(s))];});
-    add(p.plot,"path",{d:pointPath(points),fill:"none",stroke:blue,"stroke-width":3});
-    const best=fits[group].optimum;
-    line(p.plot,x(best),y(fn(best)),x(best),d.bottom,"#788c97",1.3,"3 4");
-    dot(p.plot,x(best),y(fn(best)),5,"white",{stroke:blue,"stroke-width":2});
-    dot(p.plot,x(t),y(fn(t)),6,rust,{stroke:"white","stroke-width":1.5});
-    const pos=x(t)>d.right-82?-9:9;
-    label(p.plot,x(t)+pos,y(fn(t))-10,f(fn(t),2),{"text-anchor":pos<0?"end":"start",class:"accent",stroke:"white","paint-order":"stroke","stroke-width":4});
-    p.caption.textContent=groups[group].length+" precincts. The orange point gives the loss at "+signed(t,2)+" pp. The open circle marks the minimum at "+signed(best,2)+" pp.";
-  };return draw;
+function catePanel(g,w,h,t,ci){
+  const x=affine(1,7,49,w-20),y=affine(0,.55,h-51,25);
+  for(const tick of [0,.1,.2,.3,.4,.5]){line(g,49,y(tick),w-20,y(tick),gray,1,"2 4");label(g,42,y(tick)+4,Math.round(100*tick),"end");}
+  label(g,49,15,"Wording effect (pp)");
+  const num=ci?7:Math.max(1,Math.min(7,1+Math.floor(7*t*1.45)));
+  for(let j=0;j<7;j++){
+    label(g,x(j+1),h-31,j+1,"middle");
+    if(j>=num)continue;
+    const est=data.predictions[j],v=1.96*data.se[j]*ease(t*2.5);
+    if(ci){line(g,x(j+1),y(est-v),x(j+1),y(est+v),navy,1.7);for(const k of [-1,1])line(g,x(j+1)-4,y(est+k*v),x(j+1)+4,y(est+k*v),navy,1.7);}
+    dot(g,x(j+1),y(est),5,j===3?rust:navy);
+  }
+  label(g,(x(1)+x(7))/2,h-6,"Political views · liberal to conservative","middle");
+  return ci?"Dots are forest estimates. Whiskers show pointwise 95% intervals from the grf variance estimator. The true effects are unobserved.":"Estimates use all 400 trees. The highlighted moderate profile has an estimated effect of "+pp(data.predictions[3])+".";
 }
-function setupSplits(exp,p) {
-  const splits=splitsAtRoot(exp);
-  let mode=0;
-  choices(p.controls,["Chosen split","Split on past turnout"],0,i=>{mode=i;draw();});
-  const draw=()=>{
-    const s=splits[mode],name=mode?"Past turnout":"Recent movers",cut=f(s.cut,mode?0:3);
-    p.plot.replaceChildren();const d=dimensions(p,288),w=d.W,mid=w*.5,l=w*.25,r=w*.75;
-    label(p.plot,mid,26,"Parent slope  "+signed(s.parent)+" pp",{"text-anchor":"middle",class:"tag"});
-    label(p.plot,mid,52,name+" ≤ "+cut+"%?",{"text-anchor":"middle"});
-    line(p.plot,mid,64,mid,77,blue,1.6);line(p.plot,l,77,r,77,blue,1.6);
-    for(const [i,c] of [l,r].entries()){
-      const left=i===0,groupSize=left?s.nLeft:s.nRight,val=left?s.left:s.right;
-      line(p.plot,c,77,c,97,blue,1.6);dot(p.plot,c,99,3.2,blue);
-      label(p.plot,c,123,left?"Yes":"No",{"text-anchor":"middle",class:"tag"});
-      label(p.plot,c,156,signed(val,2)+" pp",{"text-anchor":"middle",class:"num"});
-      label(p.plot,c,179,groupSize+" precincts",{"text-anchor":"middle"});
-    }
-    const x=scale(0,10,33,w-29),yy=239;
-    line(p.plot,x(0),yy,x(10),yy,light,2);
-    for(const t of [0,2,4,6,8,10]){line(p.plot,x(t),yy-3,x(t),yy+4,"#99aab2");label(p.plot,x(t),yy+21,t,{"text-anchor":"middle"});}
-    line(p.plot,x(s.left),yy,x(s.right),yy,rust,3);
-    dot(p.plot,x(s.left),yy,5,"white",{stroke:blue,"stroke-width":2});diamond(p.plot,x(s.right),yy,6);
-    label(p.plot,mid,284,"Child slopes on a common scale (pp)",{"text-anchor":"middle"});
-    p.caption.textContent="Normalized split gain is "+(s.gain<0.001?s.gain.toPrecision(2):f(s.gain,3))+". "+(mode?"Past turnout predicts turnout well, but this cut produces relatively similar estimated effects.":"This tree chose mover share. The two groups have different estimated responses to the mailer.");
-  };return draw;
-}
-function setupWeights(exp,p,shared) {
-  let count=1,cache,cacheKey="",plotWidth=-1,points,bands,guide;
-  choices(p.controls,["1 tree","20 trees","400 trees"],0,i=>{count=[1,20,400][i];draw();});
-  legend(p.controls,[["target","Target precinct"],["","Circle area = forest weight"]]);
-  const control=slider(p.under,"target-weights","Recent movers",10,70,1,shared.value,v=>shared.set(v));
-  const draw=()=>{
-    const share=shared.value;control.input.value=share;control.out.value=pct(share);
-    const key=count+"/"+share;if(key!==cacheKey){cache=neighborhood(exp,share,count);cacheKey=key;}
-    const {weights,first,support}=cache,d=dimensions(p),x=scale(5,75,d.left,d.right),y=scale(30,80,d.bottom,d.top);
-    if(d.W!==plotWidth){
-      p.plot.replaceChildren();bands=add(p.plot,"g");const axis=add(p.plot,"g");points=add(p.plot,"g");guide=add(p.plot,"g");
-      axes(axis,d,[10,20,30,40,50,60,70],[30,40,50,60,70,80],x,y,"Recent movers (%)","Past turnout (%)");
-      for(const a of exp.rows)dot(points,x(a.movers),y(a.prior),2,light);
-      plotWidth=d.W;
-    }
-    bands.replaceChildren();guide.replaceChildren();
-    if(count===1){
-      const [py,mx]=first.bounds;
-      add(bands,"rect",{x:x(mx[0]),y:y(py[1]),width:x(mx[1])-x(mx[0]),height:y(py[0])-y(py[1]),fill:"#e7f0f3",stroke:blue,"stroke-dasharray":"5 4"});
-    }
-    const max=Math.max(...weights);
-    for(const a of exp.rows){
-      const w=weights[a.i],e=points.children[a.i];
-      e.setAttribute("r",w?7.2*Math.sqrt(w/max):1.65);e.setAttribute("fill",w?blue:"#cdd7db");e.setAttribute("opacity",w?.79:.63);
-      e.style.transition="r .26s ease,fill .26s ease";
-    }
-    diamond(guide,x(share),y(55),7.7);
-    p.caption.textContent=count===1?"The outlined leaf contains "+support+" estimation precincts. Each gets weight 1/"+support+". Pale dots show the other precincts.":"Across "+count+" trees, "+support+" precincts receive weight. Within this view, blue circle area is proportional to weight. The target has "+share+"% recent movers and 55% past turnout.";
-  };return draw;
-}
-function setupCate(exp,p,shared) {
-  let show=false;
-  choices(p.controls,["Forest estimate","Reveal true effect"],0,i=>{show=!!i;draw();});
-  const key=legend(p.controls,[["line","Forest estimate"],["dash","True effect"]]);
-  const control=slider(p.under,"target-cate","Recent movers",10,70,1,shared.value,v=>shared.set(v));
-  const draw=()=>{
-    const share=shared.value;control.input.value=share;control.out.value=pct(share);key.lastChild.hidden=!show;key.lastChild.style.display=show?"inline-flex":"none";
-    p.plot.replaceChildren();const d=dimensions(p),x=scale(10,70,d.left,d.right),y=scale(0,10,d.bottom,d.top);
-    axes(p.plot,d,[10,20,30,40,50,60,70],[0,2,4,6,8,10],x,y,"Recent movers (%)","Turnout effect (pp)");
-    if(show){
-      const pts=Array.from({length:121},(_,j)=>[x(10+j/2),y(truth(10+j/2))]);
-      add(p.plot,"path",{d:pointPath(pts),fill:"none",stroke:rust,"stroke-width":2.4,"stroke-dasharray":"7 5"});
-    }
-    const pts=exp.predictions.map((v,i)=>[x(i+10),y(v)]);
-    add(p.plot,"path",{d:pointPath(pts),fill:"none",stroke:blue,"stroke-width":3,"stroke-linejoin":"round"});
-    const est=exp.predictions[share-10];line(p.plot,x(share),y(est),x(share),d.bottom,"#97a9b4",1.3,"3 4");
-    dot(p.plot,x(share),y(est),5,blue,{stroke:"white","stroke-width":1.5});
-    const pos=share>56?-9:9;
-    label(p.plot,x(share)+pos,y(est)-12,signed(est,2)+" pp",{"text-anchor":pos<0?"end":"start",class:"tag",stroke:"white","paint-order":"stroke","stroke-width":4});
-    const alpha=neighborhood(exp,share,400).weights,fit=weightedFit(exp.rows,alpha);
-    p.caption.textContent="At "+share+"% recent movers, the weighted covariance ("+f(fit.cov,3)+") divided by the weighted treatment variance ("+f(fit.variance,3)+") gives "+signed(est,2)+" pp."+(show?" The simulated CATE here is "+signed(truth(share),2)+" pp.":"");
-  };return draw;
+const draws=[(g,w,h,t)=>armPanel(g,w,h,t,false),(g,w,h,t)=>armPanel(g,w,h,t,true),residualPanel,(g,w,h,t)=>lossPanel(g,w,h,t,false),(g,w,h,t)=>lossPanel(g,w,h,t,true),splitPanel,honestyPanel,(g,w,h,t)=>weightPanel(g,w,h,t,false),(g,w,h,t)=>weightPanel(g,w,h,t,true),localPanel,(g,w,h,t)=>catePanel(g,w,h,t,false),(g,w,h,t)=>catePanel(g,w,h,t,true)];
+function profile(){
+  const k=Number($("#profile").value)-1,p=data.predictions[k],se=data.se[k],n=data.neighbors[k][400];
+  $("#profile-cate").textContent=pp(p);$("#profile-ci").textContent="Pointwise 95% interval: "+pp(p-1.96*se)+" to "+pp(p+1.96*se)+".";
+  $("#profile-audit").textContent=pretty(n.support)+" respondents receive positive weight. Weighted covariance "+n.cov.toFixed(4)+" divided by weighted treatment variance "+n.var.toFixed(4)+" gives a slope of "+p.toFixed(3)+".";
 }
 const menu=$(".contents");
 document.addEventListener("click",e=>{if(!menu.contains(e.target)||e.target.closest(".contents a"))menu.open=false;});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;$("summary",menu).focus();}});
-$("#copy").addEventListener("click",async e=>{
-  const b=e.currentTarget;
-  try{await navigator.clipboard.writeText($("#sample-code").textContent);b.textContent="Copied";}
-  catch{const range=document.createRange();range.selectNodeContents($("#sample-code"));const selection=getSelection();selection.removeAllRanges();selection.addRange(range);b.textContent="Code selected";}
-  setTimeout(()=>b.textContent="Copy example",1600);
-});
-async function start(){
-  for(const span of document.querySelectorAll(".math")) {
-    if(window.katex)window.katex.render(span.textContent,span,{throwOnError:true,displayMode:span.parentElement.classList.contains("formula"),output:"htmlAndMathml"});
-  }
-  const response=await fetch("fit.json");if(!response.ok)throw Error("Forest data unavailable");
-  const exp=loadExperiment(await response.json()),dock=$("#dock");
-  const shared={value:40,set(v){this.value=v;renders[3]();renders[4]();}};
-  for(let i=0;i<5;i++)panels.push(makePanel(i));
-  const setups=[setupResiduals,setupLoss,setupSplits,setupWeights,setupCate];
-  setups.forEach((setup,i)=>renders.push(setup(exp,panels[i],shared)));
-  let active=-1, frame=0, lastWidth=-1;
-  function sync(force=false){
-    const threshold=window.innerHeight*.47+30;
-    let idx=0;for(let i=1;i<steps.length;i++)if(steps[i].getBoundingClientRect().top<=threshold)idx=i;
-    const changed=idx!==active;
-    if(mobile.matches){
-      if(force||lastWidth!==innerWidth)panels.forEach((p,i)=>{$(".inline-figure",steps[i]).append(p.node);renders[i]();});
-    }else if(changed||force||lastWidth!==innerWidth){
-      const p=panels[idx];dock.replaceChildren(p.node);renders[idx]();
-      if(changed){p.node.classList.remove("arrive");void p.node.offsetWidth;p.node.classList.add("arrive");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;menu.querySelector("summary").focus();}});
+async function init(){
+  const res=await fetch("gss-fit.json");if(!res.ok)throw Error("Could not load the fitted forest");data=await res.json();
+  let last=-1,raf=0,lastDraw="",height=265;
+  const anchors=beats.map((b,i)=>{const a=document.createElement("span");a.id=b[0];a.className="anchor";a.style.top="calc("+i+" * var(--travel))";walk.prepend(a);
+    const link=document.createElement("a");link.href="#"+b[0];link.title=b[2];link.setAttribute("aria-label",b[2]);$("#beat-links").append(link);return a;});
+  function paint(){
+    raf=0;const head=$(".mast").getBoundingClientRect().height,span=anchors[1].offsetTop-anchors[0].offsetTop;
+    const progress=clamp((head-walk.getBoundingClientRect().top+2)/span,0,beats.length-.00001);
+    const i=Math.floor(progress),b=beats[i],p=motion.matches?1:clamp((progress-i)*1.6+.04),w=Math.round(clamp(plot.getBoundingClientRect().width,280,790));
+    const stamp=i+"/"+Math.round(p*60)+"/"+w;if(stamp===lastDraw)return;lastDraw=stamp;
+    if(i!==last){
+      $("#chapter").textContent=b[1];$("#position").textContent=(i+1)+" of "+beats.length;$("#beat-title").textContent=b[2];$("#explain").textContent=b[3];$("#fig-title").textContent=b[4];
+      const eq=$("#equation");eq.replaceChildren();eq.hidden=!b[5];
+      if(b[5]){if(window.katex)window.katex.render(b[5],eq,{displayMode:true,throwOnError:true});else eq.textContent=b[5];}
+      Array.from($("#beat-links").children).forEach((a,j)=>j===i?a.setAttribute("aria-current","step"):a.removeAttribute("aria-current"));last=i;
     }
-    active=idx;lastWidth=innerWidth;
-    const range=document.documentElement.scrollHeight-innerHeight;
-    $(".progress").style.width=(range?100*scrollY/range:0)+"%";
-    for(const a of menu.querySelectorAll("a")) {
-      if(a.hash==="#"+steps[active].id&&scrollY>steps[0].offsetTop-innerHeight/2&&$("#code").getBoundingClientRect().top>threshold)a.setAttribute("aria-current","step");
-      else a.removeAttribute("aria-current");
-    }
-    frame=0;
+    plot.setAttribute("viewBox","0 0 "+w+" "+height);plot.replaceChildren();
+    $("#chart-note").textContent=draws[i](plot,w,height,p);
+    $(".progress").style.width=100*clamp((progress+1)/beats.length)+"%";
   }
-  sync(true);window.addEventListener("scroll",()=>{if(!frame)frame=requestAnimationFrame(()=>sync());},{passive:true});
-  window.addEventListener("resize",()=>sync(true));mobile.addEventListener("change",()=>sync(true));
-  if(location.hash){const target=document.getElementById(location.hash.slice(1));if(target){await document.fonts.ready;target.scrollIntoView({behavior:"instant"});sync(true);}}
+  const update=()=>{if(!raf)raf=requestAnimationFrame(paint);};
+  $("#profile").addEventListener("change",profile);profile();paint();
+  addEventListener("scroll",update,{passive:true});addEventListener("resize",()=>{lastDraw="";update();});motion.addEventListener("change",()=>{lastDraw="";update();});
+  const existing=document.getElementById(location.hash.slice(1));if(existing){await document.fonts.ready;existing.scrollIntoView({behavior:"instant"});paint();}
 }
-start().catch(err=>{console.error(err);const n=el("p","fallback","The interactive figures could not load. Reload the page or use the R script and data below.");$(".story").before(n);});
+init().catch(e=>{$("#chart-note").textContent="The figure could not load. Use the downloadable R script below.";console.error(e);});
