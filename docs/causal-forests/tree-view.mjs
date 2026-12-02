@@ -157,16 +157,23 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   const root=T.root,candidates=rootCandidates(data,tree),{x,y}=scales(p);
   const sweeping=progress<.72,raw=sweeping?mix(.12,.88,progress/.72):mix(.88,root.cut,ease((progress-.72)/.28));
   const candidate=nearestCandidate(candidates,root.feature,raw),value=candidate?.cut??raw;
+  const signed=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(3);
+  const shares=candidate?[candidate.nLeft/(candidate.nLeft+candidate.nRight),candidate.nRight/(candidate.nLeft+candidate.nRight)]:null;
+  const gap=candidate?Math.abs(candidate.meanLeft-candidate.meanRight):0;
+  const arithmetic=candidate?`${shares[0].toFixed(3)} × ${shares[1].toFixed(3)} × ${gap.toFixed(3)}² ≈ ${Number(candidate.gain).toPrecision(3)}`:"";
   if(root.feature===0)line(g,x(value),y(0),x(value),y(1),{stroke:C.rust,"stroke-width":2.4});
   else line(g,x(0),y(value),x(1),y(value),{stroke:C.rust,"stroke-width":2.4});
   if(narrow){
     text(g,r.x+r.w/2,r.y+9,featureName(root.feature)+" ≤ "+cutText(value)+(progress>=.99?" · chosen":""),{anchor:"middle",fill:C.rust});
-    if(candidate)text(g,r.x+r.w/2,r.y+35,"GRF split gain: "+Number(candidate.gain).toPrecision(3),{anchor:"middle"});
+    if(candidate){
+      text(g,r.x+r.w/2,r.y+35,`Mean signal: ${signed(candidate.meanLeft)} | ${signed(candidate.meanRight)}`,{anchor:"middle","font-size":13});
+      text(g,r.x+r.w/2,r.y+61,arithmetic,{anchor:"middle","font-size":12.5,fill:C.blue});
+    }
     return;
   }
   const plot={x:r.x+27,y:r.y+25,w:r.w-45,h:145};
   const max=Math.max(1e-12,...candidates.map(c=>c.gain||0));
-  text(g,plot.x,plot.y-15,"GRF gradient split gain",{fill:C.ink});
+  text(g,plot.x,plot.y-15,"GRF split gain",{fill:C.ink});
   line(g,plot.x,plot.y+plot.h,plot.x+plot.w,plot.y+plot.h);
   line(g,plot.x,plot.y,plot.x,plot.y+plot.h);
   text(g,plot.x-7,plot.y+plot.h+4,"0",{anchor:"end"});
@@ -185,8 +192,10 @@ function splitSearch(g,p,T,tree,data,progress,r,narrow){
   }
   const chosen=progress>=.99;
   text(g,r.x+r.w/2,r.y+244,featureName(root.feature)+" ≤ "+cutText(value)+(chosen?" · chosen":""),{anchor:"middle",fill:C.blue,"font-size":19});
-  text(g,r.x+r.w/2,r.y+274,"Candidate cuts on voter ideology",{anchor:"middle"});
-  text(g,r.x+r.w/2,r.y+302,"Adjusted outcomes and treatment",{anchor:"middle","font-size":14});
+  if(candidate){
+    text(g,r.x+r.w/2,r.y+274,`Mean signal: left ${signed(candidate.meanLeft)} · right ${signed(candidate.meanRight)}`,{anchor:"middle"});
+    text(g,r.x+r.w/2,r.y+302,"Gain = "+arithmetic,{anchor:"middle","font-size":14,fill:C.blue});
+  }
 }
 
 export function drawTreeScene(svg,width,height,progress,mode,data){
@@ -209,8 +218,8 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     if(narrow){
       for(const a of points)mark(svg,scale.x(a.x1),scale.y(a.x2),a.role,a.role==="unused"?mix(1,.12,t):mix(.25,1,t),2.6);
       text(svg,width/2,right.y+15,"Circles: choose splits",{anchor:"middle",fill:C.blue});
-      text(svg,width/2,right.y+43,"Squares: populate leaves",{anchor:"middle",fill:C.rust});
-      return "Blue circles choose splits. Rust squares are reserved to populate this tree’s finished leaves.";
+      text(svg,width/2,right.y+43,"Squares: estimate effects",{anchor:"middle",fill:C.rust});
+      return "Honesty: this tree uses 600 observations for splitting and a separate 600 for estimation.";
     }
     for(const a of points.filter(a=>a.role!=="estimate"))mark(svg,scale.x(a.x1),scale.y(a.x2),a.role,a.role==="unused"?mix(1,.12,t):1,2.4);
     const cols=narrow?14:Math.max(8,Math.floor(right.w/13));
@@ -220,15 +229,15 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     });
     text(svg,right.x+(narrow?right.w/2:0),right.y+21,"Reserve for leaf estimation",{anchor:narrow?"middle":"start",fill:C.rust});
     if(!narrow){
-      text(svg,right.x,right.y+42,"Squares wait while circles choose splits.");
+      text(svg,right.x,right.y+42,"Their outcomes do not choose this tree’s splits.");
       text(svg,right.x,right.y+right.h-35,"A fixed display sample is shown.");
     }
-    return "Blue circles choose splits. Rust squares are reserved to populate this tree’s finished leaves.";
+    return "Honesty: this tree uses 600 observations for splitting and a separate 600 for estimation.";
   }
   if(mode==="split"){
     scatter(svg,panel,points,{role:"split",opacity:.55});
     splitSearch(svg,panel,T,tree,data,p,right,narrow);
-    return "The boundary searches candidate thresholds, then settles on this fitted tree’s actual root split.";
+    return "The splitting signal uses adjusted treatment and outcome relative to the parent node’s estimated effect. It is not an observed individual treatment effect.";
   }
   if(mode==="grow"){
     scatter(svg,panel,points,{role:"split",opacity:.35});
@@ -247,7 +256,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     });
     if(narrow)text(svg,width/2,right.y+14,"Fixed branches · fresh leaf observations",{anchor:"middle",fill:C.ink});
     else drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-125},splitCount,{leafCounts:p>.85});
-    return "The branches stay fixed. Reserved observations pass through them and populate the leaves.";
+    return "Each leaf retains its estimation observations and summaries of their adjusted treatment and outcome.";
   }
   if(mode==="target"||mode==="weights"){
     const estIds=memberIds(leaf,"estimationIds"),travel=mode==="weights"?1:ease(p);
@@ -257,15 +266,19 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     scatter(svg,panel,points,{role:"estimate",selected:mode==="weights"?estIds:null,opacity:.8});
     if(narrow){
       compactTree(svg,T,travel,splitCount,path,mode,right);
-      if(mode==="weights")text(svg,width/2,right.y+76,"Each weight = 1/"+num(estIds.size),{anchor:"middle",fill:C.rust});
+      if(mode==="weights"){
+        const effect=(leaf.estimate>=0?"+":"−")+Math.abs(leaf.estimate).toFixed(3);
+        text(svg,width/2,right.y+76,`One-tree CATE: ${effect} points`,{anchor:"middle",fill:C.rust});
+      }
     }else{
       drawTree(svg,T,{x:right.x,y:58,w:right.w,h:height-155},splitCount,{path,pathProgress:travel,leafCounts:true});
       if(mode==="weights"){
-        text(svg,right.x+right.w/2,height-48,"Each neighbor: 1/"+num(estIds.size),{anchor:"middle",fill:C.rust,"font-size":19});
-        text(svg,right.x+right.w/2,height-22,"Every other observation: 0",{anchor:"middle"});
+        const effect=(leaf.estimate>=0?"+":"−")+Math.abs(leaf.estimate).toFixed(3);
+        text(svg,right.x+right.w/2,height-48,`One-tree CATE: ${effect} points`,{anchor:"middle",fill:C.rust,"font-size":19});
+        text(svg,right.x+right.w/2,height-22,"Each neighbor: 1/"+num(estIds.size)+" · elsewhere: 0",{anchor:"middle"});
       }
     }
-    return mode==="weights"?"This tree divides one unit of weight equally among its "+num(estIds.size)+" estimation neighbors.":"The target follows the fitted rules. Its terminal region identifies this tree’s estimation neighbors.";
+    return mode==="weights"?"This tree gives each of its "+num(estIds.size)+" neighbors weight 1/"+num(estIds.size)+". Their adjusted-outcome-on-treatment slope gives the one-tree estimate.":"The target follows the fitted rules. Its terminal region identifies this tree’s estimation neighbors.";
   }
   throw Error("Unknown tree scene: "+mode);
 }

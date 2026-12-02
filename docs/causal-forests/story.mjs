@@ -6,13 +6,13 @@ const $ = selector => document.querySelector(selector);
 const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 const beats = [
   {id:'experiment',chapter:'A simulated experiment',title:'',text:'Randomly offer a canvassing visit. In this first example, only voter ideology changes its effect on intention to vote.',kind:'tree',mode:'truth',figure:'The known treatment-effect surface in the simulated experiment'},
-  {id:'sample',chapter:'Build one tree',title:'Give observations separate jobs.',text:'Within each tree, one sample chooses the splits; a separate sample supplies observations for prediction.',kind:'tree',mode:'sample',figure:'The splitting and estimation samples for the first fitted tree'},
-  {id:'split',chapter:'Build one tree',title:'Compare candidate splits.',text:'After removing predictable variation, GRF scores cuts using an approximation that favors differences in treatment effects.',kind:'tree',mode:'split',figure:'Candidate cuts and their actual GRF split scores'},
+  {id:'sample',chapter:'Build one tree',title:'Honesty',text:'Split each tree’s subsample in two. One part chooses the branches; the other supplies observations for estimating effects after the branches are fixed.',kind:'tree',mode:'sample',figure:'Honesty separates the splitting and estimation samples for this tree'},
+  {id:'split',chapter:'Build one tree',title:'Compare candidate splits.',text:'Compare the mean splitting signal on each side. Gain is their squared difference, weighted by the fractions of observations on the two sides.',kind:'tree',mode:'split',figure:'Candidate cuts, child signal means, and the calculation of GRF split gain',splitNote:true},
   {id:'grow',chapter:'Build one tree',title:'Split within a child.',text:'Repeat the search inside the selected region. Each new branch adds a boundary within that region.',kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree and its feature-space partition'},
-  {id:'honesty',chapter:'Build one tree',title:'Fill the finished leaves.',text:'Freeze the branches, then send the estimation sample through the tree to populate its leaves.',kind:'tree',mode:'honesty',figure:'The honest estimation sample populates the finished leaves'},
+  {id:'honesty',chapter:'Build one tree',title:'Route the estimation sample.',text:'Keep the branches fixed. Send each reserved observation through the tree and record which leaf it reaches, together with its treatment and outcome.',kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
   {id:'target',chapter:'Use one tree',title:'Follow one target.',text:'Route a voter at 0.72, assigned a canvasser at 0.25, from the root to a leaf.',kind:'tree',mode:'target',figure:'One fixed target follows the actual tree path to its leaf'},
-  {id:'weights',chapter:'Use one tree',title:'A leaf gives weights.',text:'Each estimation observation in the target’s leaf receives equal weight. Observations elsewhere receive zero.',kind:'tree',mode:'weights',figure:'Equal observation weights in the target leaf'},
-  {id:'forest',chapter:'Combine the forest',title:'Grow more trees.',text:'Fresh subsamples and randomized candidate variables produce different trees, giving the same target different neighbors.',kind:'forest',mode:'trees',figure:'Three actual fitted trees give the same target different neighborhoods'},
+  {id:'weights',chapter:'Use one tree',title:'What one tree contributes.',text:'The target’s leaf defines equally weighted neighbors. Using this tree alone gives a CATE estimate; the forest will combine weights across trees before estimating its final effect.',kind:'tree',mode:'weights',figure:'The finished tree provides leaf weights and a one-tree treatment-effect estimate'},
+  {id:'forest',chapter:'Combine the forest',title:'Repeat with new neighbors.',text:'Fresh subsamples and randomized candidate variables produce more trees. Each supplies another set of neighbor weights for the same target.',kind:'forest',mode:'trees',figure:'Three actual fitted trees supply different neighborhoods to the forest'},
   {id:'combine',chapter:'Combine the forest',title:'Average observation weights.',text:'Align the same observations across trees, then average their weights to form one forest neighborhood.',kind:'forest',mode:'combine',figure:'Individual tree weights combine into forest weights'},
   {id:'estimate',chapter:'Combine the forest',title:'Estimate one local effect.',text:'Fit one weighted regression of adjusted outcome on adjusted treatment, with an intercept. Its slope is the CATE.',kind:'forest',mode:'estimate',figure:'The combined forest weights produce the conditional treatment effect'},
   {id:'cate',chapter:'Combine the forest',title:'Move the target.',text:'Changing voter ideology changes the neighborhood and its estimated effect. Compare the fit with the known truth.',kind:'forest',mode:'curve',figure:'Fitted treatment effects compared with the known step function'},
@@ -30,6 +30,7 @@ let data;
 
 document.addEventListener('click', event => {
   if (!menu.contains(event.target) || event.target.closest('.contents a')) menu.open=false;
+  if (event.target.closest('a[href="#split-score"]')) $('#split-score').open=true;
 });
 document.addEventListener('keydown', event => {
   if (event.key==='Escape' && menu.open) { menu.open=false; menu.querySelector('summary').focus(); }
@@ -70,6 +71,7 @@ async function init() {
       $('#beat-title').textContent=beat.title;$('#beat-title').hidden=!beat.title;
       $('#explain').textContent=beat.text;$('#fig-title').textContent=beat.figure;
       $('#footnote-ref').hidden=!beat.footnote;
+      $('#split-note-ref').hidden=!beat.splitNote;
       Array.from($('#beat-links').children).forEach((link,j)=>j===i?link.setAttribute('aria-current','step'):link.removeAttribute('aria-current'));
       last=i;
     }
@@ -90,6 +92,7 @@ async function init() {
   addEventListener('resize',()=>{stamp='';update();});
   motion.addEventListener('change',()=>{stamp='';update();});
   await document.fonts.ready;
+  if(location.hash==='#split-score') $('#split-score').open=true;
   const target=document.getElementById(location.hash.slice(1));
   if(target) target.scrollIntoView({behavior:'instant'});
   paint();

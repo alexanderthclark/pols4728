@@ -39,11 +39,14 @@ def root_candidates(t,split):
         eligible=min(wl,nl0,nr1,nr0)>=75 and wl*nl0/nleft>=.05*var and nr1*nr0/nr>=.05*var
         if eligible:
             gain=(s*s/nleft+(total-s)**2/nr-total*total/N)/N
-            ans.append(dict(feature=feature,cut=x[i][feature],gain=gain,eligible=True))
+            mean_left=s/nleft;mean_right=(total-s)/nr;balance=nleft*nr/(N*N)
+            assert math.isclose(gain,balance*(mean_left-mean_right)**2,rel_tol=1e-12,abs_tol=1e-14)
+            ans.append(dict(feature=feature,cut=x[i][feature],gain=gain,eligible=True,
+                            nLeft=nleft,nRight=nr,meanLeft=mean_left,meanRight=mean_right,balance=balance))
     chosen_entry=min(ans,key=lambda c:abs(c['cut']-chosen[1]));assert abs(chosen_entry['cut']-chosen[1])<1e-10
     assert chosen_entry['gain']>=max(c['gain'] for c in ans)-1e-10
     keep=set(round(j*(len(ans)-1)/30) for j in range(31));keep.add(ans.index(chosen_entry))
-    return [ans[i] for i in sorted(keep)],chosen_entry
+    return [ans[i] for i in sorted(keep)],chosen_entry,slope
 
 display_trees=[]
 for b,t in enumerate(raw['trees'][:3]):
@@ -67,11 +70,12 @@ for b,t in enumerate(raw['trees'][:3]):
             sl={i for i in si if x[i][f]<=c};el={i for i in ei if x[i][f]<=c}
             visit(l,lo,sl,el,depth+1);visit(r,hi,si-sl,ei-el,depth+1)
     visit(t['root'],[0,1,0,1],split,est,0);nodes.sort(key=lambda a:a['id'])
-    path=trace(t,target);rootCandidates,chosen=root_candidates(t,split)
+    path=trace(t,target);rootCandidates,chosen,parent_effect=root_candidates(t,split)
     display_trees.append(dict(index=b,number=b+1,root=t['root'],nodes=nodes,path=path,
                               leafId=path[-1],leafIds=t['nodes'][path[-1]]['ids'],
                               weights=weights(t,target),splitCount=len(split),estimationCount=len(est),
                               drawnCount=len(t['sample']),rootCandidates=rootCandidates,rootGain=chosen['gain'],
+                              rootParentEffect=parent_effect,
                               rootCandidateScope='Admissible cuts on the feature selected by this tree; the random feature subset is not exported.'))
 
 first=display_trees[0];split=set(first['nodes'][0]['splitIds']);est=set(first['nodes'][0]['estimationIds'])
