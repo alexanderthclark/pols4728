@@ -52,11 +52,11 @@ summary{cursor:pointer}
 .equation .katex{font-size:1em}
 .equation .katex-display>.katex{text-align:left}
 .stage figure{min-width:0}
-.stage svg{width:100%;height:auto;aspect-ratio:640/300;display:block;overflow:visible}
-.stage svg text{font:14px var(--sans);fill:var(--muted)}
-.stage svg .large{font:30px var(--serif);fill:var(--blue)}
-.stage svg .blue{fill:var(--blue)}
-.stage svg .rust{fill:var(--rust)}
+#plot{width:100%;height:auto;aspect-ratio:640/300;display:block;overflow:visible}
+#plot text{font:14px var(--sans);fill:var(--muted)}
+#plot .large{font:30px var(--serif);fill:var(--blue)}
+#plot .blue{fill:var(--blue)}
+#plot .rust{fill:var(--rust)}
 .stage figcaption{font:.94rem/1.45 var(--sans);color:var(--muted);padding:.8rem 0 0;min-height:3.6rem;max-width:44em}
 .stage-foot{display:flex;justify-content:center;padding-top:.75rem}
 #beat-links{display:flex;gap:4px}
@@ -111,7 +111,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
   .story-text h2{font-size:clamp(1.7rem,6vw,2.3rem);max-width:24ch}
   .story-text p{font-size:1.08rem;line-height:1.35;margin:.6rem 0 0}
   .equation{font-size:.94rem;margin-top:.7rem;padding:.2rem 0}
-  .stage svg{aspect-ratio:auto;height:clamp(210px,31svh,285px)}
+  #plot{aspect-ratio:auto;height:clamp(210px,31svh,285px)}
   .stage figcaption{font-size:.875rem;line-height:1.4;padding-top:.6rem;min-height:2.8rem}
   .stage-foot{padding-top:.3rem}
   #beat-links{gap:2px}
@@ -127,7 +127,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
   .story-text h2{font-size:1.65rem}
   .story-text p{font-size:1rem;margin-top:.4rem}
   .equation{font-size:.88rem;margin-top:.45rem}
-  .stage svg{height:clamp(185px,30svh,220px)}
+  #plot{height:clamp(185px,30svh,220px)}
   .stage figcaption{padding-top:.3rem;min-height:0}
 }
 @media(max-height:550px){
@@ -140,7 +140,7 @@ footer{display:flex;justify-content:space-between;gap:1rem;font:.875rem/1.4 var(
   .story-text h2{font-size:clamp(1.4rem,3vw,2rem)}
   .story-text p{font-size:1rem;margin-top:.5rem}
   .equation{font-size:.85rem;margin-top:.5rem}
-  .stage svg{height:auto;aspect-ratio:640/300}
+  #plot{height:auto;aspect-ratio:640/300}
   .stage figcaption{font-size:.875rem;min-height:0;padding-top:.3rem}
 }
 @media(prefers-reduced-motion:reduce){

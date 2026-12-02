@@ -88,7 +88,7 @@ function lossPanel(g,w,h,t,groups){
     append(g,"path",{d:path(pts),fill:"none",stroke:color,"stroke-width":2.8,...(i===2?{"stroke-dasharray":"6 4"}:{})});
     const a=groups?best:mix(.20,best,ease(t*1.65));
     dot(g,x(a),y(fn(a)),5.5,color);
-    if(groups){label(g,x(a)+(i===1?-8:8),y(fn(a))-34,i===1?"Liberal":"Conservative",i===1?"end":"start",i===1?"blue":"rust");label(g,x(a)+(i===1?-8:8),y(fn(a))-14,percent(best).replace("%"," pp"),i===1?"end":"start",i===1?"blue":"rust");}
+    if(groups){label(g,x(a)+(i===1?-8:8),y(fn(a))-55,i===1?"Liberal":"Conservative",i===1?"end":"start",i===1?"blue":"rust");label(g,x(a)+(i===1?-8:8),y(fn(a))-35,percent(best).replace("%"," pp"),i===1?"end":"start",i===1?"blue":"rust");}
     else label(g,x(a)+8,y(fn(a))-12,pp(a),"start","blue");
   }
   return groups?"Solid blue: liberal, scores 1–3. Dashed rust: conservative, scores 5–7. Subtracting each minimum makes the slopes easier to compare. Moderates are omitted from this comparison.":"The dot moves from a 20-point candidate to the sample minimum of "+pp(opt(data.loss[0]))+". The outcome and treatment residuals are measured on the 0–1 scale.";
