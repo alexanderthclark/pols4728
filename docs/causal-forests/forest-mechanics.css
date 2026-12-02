@@ -72,3 +72,24 @@
  .neighbor-definition{margin-bottom:.5rem}
  .effect-equation{margin-top:.6rem}
 }
+@media(max-height:640px) and (max-width:740px){
+ .stage[data-mechanics="weights"] #plot{height:320px}
+ /* Preserve every definition on short phones without letting a centered
+    equation column spill into the introduction or caption. */
+ #forest-mechanics h3{font-size:.9rem;line-height:1.15}
+ #forest-mechanics .katex-display{margin:.2rem 0}
+ .neighbor-definition{margin-bottom:.15rem;flex-shrink:0}
+ .neighbor-definition>p{font-size:.8rem;line-height:1.25}
+ #forest-mechanics .neighbor-set{font-size:.83rem}
+ .weight-equations{gap:.45rem;flex-shrink:0}
+ .weight-step>p{font-size:.8rem;line-height:1.25}
+ #forest-mechanics .weight-step .mechanics-math{font-size:1rem}
+ #forest-mechanics .weight-step .katex-display{margin:.2rem 0}
+ .randomness-list{gap:.45rem}
+ .randomness-list li{gap:.18rem .6rem}
+ .mechanics-conclusion{padding-top:.45rem;line-height:1.25}
+ .arm-equations{gap:.45rem;flex-shrink:0}
+ .arm-equations .mechanics-math{margin-top:.15rem}
+ .effect-equation{margin-top:.4rem;flex-shrink:0}
+ .effect-equation>p{line-height:1.25}
+}
