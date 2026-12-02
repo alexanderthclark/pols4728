@@ -10,8 +10,7 @@ const beats = [
   {id:'split',chapter:'Build one tree',title:'Compare candidate splits.',text:'Compare the mean splitting signal on each side. Gain is their squared difference, weighted by the fractions of observations on the two sides.',kind:'tree',mode:'split',figure:'Candidate cuts, child signal means, and the calculation of GRF split gain',splitNote:true},
   {id:'grow',chapter:'Build one tree',title:'Split within a child.',text:'Repeat the search inside the selected region. Each new branch adds a boundary within that region.',kind:'tree',mode:'grow',figure:'Recursive growth of the actual fitted tree and its feature-space partition'},
   {id:'honesty',chapter:'Build one tree',title:'Route the estimation sample.',text:'Keep the branches fixed. Send each reserved observation through the tree and record which leaf it reaches, together with its treatment and outcome.',kind:'tree',mode:'honesty',figure:'The separate estimation observations are assigned to the fixed leaves'},
-  {id:'target',chapter:'Use one tree',title:'Follow one target.',text:'Route a voter at 0.72, assigned a canvasser at 0.25, from the root to a leaf.',kind:'tree',mode:'target',figure:'One fixed target follows the actual tree path to its leaf'},
-  {id:'weights',chapter:'Use one tree',title:'What one tree contributes.',text:'The target’s leaf defines equally weighted neighbors. Using this tree alone gives a CATE estimate; the forest will combine weights across trees before estimating its final effect.',kind:'tree',mode:'weights',figure:'The finished tree provides leaf weights and a one-tree treatment-effect estimate'},
+  {id:'weights',chapter:'Use one tree',title:'What one tree contributes.',text:'Predict for a voter at 0.72 with a canvasser at 0.25. Observations in the same leaf receive equal weight and give a one-tree CATE estimate. The forest combines these weights across trees.',kind:'tree',mode:'weights',figure:'The finished tree provides leaf weights and a one-tree treatment-effect estimate'},
   {id:'forest',chapter:'Combine the forest',title:'Repeat with new neighbors.',text:'Fresh subsamples and randomized candidate variables produce more trees. Each supplies another set of neighbor weights for the same target.',kind:'forest',mode:'trees',figure:'Three actual fitted trees supply different neighborhoods to the forest'},
   {id:'combine',chapter:'Combine the forest',title:'Average observation weights.',text:'Align the same observations across trees, then average their weights to form one forest neighborhood.',kind:'forest',mode:'combine',figure:'Individual tree weights combine into forest weights'},
   {id:'estimate',chapter:'Combine the forest',title:'Estimate one local effect.',text:'Fit one weighted regression of adjusted outcome on adjusted treatment, with an intercept. Its slope is the CATE.',kind:'forest',mode:'estimate',figure:'The combined forest weights produce the conditional treatment effect'},
@@ -93,7 +92,7 @@ async function init() {
   motion.addEventListener('change',()=>{stamp='';update();});
   await document.fonts.ready;
   if(location.hash==='#split-score') $('#split-score').open=true;
-  const target=document.getElementById(location.hash.slice(1));
+  const target=document.getElementById(location.hash==='#target'?'weights':location.hash.slice(1));
   if(target) target.scrollIntoView({behavior:'instant'});
   paint();
 }
