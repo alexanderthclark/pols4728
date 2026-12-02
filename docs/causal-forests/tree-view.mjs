@@ -113,8 +113,8 @@ function pairFrame(g,w,h,L,tree,{leftOpacity=1,rightOpacity=1,leftTitle,rightTit
   const {left,right,narrow}=L;
   const lg=add(g,"g",{opacity:leftOpacity,"data-sample-panel":"split"});pairAxes(lg,left,{narrow});
   const rg=add(g,"g",{opacity:rightOpacity,"data-sample-panel":"estimate"});pairAxes(rg,right,{narrow,yLabels:!narrow});
-  text(lg,left.x+left.s/2,16,leftTitle||(narrow?"Choose splits":"Choose splits · "+tree.splitCount),{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
-  text(rg,right.x+right.s/2,16,rightTitle||(narrow?"Estimate effects":"Estimate effects · "+tree.estimationCount),{anchor:"middle",fill:C.rust,"font-size":narrow?13:16});
+  text(lg,left.x+left.s/2,16,leftTitle||"Choose splits",{anchor:"middle",fill:C.blue,"font-size":narrow?13:16});
+  text(rg,right.x+right.s/2,16,rightTitle||"Estimate effects",{anchor:"middle",fill:C.rust,"font-size":narrow?13:16});
   const xx=left.x-(narrow?27:39),yy=left.y+left.s/2;
   text(lg,xx,yy,"Canvasser ideology",{anchor:"middle",fill:C.ink,"font-size":narrow?11:14,transform:`rotate(-90 ${xx} ${yy})`});
   if(narrow)text(g,w/2,left.y+left.s+37,"Voter ideology",{anchor:"middle",fill:C.ink,"font-size":12});
@@ -130,7 +130,7 @@ function cutLine(g,p,feature,value,{opacity=1,fraction=1,chosen=false}={}){
 }
 function sampleScene(g,w,h,p,tree,points){
   const L=pairedLayout(w,h),t=ease((p-.23)/.57),assigned=clamp(p/.2);
-  pairFrame(g,w,h,L,tree,{rightOpacity:clamp(p/.2),leftTitle:p<.2?(L.narrow?"Tree subsample":"This tree’s subsample · "+tree.drawnCount):undefined});
+  pairFrame(g,w,h,L,tree,{rightOpacity:clamp(p/.2),leftTitle:p<.2?"Tree subsample":undefined});
   const a=scales(L.left),b=scales(L.right);
   for(const point of points.filter(a=>a.role!=="unused")){
     const travel=point.role==="estimate"?t:0;
@@ -141,10 +141,7 @@ function sampleScene(g,w,h,p,tree,points){
     line(g,x1,yy,x2,yy,{stroke:C.rust,"stroke-width":1.4});
     line(g,x2,yy,x2-7,yy-4,{stroke:C.rust});line(g,x2,yy,x2-7,yy+4,{stroke:C.rust});
   }
-  const y=L.stats,cx=L.narrow?w/2:L.left.x+L.left.s/2;
-  text(g,cx,y,L.narrow?`${tree.splitCount} choose splits · ${tree.estimationCount} estimate effects`:"Outcomes choose the branches",{anchor:"middle",fill:C.blue,"font-size":L.narrow?13:15});
-  text(g,L.narrow?w/2:L.right.x+L.right.s/2,L.narrow?y+23:y,"Outcomes reserved until branches are fixed",{anchor:"middle",fill:C.rust,"font-size":L.narrow?12:15});
-  return "One random subsample, two separate jobs. Each observation keeps its covariates and treatment assignment as it moves. A fixed subset is shown.";
+  return "";
 }
 function boundaries(g,p,T,count,activeId=null){
   const {x,y}=scales(p);
@@ -246,19 +243,17 @@ function splitScene(g,w,h,p,T,tree,data,points){
     text(means,cxR,yy+(narrow?17:23)*(i+1),label+":  "+arithmetic,{anchor:"middle",fill:C.rust,"font-size":narrow?11.5:14});
   });
   if(!chosen)text(panels.right,right.x+right.s/2,right.y+right.s*.55,"Reserved",{anchor:"middle",fill:C.rust,"font-size":narrow?14:19,"paint-order":"stroke",stroke:"white","stroke-width":5});
-  return "Only the blue sample scores cuts: left share × right share × squared difference in mean effect signals. After the cut is fixed, the rust sample estimates each region’s effect.";
+  return "";
 }
 function growScene(g,w,h,p,T,tree,points){
-  const L=pairedLayout(w,h),{left,right,narrow}=L;
+  const L=pairedLayout(w,h),{left,right}=L;
   pairFrame(g,w,h,L,tree);scatter(g,left,points,{role:"split",opacity:.7});scatter(g,right,points,{role:"estimate",opacity:.7});
   // The first cut was fixed in the preceding scene. Grow only the remaining
   // branches here, copying each one after it is chosen from the split sample.
   const remaining=Math.max(0,T.internal.length-1),q=p*remaining;
   const leftCount=1+Math.min(remaining,q*1.25),rightCount=1+Math.min(remaining,Math.max(0,(q-.2)*1.25));
   boundaries(g,left,T,leftCount);boundaries(g,right,T,rightCount);
-  text(g,narrow?w/2:left.x+left.s/2,L.stats,"Search inside the blue parent region",{anchor:"middle",fill:C.blue,"font-size":narrow?13:15});
-  text(g,narrow?w/2:right.x+right.s/2,L.stats+(narrow?22:0),"Copy each fixed cut to the rust sample",{anchor:"middle",fill:C.rust,"font-size":narrow?13:15});
-  return "The estimation outcomes never choose a later split. Every copied boundary stays within the same parent region in both boxes.";
+  return "";
 }
 
 export function drawTreeScene(svg,width,height,progress,mode,data){
@@ -280,7 +275,7 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
   axes(svg,panel);
   if(mode==="truth"){
     surface(svg,panel);
-    return "Ideology runs from left-wing (0) to right-wing (1). More left-wing voters have larger effects.";
+    return "0 = left-wing; 1 = right-wing.";
   }
   if(mode==="honesty"){
     // Continue from the two feature boxes, bringing the estimation box forward
@@ -292,8 +287,9 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     const moving={x:mix(L.right.x,panel.x,t),y:mix(L.right.y,panel.y,t),s:mix(L.right.s,panel.s,t)};
     axes(svg,moving);scatter(svg,moving,points,{role:"estimate",opacity:.8});boundaries(svg,moving,T,T.internal.length);
     const g=add(svg,"g",{opacity:ease((p-.55)/.45)});
-    if(!narrow)drawTree(g,T,leafTree,splitCount,{leafCounts:true});
-    return "The fixed partitions assign every reserved observation to a leaf. Treatment and outcome stay with each observation; × is treated, ○ is control.";
+    if(!narrow)drawTree(g,T,leafTree,splitCount);
+    assignmentKey(g,width/2,height-3,narrow?12:13);
+    return "";
   }
   if(mode==="leaf-effects"){
     text(svg,panel.x,panel.y-13,"Estimated CATE · score points",{fill:C.ink,"font-size":narrow?13:14});
@@ -306,19 +302,18 @@ export function drawTreeScene(svg,width,height,progress,mode,data){
     for(const n of T.leaves){
       const [x0,x1,y0,y1]=n.rect,cx=scale.x((x0+x1)/2),cy=scale.y((y0+y1)/2),opacity=reveals.get(n.id);
       text(svg,cx,cy,effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":narrow?17:22,opacity});
-      text(svg,cx,cy+22,"n = "+num((n.estimationIds||[]).length),{anchor:"middle","font-size":12,opacity});
       if(narrow)text(svg,cx,cy-23,Number(n.treatedMean).toFixed(2)+" − "+Number(n.controlMean).toFixed(2),{anchor:"middle","font-size":11.5,opacity});
     }
     if(!narrow){
       text(svg,right.x+right.w/2,21,"Treated mean − control mean",{anchor:"middle",fill:C.ink});
-      const pos=drawTree(svg,T,leafTree,splitCount,{leafCounts:true});
+      const pos=drawTree(svg,T,leafTree,splitCount);
       for(const n of T.leaves){
         const q=pos.get(n.id);
-        text(svg,q.x,q.y+47,Number(n.treatedMean).toFixed(3)+" − "+Number(n.controlMean).toFixed(3),{anchor:"middle","font-size":13,opacity:reveals.get(n.id)});
-        text(svg,q.x,q.y+70,"= "+effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":20,opacity:reveals.get(n.id)});
+        text(svg,q.x,q.y+24,Number(n.treatedMean).toFixed(3)+" − "+Number(n.controlMean).toFixed(3),{anchor:"middle","font-size":13,opacity:reveals.get(n.id)});
+        text(svg,q.x,q.y+47,"= "+effectText(n.estimate),{anchor:"middle",fill:C.blue,"font-size":20,opacity:reveals.get(n.id)});
       }
     }
-    return "Leaf CATE = treated mean − control mean, using only the reserved estimation observations. Displayed arithmetic is rounded.";
+    return "";
   }
   if(mode==="target"||mode==="weights"){
     const estIds=memberIds(leaf,"estimationIds"),travel=mode==="weights"?1:ease(p);

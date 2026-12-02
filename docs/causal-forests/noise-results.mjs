@@ -27,7 +27,7 @@ function checkData(data){
 function heatmap(parent,width,height,config,gridSize){
   const side=Math.min(300,height-101,width-106),x=(width-side-20)/2,y=(height-side-80)/2+30;
   label(parent,x+side/2,y-25,`${config.noiseColumns} noise columns`,{size:16,anchor:'middle',fill:C.blue});
-  label(parent,x+side/2,y-7,`One fit · RMSE ${fixed(config.firstRun.rmse)}`,{size:13,anchor:'middle'});
+  label(parent,x+side/2,y-7,'One fitted forest',{size:13,anchor:'middle'});
   const group=add(parent,'g',{'data-noise-fit':config.noiseColumns}),cell=side/gridSize;
   config.firstRun.predictions.forEach((value,k)=>{
     const ix=k%gridSize,iy=Math.floor(k/gridSize);
@@ -56,7 +56,7 @@ function bars(parent,x,y,width,height,configs,active,nReplicates,narrow){
   const axisY=firstY+4*rowGap+barHeight/2+15;
   const scale=value=>x0+value/.5*plotWidth;
   label(parent,x+(width/2),y+17,'Mean CATE RMSE',{size:16,anchor:'middle',fill:C.blue});
-  label(parent,x+(width/2),y+36,`${nReplicates} simulated datasets`,{size:13,anchor:'middle'});
+  label(parent,x+(width/2),y+36,`${nReplicates} simulations`,{size:13,anchor:'middle'});
   label(parent,x0-12,y+53,'Noise',{size:13,anchor:'end'});
   // Equal-width categorical rows avoid suggesting evenly spaced noise counts.
   // Quantitative bar lengths retain a fixed zero-to-0.5 scale at every step.
@@ -91,7 +91,6 @@ export function drawNoiseResults(svg,width,height,progress,data){
     const chartHeight=Math.min(height,395),chartY=Math.max(0,(height-chartHeight)/2);
     bars(root,barX,chartY,width-barX-8,chartHeight,data.configs,active,data.meta.nReplicates,false);
   }
-  if(config.noiseColumns===0)return 'With only two covariates, either first-split variable is useful.';
   const fraction=(100*config.summary.signalRootFractionMean).toFixed(1);
-  return `With ${config.noiseColumns} noise columns, ${fraction}% of first splits use either useful covariate.`;
+  return `First splits on voter or canvasser ideology: ${fraction}%.`;
 }
