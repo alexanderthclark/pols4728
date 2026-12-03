@@ -94,11 +94,31 @@ test('every story scene renders at start, middle, and end; existing scenes also 
     if (mobile && (scene.view.startsWith('noise') || scene.view.startsWith('ts') || ['informationFlow'].includes(scene.view))) continue;
     const svg = renderScene(data, scene, phase, mobile);
     validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
-    if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
     checked++;
   }
   assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !s.view.startsWith('ts') && !['informationFlow'].includes(s.view)).length * 3);
   assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
+});
+
+function markedGroup(svg, attribute, value) {
+  const match = svg.match(new RegExp(`<g ${attribute}="${value}">([\\s\\S]*?)<\\/g>`));
+  assert.ok(match, `${attribute}=${value}: missing group`);
+  return match[1];
+}
+
+function coordinateRects(fragment) {
+  return [...fragment.matchAll(/<rect\b[^>]*data-tip="[^"]* · coordinate \d+: [^"]*"[^>]*\/>/g)].map(m => m[0]);
+}
+
+test('the main story moves from decoding directly to evaluation', () => {
+  const ids = scenes.map(scene => scene.id);
+  const decode = ids.indexOf('decode');
+  assert.ok(decode >= 0);
+  assert.equal(ids[decode + 1], 'performance');
+  for (const retired of ['shuffle', 'embeddings', 'flip', 'zero', 'zero-vector', 'attention-changes']) {
+    assert.ok(!ids.includes(retired), `Removed scene remains in the scrolling story: ${retired}`);
+  }
+  assert.ok(!scenes.some(scene => ['intervention', 'comparison', 'attentionComparison'].includes(scene.view)));
 });
 
 test('every explorer condition, view, query, block, and head renders in both geometries', () => {
@@ -109,7 +129,26 @@ test('every explorer condition, view, query, block, and head renders in both geo
         const options = { mobile, condition, view, query, block, head };
         const svg = renderExplore(data, options);
         validSvg(svg, JSON.stringify(options));
-        if (view === 'embeddings') actualPrediction(svg, condition, query);
+        if (view === 'embeddings') {
+          actualPrediction(svg, condition, query);
+          const original = data.conditions.original.stages.at(-1).embeddings[16 + query][2];
+          const changed = data.conditions[condition].stages.at(-1).embeddings[16 + query][2];
+          const recorded = [original, changed, original.map((value, i) => changed[i] - value)];
+          recorded.forEach((values, i) => {
+            const rects = coordinateRects(markedGroup(svg, 'data-comparison-row', i));
+            assert.equal(rects.length, 96, 'The optional explorer shows every completed coordinate');
+            rects.forEach((rect, j) => assert.ok(rect.includes(`coordinate ${j + 1}: ${values[j].toFixed(5)}`)));
+          });
+          actualPrediction(markedGroup(svg, 'data-comparison-prediction', 'changed'), condition, query);
+        }
+        if (view === 'values') {
+          const attention = data.conditions[condition].stages.find(stage => stage.id === `block${block + 1}-row`).attention;
+          const weights = attention.weights[2][head][16 + query], values = attention.values[2][head];
+          const expected = values[0].map((_, k) => weights.reduce((sum, weight, i) => sum + weight * values[i][k], 0));
+          const rects = coordinateRects(svg);
+          assert.equal(rects.length, 24);
+          rects.forEach((rect, i) => assert.ok(rect.includes(`coordinate ${i + 1}: ${expected[i].toFixed(5)}`)));
+        }
         checked++;
       }
     }
@@ -128,8 +167,13 @@ test('the question and reveal follow the encoding scene and use real attention o
 });
 
 test('the context sweep plots all measured counts and recomputes means from the paired runs', () => {
-  const scene = scenes.find(s => s.id === 'noise-benchmark'), benchmark = contextSweepResults;
-  assert.match(scene.note, /All models: 16 labeled encounters/);
+  const benchmarkScenes = scenes.filter(scene => scene.view === 'noiseBenchmark'), benchmark = contextSweepResults;
+  assert.deepEqual(benchmarkScenes.map(scene => scene.id), ['noise-benchmark', 'noise-benchmark-256', 'noise-benchmark-1024']);
+  assert.deepEqual(benchmarkScenes.map(scene => scene.contextSize), [16, 256, 1024]);
+  assert.deepEqual(benchmarkScenes.map(scene => scene.contextPrevious), [undefined, 16, 256]);
+  assert.ok(benchmarkScenes.every(scene => scene.section === 'noise-benchmark'));
+  const first = scenes.findIndex(scene => scene.id === 'noise-benchmark');
+  assert.deepEqual(scenes.slice(first - 1, first + 4).map(scene => scene.id), ['noise-performance', 'noise-benchmark', 'noise-benchmark-256', 'noise-benchmark-1024', 'ts-start']);
   assert.deepEqual(benchmark.metadata.context_sizes,[16,256,1024]);
   assert.equal(benchmark.metadata.n_test, 2000);
   const counts = Array.from({length:65},(_,i)=>i);
@@ -139,7 +183,8 @@ test('the context sweep plots all measured counts and recomputes means from the 
   assert.equal(benchmark.records.length,3*3*65*12);
   const widths = {},colors={},axes=[];
   for(const n_context of benchmark.metadata.context_sizes){
-    const svg=renderScene(data,{...scene,contextSize:n_context},1,false);
+    const scene=benchmarkScenes.find(scene=>scene.contextSize===n_context);
+    const svg=renderScene(data,scene,1,false);
     validSvg(svg,`noise benchmark/context ${n_context}`);
     assert.match(svg, /data-series="oracle"[^>]+stroke-dasharray=/);
     assert.ok(svg.includes('>0.50</text>'));
@@ -173,27 +218,33 @@ test('the context sweep plots all measured counts and recomputes means from the 
   assert.ok(widths.random_forest > widths.nanotabpfn);
 });
 
-test('context interpolation joins recorded endpoints while suppressing intermediate measurement tooltips',()=>{
-  const scene=scenes.find(s=>s.id==='noise-benchmark');
-  const from=contextSweepSummary(contextSweepResults,16),to=contextSweepSummary(contextSweepResults,1024);
-  assert.equal(from.length,195);assert.equal(to.length,195);
-  assert.deepEqual(blendContextSummaries(from,to,1),to);
-  const first=blendContextSummaries(from,to,0),mid=blendContextSummaries(from,to,.5);
-  for(const row of mid){
-    const a=from.find(r=>r.model===row.model&&r.n_noise===row.n_noise),b=to.find(r=>r.model===row.model&&r.n_noise===row.n_noise);
-    assert.ok(Math.abs(row.mean_auc-(a.mean_auc+b.mean_auc)/2)<1e-12);
-    assert.equal(first.find(r=>r.model===row.model&&r.n_noise===row.n_noise).mean_auc,a.mean_auc);
+test('both context transitions join recorded endpoints on fixed axes without invented tooltips', () => {
+  const geometry = svg => [...svg.matchAll(/<path data-series="(?:nanotabpfn|tabicl_v2|random_forest)" d="([^"]+)"/g)].map(match => match[1]);
+  for (const scene of scenes.filter(scene => scene.contextPrevious)) {
+    const from = contextSweepSummary(contextSweepResults, scene.contextPrevious);
+    const to = contextSweepSummary(contextSweepResults, scene.contextSize);
+    assert.equal(from.length, 195); assert.equal(to.length, 195);
+    assert.deepEqual(blendContextSummaries(from, to, 1), to);
+    const first = blendContextSummaries(from, to, 0), mid = blendContextSummaries(from, to, .5);
+    for (const row of mid) {
+      const a = from.find(r => r.model === row.model && r.n_noise === row.n_noise);
+      const b = to.find(r => r.model === row.model && r.n_noise === row.n_noise);
+      assert.ok(Math.abs(row.mean_auc - (a.mean_auc + b.mean_auc) / 2) < 1e-12);
+      assert.equal(first.find(r => r.model === row.model && r.n_noise === row.n_noise).mean_auc, a.mean_auc);
+    }
+    const previous = scenes.find(candidate => candidate.view === 'noiseBenchmark' && candidate.contextSize === scene.contextPrevious);
+    const initial = renderScene(data, previous, 1, false);
+    const atStart = renderScene(data, { ...scene, contextFrom: from, contextProgress: 0 }, 0, false);
+    assert.deepEqual(geometry(atStart), geometry(initial));
+    const halfway = renderScene(data, { ...scene, contextFrom: from, contextProgress: .5 }, .325, false);
+    validSvg(halfway, scene.id + '/midpoint');
+    assert.doesNotMatch(halfway, /data-tip=/);
+    const end = renderScene(data, { ...scene, contextFrom: from, contextProgress: 1 }, .65, false);
+    const measured = renderScene(data, scene, 1, false);
+    assert.equal(end, measured);
+    assert.equal((end.match(/data-tip=/g) ?? []).length, 195);
+    assert.equal(renderScene(data, { ...scene, contextFrom: from, contextProgress: .5 }, .325, false), halfway);
   }
-  const geometry=svg=>[...svg.matchAll(/<path data-series="(?:nanotabpfn|tabicl_v2|random_forest)" d="([^"]+)"/g)].map(m=>m[1]);
-  const initial=renderScene(data,{...scene,contextSize:16},1,false);
-  const atStart=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:0},1,false);
-  assert.deepEqual(geometry(atStart),geometry(initial));
-  const halfway=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:.5},1,false);
-  validSvg(halfway,'context transition');assert.doesNotMatch(halfway,/data-tip=/);
-  const end=renderScene(data,{...scene,contextSize:1024,contextFrom:from,contextProgress:1},1,false);
-  const measured=renderScene(data,{...scene,contextSize:1024},1,false);
-  assert.equal(end,measured);
-  assert.equal((end.match(/data-tip=/g)??[]).length,195);
 });
 
 test('the attention table exposes all 20 rows and only same-column context sources', () => {

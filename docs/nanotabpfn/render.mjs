@@ -1,4 +1,4 @@
-import{renderNoise}from'./noise.mjs?v=37';
+import{renderNoise}from'./noise.mjs?v=38';
 import{renderTimeSeries}from'./timeseries.mjs?v=26';
 import{renderResidual}from'./residual.mjs?v=22';
 import{clamp,mix,smooth,escape,difference,weighted,stage,last,queryName,maxAbs}from'./math.mjs';
@@ -14,7 +14,7 @@ function rgb(v,scale){const target=v<0?[165,79,50]:[35,78,112],t=clamp(Math.abs(
 const color=(v,scale)=>`rgb(${rgb(v,scale).join(',')})`;
 function raster(v,scale){let cache=bitmapCache.get(v);if(!cache){cache=new Map();bitmapCache.set(v,cache)}if(cache.has(scale))return cache.get(scale);const canvas=document.createElement('canvas');canvas.width=v.length;canvas.height=1;const ctx=canvas.getContext('2d'),im=ctx.createImageData(v.length,1);v.forEach((a,i)=>{im.data.set([...rgb(a,scale),255],4*i)});ctx.putImageData(im,0,0);const url=canvas.toDataURL();cache.set(scale,url);return url}
 function strip(v,x,y,w,h,scale=EM,alpha=1,tip=''){return `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${raster(v,scale)}" preserveAspectRatio="none" style="image-rendering:pixelated" opacity="${alpha}" ${tip?`data-tip="${escape(tip)}"`:''}/>`}
-function coordinates(v,x,y,w,h,scale=EM,label=''){const cw=w/v.length;return v.map((a,i)=>rect(x+i*cw,y,cw+.05,h,color(a,scale),'none',1,`data-tip="${escape(label)} · coordinate ${i+1}: ${a.toFixed(5)}"`)).join('')}
+function coordinates(v,x,y,w,h,scale=EM,label='',progress=1){const cw=w/v.length,count=Math.floor(clamp(progress)*v.length);return v.slice(0,count).map((a,i)=>rect(x+i*cw,y,cw+.05,h,color(a,scale),'none',1,`data-tip="${escape(label)} · coordinate ${i+1}: ${a.toFixed(5)}"`)).join('')}
 const frame=(body,desc)=>`<title>${escape(desc)}</title>${defs}${body}`;
 function geometry(mobile){return mobile?{W:480,H:620,x:58,w:99,gap:23,y:70,dy:22,h:17}:{W:900,H:620,x:135,w:153,gap:44,y:70,dy:22,h:17}}
 function table(data,{mobile=false,condition='original',vectors=null,from=null,t=1,spot=null,labelsTransition=false,reveal=false}={}){const g=geometry(mobile),c=data.conditions[condition],orig=data.conditions.original;let b='';['Brown','Lie down','Survived'].forEach((s,j)=>b+=text(g.x+j*(g.w+g.gap)+g.w/2,37,s,mobile?18:21,C.muted,'middle'));
@@ -163,8 +163,46 @@ function values(data,t,mobile,condition='original',block=0,head=0,q=3){
  return b;
 }
 function predictions(data,mobile,condition='original',t=1,showVectors=true){const c=data.conditions[condition],base=data.conditions.original,W=mobile?480:900,x=mobile?25:65,vx=mobile?25:300,vw=mobile?240:255,bx=mobile?310:645,bw=mobile?125:180;let b='';data.queries.x.forEach((query,q)=>{const y=90+q*125,p=mix(base.probabilities[q][1],c.probabilities[q][1],t);b+=text(x,y,queryName(query),mobile?23:24);if(showVectors){b+=strip(last(base).embeddings[16+q][2],vx,y+20,vw,25);if(condition!=='original')b+=strip(last(c).embeddings[16+q][2],vx,y+20,vw,25,EM,t);}b+=rect(bx,y+20,bw,25,'#f2f2f2');b+=rect(bx,y+20,bw*p,25,C.blue);b+=text(bx+bw*p,y+7,`${(p*100).toFixed(1)}%`,mobile?20:24,C.blue,p>.86?'end':'start');const oracle=query[0]===query[1]?1/(1+Math.exp(-1)):1/(1+Math.exp(1));b+=line(bx+bw*oracle,y+14,bx+bw*oracle,y+50,C.ink,1,'stroke-dasharray="3 3"');});b+=text(W/2,605,'Dashed marks: generating probabilities',mobile?17:21,C.muted,'middle');return b}
-function comparison(data,t,mobile,condition='shuffled',q=3){const base=data.conditions.original,c=data.conditions[condition],a=last(base).embeddings[16+q][2],b=last(c).embeddings[16+q][2],d=difference(a,b),W=mobile?480:900,x=mobile?28:65,w=W-2*x;let s=text(W/2,60,queryName(data.queries.x[q]),mobile?23:28,C.ink,'middle');const names=['Original',({original:'Original',shuffled:'Shuffled',flipped:'Flipped',allzero:'All zero'})[condition],'Difference'];[a,b,d].forEach((v,i)=>{const y=145+i*100;s+=text(x,y-18,names[i],mobile?20:23,C.muted);s+=coordinates(v,x,y,w,38,i===2?DM:EM,names[i]);s+=rect(x,y,w,38,'none',C.rule,1)});const p0=base.probabilities[q][1],p1=c.probabilities[q][1];s+=text(x,490,`${(p0*100).toFixed(1)}%`,mobile?45:55,C.blue);s+=arrow(x+135,474,x+195,474,C.muted);s+=text(x+225,490,`${(p1*100).toFixed(1)}%`,mobile?45:55,C.rust);s+=text(x,530,'Predicted survival',mobile?20:23,C.muted);s+=text(W/2,605,'The same coordinate stays in the same position.',mobile?17:21,C.muted,'middle');return s}
-function attentionComparison(data,t,mobile,condition='allzero',block=2,head=0,q=3){const a=stage(data.conditions.original,`block${block+1}-row`).attention,b=stage(data.conditions[condition],`block${block+1}-row`).attention,wa=a.weights[2][head][16+q],wb=b.weights[2][head][16+q],W=mobile?480:900,x=mobile?35:90,y=85,bw=mobile?170:290,max=Math.max(...wa,...wb),rx=mobile?275:550;let s=text(x,y-25,'Original',22,C.muted)+text(rx,y-25,condition==='allzero'?'All zero':'Changed',22,C.muted);for(let i=0;i<16;i++){s+=rect(x,y+i*21,bw*wa[i]/max,13,C.blue,'none',1,`data-tip="Context ${i+1}: ${(100*wa[i]).toFixed(2)}%"`)+rect(rx,y+i*21,bw*wb[i]/max*t,13,C.rust,'none',1,`data-tip="Context ${i+1}: ${(100*wb[i]).toFixed(2)}%"`)}if(a.values&&b.values){const va=weighted(wa,a.values[2][head]),vb=weighted(wb,b.values[2][head]);s+=text(x,475,'Resulting mixtures',22,C.muted)+coordinates(va,x,500,bw,34,VM,'Original mixture')+coordinates(vb,rx,500,bw,34,VM,'Changed mixture');}s+=text(W/2,605,'Bar length is attention weight.',mobile?18:22,C.muted,'middle');return s}
+function comparison(data,t,mobile,condition='shuffled',q=3){
+ const base=data.conditions.original,c=data.conditions[condition],a=last(base).embeddings[16+q][2],b=last(c).embeddings[16+q][2],d=difference(a,b),W=mobile?480:900,x=mobile?28:65,w=W-2*x;
+ let s=text(W/2,60,queryName(data.queries.x[q]),mobile?23:28,C.ink,'middle');
+ const names=['Original',({original:'Original',shuffled:'Shuffled',flipped:'Flipped',allzero:'All zero'})[condition],'Difference'];
+ // Reveal recorded coordinates, then their exact differences. No intermediate
+ // activation or probability is presented as another model prediction.
+ const progress=[1,clamp(t/.45),clamp((t-.45)/.4)];
+ [a,b,d].forEach((v,i)=>{
+  const y=145+i*100;
+  s+=`<g data-comparison-row="${i}">`+text(x,y-18,names[i],mobile?20:23,C.muted);
+  s+=coordinates(v,x,y,w,38,i===2?DM:EM,names[i],progress[i]);
+  s+=rect(x,y,w,38,'none',C.rule,1)+'</g>';
+ });
+ const p0=base.probabilities[q][1],p1=c.probabilities[q][1];
+ s+=text(x,490,`${(p0*100).toFixed(1)}%`,mobile?45:55,C.blue);
+ if(t>=.9)s+='<g data-comparison-prediction="changed">'+arrow(x+135,474,x+195,474,C.muted)+text(x+225,490,`${(p1*100).toFixed(1)}%`,mobile?45:55,C.rust)+'</g>';
+ s+=text(x,530,'Predicted survival',mobile?20:23,C.muted);
+ s+=text(W/2,605,'The same coordinate stays in the same position.',mobile?17:21,C.muted,'middle');
+ return s;
+}
+function attentionComparison(data,t,mobile,condition='allzero',block=2,head=0,q=3){
+ const a=stage(data.conditions.original,`block${block+1}-row`).attention,b=stage(data.conditions[condition],`block${block+1}-row`).attention,wa=a.weights[2][head][16+q],wb=b.weights[2][head][16+q],W=mobile?480:900,x=mobile?35:90,y=85,bw=mobile?170:290,max=Math.max(...wa,...wb),rx=mobile?275:550;
+ let s=text(x,y-25,'Original',22,C.muted)+text(rx,y-25,condition==='allzero'?'All zero':'Changed',22,C.muted);
+ // All changed bars reach their measured lengths before the resulting head
+ // output is revealed; the output always uses all sixteen exact weights.
+ const bars=clamp(t/.7),output=clamp((t-.7)/.3);
+ for(let i=0;i<16;i++){
+  s+=rect(x,y+i*21,bw*wa[i]/max,13,C.blue,'none',1,`data-tip="Context ${i+1}: ${(100*wa[i]).toFixed(2)}%"`);
+  s+=rect(rx,y+i*21,bw*wb[i]/max*bars,13,C.rust,'none',1,`data-attention-condition="changed"${bars===1?` data-tip="Context ${i+1}: ${(100*wb[i]).toFixed(2)}%"`:''}`);
+ }
+ if(a.values&&b.values){
+  const va=weighted(wa,a.values[2][head]),vb=weighted(wb,b.values[2][head]);
+  s+=text(x,475,'Head outputs',22,C.muted);
+  s+=coordinates(va,x,500,bw,34,VM,'Original head output');
+  s+='<g data-attention-output="changed">'+coordinates(vb,rx,500,bw,34,VM,'Changed head output',output)+'</g>';
+  s+=text(W/2,565,'Weighted sums of values',mobile?18:22,C.muted,'middle');
+ }
+ s+=text(W/2,605,'Bar length is attention weight.',mobile?18:22,C.muted,'middle');
+ return s;
+}
 function attentionMaps(data,mobile,condition,block,head,q){const c=data.conditions[condition],f=stage(c,`block${block+1}-feature`).attention.weights[16+q][head],r=stage(c,`block${block+1}-row`).attention.weights[2][head],W=mobile?480:900,cw=mobile?54:72,x=mobile?160:160,yy=mobile?85:130;let s=text(mobile?240:265,mobile?45:65,'Across columns',24,C.ink,'middle');for(let i=0;i<3;i++)for(let j=0;j<3;j++)s+=rect(x+j*cw,yy+i*cw,cw-3,cw-3,color(f[i][j],1),'none',1,`data-tip="Reader ${['brown','lie down','target'][i]} · source ${['brown','lie down','target'][j]}: ${(f[i][j]*100).toFixed(3)}%"`)+text(x+j*cw+cw/2,yy+i*cw+cw/2+6,f[i][j].toFixed(2),mobile?16:20,f[i][j]>.5?'white':C.ink,'middle');['B','A','Y'].forEach((n,j)=>s+=text(x+j*cw+cw/2,yy-12,n,19,C.muted,'middle'));const x2=mobile?45:510,y2=mobile?390:170,ww=mobile?390:335,hh=mobile?37:45;const max=AM;s+=text(x2+ww/2,y2-45,'Across rows',24,C.ink,'middle');for(let i=0;i<4;i++)for(let j=0;j<16;j++)s+=rect(x2+j*ww/16,y2+i*hh,ww/16-1,hh-3,color(r[16+i][j],max),'none',1,`data-tip="${queryName(data.queries.x[i])} reads context ${j+1}: ${(100*r[16+i][j]).toFixed(3)}%"`);s+=rect(x2-4,y2+q*hh-3,ww+8,hh+2,'none',C.ink,1.5);s+=text(x2+ww/2,y2+4*hh+30,'16 context sources',mobile?19:21,C.muted,'middle');if(!mobile)s+=text(x2+ww/2,y2+4*hh+66,'Four query-target readers',19,C.muted,'middle');return s}
 function performance(data,mobile){const W=mobile?480:900;const e=data.evaluation;let b=text(W/2,110,'Measured predictions',mobile?28:34,C.ink,'middle');if(!e)return b+text(W/2,270,'See the recorded evaluation.',22,C.muted,'middle');const result=e.summary??e;const auc=result.original?.mean_auc;const vals=[['nanoTabPFN',auc,C.blue],['Population oracle',1/(1+Math.exp(-1)),C.muted]];if(typeof auc!=='number')return b+text(W/2,290,'Evaluation results in About this model.',mobile?21:25,C.muted,'middle');const x=mobile?35:95,w=W-2*x;vals.forEach(([label,a,col],i)=>{const y=235+i*135;b+=text(x,y-25,label,23,C.ink)+rect(x,y,w,30,'#f0f0f0')+rect(x,y,w*a,30,col)+text(x+w*a,y+65,a.toFixed(3),30,col,'middle')});b+=text(W/2,585,'ROC AUC · higher is better',mobile?20:24,C.muted,'middle');return b}
 function comprehension(scene){

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { noiseSweepPlot, contextSweepSummary } from '../docs/nanotabpfn/noise.mjs';
+import { contextSweepResults } from '../docs/nanotabpfn/data/context-sweep-results.mjs';
 
 const root = new URL('../', import.meta.url);
 const raw = await readFile(new URL('docs/nanotabpfn/data/noise-traces.json', root));
@@ -202,6 +204,24 @@ test('reported ROC AUC changes and uncertainty reproduce the paired seed-level r
   close(evaluation.summary[0].mean_auc, base.evaluation.summary.original.mean_auc, 1e-12);
   assert.equal(evaluation.summary[0].mean_auc_difference, 0);
   assert.equal(evaluation.summary[0].se_paired_auc_difference, 0);
+});
+
+test('benchmark tooltips report the Monte Carlo SE of each measured mean, only at measured endpoints', () => {
+  for (const contextSize of contextSweepResults.metadata.context_sizes) {
+    const svg = noiseSweepPlot(contextSweepResults, { contextSize });
+    const rows = contextSweepSummary(contextSweepResults, contextSize);
+    assert.equal((svg.match(/data-tip=/g) ?? []).length, rows.length);
+    for (const row of rows) {
+      const expected = sd(row.seed_aucs) / Math.sqrt(row.n_seeds);
+      close(row.se_auc, expected, 1e-12);
+      assert.ok(svg.includes(`mean ROC AUC ${row.mean_auc.toFixed(4)} · Monte Carlo SE ${expected.toFixed(4)} across ${row.n_seeds} contexts`));
+    }
+  }
+  const contextFrom = contextSweepSummary(contextSweepResults, 16);
+  const transition = noiseSweepPlot(contextSweepResults, { contextSize: 1024, contextFrom, contextProgress: 0.5 });
+  assert.doesNotMatch(transition, /data-tip=|Monte Carlo SE/);
+  const completed = noiseSweepPlot(contextSweepResults, { contextSize: 1024, contextFrom, contextProgress: 1 });
+  assert.equal(completed, noiseSweepPlot(contextSweepResults, { contextSize: 1024 }));
 });
 
 test('noise provenance and verification hashes identify the shipped traces, script, and frozen checkpoint', async () => {

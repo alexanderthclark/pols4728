@@ -153,3 +153,26 @@ training range. The separate earlier 8,000-row benchmark used uniform noise
 and is not mixed into these Gaussian-noise curves. About this model and
 [`README-context-sweep.md`](../../examples/nanotabpfn/README-context-sweep.md)
 document the protocol, model settings, checks, and reproduction commands.
+
+
+The main captions identify in-context learning: the labeled context changes,
+while the pretrained parameters stay fixed. A quiet header selector jumps to
+the model walkthrough, held-out performance, noise experiment, time-series
+extension, and explorer; scrolling and arrow keys remain the default route.
+
+The main sequence moves directly from the four predictions to held-out
+performance. A brief sentence in the prediction caption explains that changing
+the labeled context can change predictions without updating the parameters.
+Label interventions are available only in the optional explorer, with the
+recorded embeddings, differences, attention weights, values, and probabilities.
+Old links to `#shuffle`, `#embeddings`, `#flip`, `#zero`, `#zero-vector`, and
+`#attention-changes` open the corresponding condition and view in that explorer.
+
+Benchmark tooltips report the Monte Carlo standard error of each mean test
+AUC across the twelve contexts. This is uncertainty in the mean for one model
+and condition, not the paired standard error of a difference between models.
+
+The older tabular-foundation-models HTML entry points redirect here. Its
+complete source is retained outside the published docs tree, under
+`archive/tabular-foundation-models/`; its shared image and benchmark data stay
+at their existing paths so prior links continue to resolve.

@@ -1,5 +1,5 @@
 import {clamp,escape,maxAbs} from './math.mjs';
-import {contextSweepResults} from './data/context-sweep-results.mjs?v=37';
+import {contextSweepResults} from './data/context-sweep-results.mjs?v=38';
 
 const NC={ink:'#242424',muted:'#606060',blue:'#234e70',rust:'#a54f32',rule:'#d5d5d5'};
 const nt=(x,y,s,size=22,fill=NC.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${escape(s)}</text>`;
@@ -102,7 +102,7 @@ export function noiseSweepPlot(results,{contextSize=16,contextFrom=null,contextP
   b+=`<path data-series="${model.id}" d="${path}" fill="none" stroke="${model.color}" stroke-width="${model.width}" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#noise-sweep-clip)"/>`;
   rows.forEach(r=>{
    const cx=x(r.n_noise),cy=y(r.mean_auc),triangleY=bottom+2+modelIndex*7;
-   const tip=animating?'':` data-tip="${escape(`${model.label} · ${contextSize.toLocaleString()} context rows · ${r.n_noise} noise columns · mean ROC AUC ${r.mean_auc.toFixed(4)} · ${r.n_seeds} seeds`)}"`;
+   const tip=animating?'':` data-tip="${escape(`${model.label} · ${contextSize.toLocaleString()} context rows · ${r.n_noise} noise columns · mean ROC AUC ${r.mean_auc.toFixed(4)} · Monte Carlo SE ${r.se_auc.toFixed(4)} across ${r.n_seeds} contexts`)}"`;
    if(r.mean_auc<floor){
     b+=`<path data-below-axis="${model.id}" d="M${cx-3},${triangleY} L${cx+3},${triangleY} L${cx},${triangleY+5} Z" fill="${model.color}" ${tip}/>`;
    }else{
