@@ -306,7 +306,13 @@ optional decoder section exposes its own three-scene scroll sequence. It derives
 scene state directly from native scroll position. There are no
 autoplay timers or required clicks in the main classification sequence. Reversing the scroll restores earlier states.
 Mathematics uses self-hosted KaTeX with MathML output, including SVG labels.
-The reading version contains all scene explanations and equations.
+The reading version contains all scene explanations, equations, and visual
+descriptions. Optional `stage` overrides supply concise on-stage copy without
+mutating that complete text. Equations already drawn in a diagram are omitted
+from its narration. The learned-projection diagram occupies the full stage;
+its dimensions and indexing conventions remain in the expandable notation
+section immediately after the primer. The 72-head explorer and its exact-weight
+table use separate native disclosures.
 
 `prefers-reduced-motion: reduce` shows completed diagram states at scroll
 thresholds. The addition, softmax, and masking calculations retain discrete exact stages.

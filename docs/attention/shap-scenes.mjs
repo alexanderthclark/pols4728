@@ -22,7 +22,7 @@ export function displayShapWords(example) {
 
 export function shapWaterfall(example) {
   let total=example.baseline_margin;
-  return [{label:'Baseline',start:0,end:total,value:total,kind:'baseline'},
+  return [{label:'Masked input',start:0,end:total,value:total,kind:'baseline'},
     ...displayShapWords(example).map(word=>{
       const start=total; total+=word.shap_value;
       return {...word,label:word.text,start,end:total,value:word.shap_value,kind:'contribution'};
@@ -81,7 +81,7 @@ export function createShapScenes(drawing,data,originalData) {
   function waterfall(example,t,{reducedMotion=false}={}) {
     const rows=shapWaterfall(example),count=rows.length-2;
     const y0=132,y1=433,gap=(y1-y0)/(rows.length-1),zero=chartX(0);
-    let out=coloredSentence(example)+label('Word display = sum of its token contributions',320,101,21,C.muted);
+    let out=coloredSentence(example)+label('Token SHAP, summed by word',320,101,21,C.muted);
     out+=line(zero,y0-17,zero,y1+16,'#aab4b9',1.2,'stroke-dasharray="3 4"');
     const tickStep=axisMax-axisMin>16?5:4;
     for(let value=Math.ceil(axisMin/tickStep)*tickStep;value<=axisMax;value+=tickStep){
@@ -109,7 +109,7 @@ export function createShapScenes(drawing,data,originalData) {
   const common={part:'DistilBERT · SHAP attributions',label:'',equation:'',detail:'',discretePhases:true};
   return [
     ...[negative,positive].map(example=>({...common,id:`trained-shap-${example.id}`,title:example.id==='negative'?'“Good” still pushes positive.':'Which words push this score up?',
-      caption:'Baseline + signed token contributions = the prediction’s log-odds.',
+      caption:'Masked-input baseline + token contributions = the prediction’s log-odds.',
       visual:`Exact token SHAP for ${example.text} The waterfall starts at ${plain(example.baseline_margin,3)} and ends at ${plain(example.full_margin,3)}. Teal, positive contributions raise the score; rust, negative contributions lower it.`,
       reading:explanationReading(example)+(example.id==='negative'?methodReading:''),footer:`${example.feature_positions.length} token players · ${example.coalition_count.toLocaleString('en-US')} coalition evaluations · exact Shapley sum`,draw:(t,options)=>waterfall(example,t,options)})),
   ];

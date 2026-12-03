@@ -158,6 +158,41 @@ export function createIntuitionScenes({m, line, rect, C}) {
       +label('Add the row-wise MLP update',320,510,22,mlp?rust:muted);
   }
 
+  // Short stage copy; the complete explanations remain in the reading version.
+  const stageCopy={
+  "residual-primer": {
+    "caption": "Attention mixes token information; the MLP transforms each row, and both add updates to the residual stream.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-senses": {
+    "caption": "",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-lookup": {
+    "caption": "Treat “desert” as one token: its lookup vector is shared, while position information can differ.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-context": {
+    "equation": "",
+    "visual": ""
+  },
+  "learned-maps": {
+    "title": "",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "repeated-updates": {
+    "equation": "",
+    "visual": ""
+  }
+};
   return [
     {id:'residual-primer',part:'Before attention · The residual stream',label:'',title:'Start with the running token vectors.',
       caption:'Each token begins with a lookup embedding and position information. Attention and MLP blocks read these running vectors and add updates.',
@@ -189,5 +224,5 @@ export function createIntuitionScenes({m, line, rect, C}) {
       equation:"X'=X+\\Delta_{\\mathrm{attn}}X",
       detail:'The full model sums the attention heads’ projected updates. These equations omit normalization and biases.',
       visual:'Attention can connect different token rows. The MLP applies the same function to each row without mixing positions.',draw:repeatedUpdates,discretePhases:true},
-  ];
+  ].map(scene=>({...scene,stage:stageCopy[scene.id]}));
 }
