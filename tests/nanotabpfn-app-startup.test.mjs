@@ -60,7 +60,11 @@ async function start({ denyHistory = false, hash = '', search = '', systemReduce
       querySelector() { return null; },
       showModal() { this.open = true; },
       close() { this.open = false; },
-      scrollIntoView(options) { scrolls.push(options); context.scrollY = elements.get('story').offsetHeight; },
+      scrollIntoView(options) {
+        scrolls.push(options);
+        context.scrollY = elements.get('story').offsetHeight;
+        for (const fn of events.get('scroll') ?? []) fn();
+      },
     };
   }
   for (const [tag] of markup.matchAll(/<[^>]+\bid="[^"]+"[^>]*>/g)) {
@@ -209,15 +213,59 @@ test('hosted app stays interactive when its environment rejects history updates'
 });
 
 test('hosted deep links render their recorded scene with history access denied', async () => {
-  const app = await start({ denyHistory: true, hash: '#zero-vector' });
+  const app = await start({ denyHistory: true, hash: '#decode' });
   assert.deepEqual(app.errors, []);
   assert.equal(app.document.body.dataset.ready, 'true');
-  assert.equal(app.document.body.dataset.scene, 'zero-vector');
-  assert.ok(app.elements.get('graphic').innerHTML.includes('15.8%'));
+  assert.equal(app.document.body.dataset.scene, 'decode');
+  for (const [, probability] of data.conditions.original.probabilities) {
+    assert.ok(app.elements.get('graphic').innerHTML.includes(`${(probability * 100).toFixed(1)}%`));
+  }
   const legacy = await start({ hash: '#row-matrices' });
   assert.deepEqual(legacy.errors, []);
   assert.equal(legacy.document.body.dataset.scene, 'rows');
   assert.equal(legacy.context.location.hash, '#rows');
+});
+
+test('retired label-manipulation links open the corresponding optional explorer view', async () => {
+  const targets = {
+    shuffle: ['shuffled', 'embeddings'],
+    embeddings: ['shuffled', 'embeddings'],
+    flip: ['flipped', 'embeddings'],
+    zero: ['allzero', 'embeddings'],
+    'zero-vector': ['allzero', 'embeddings'],
+    'attention-changes': ['allzero', 'attention'],
+  };
+  for (const denyHistory of [false, true]) for (const [hash, [condition, view]] of Object.entries(targets)) {
+    const app = await start({ hash: '#' + hash, denyHistory });
+    assert.deepEqual(app.errors, [], hash);
+    assert.equal(app.document.body.dataset.ready, 'true');
+    assert.equal(app.context.scrollY, app.elements.get('story').offsetHeight, hash);
+    assert.equal(app.elements.get('chapter').value, 'explore', hash);
+    assert.equal(app.elements.get('condition').value, condition, hash);
+    assert.equal(app.elements.get('explorer').dataset.condition, condition, hash);
+    assert.equal(app.elements.get('explorer').dataset.view, view, hash);
+    assert.equal(app.elements.get('attention-controls').hidden, view === 'embeddings', hash);
+    assert.equal(app.tabs.find(tab => tab.dataset.view === view).getAttribute('aria-pressed'), 'true', hash);
+    if (!denyHistory) assert.equal(app.context.location.hash, '#explore', hash);
+    if (view === 'embeddings') {
+      const expected = `${(data.conditions[condition].probabilities[3][1] * 100).toFixed(1)}%`;
+      assert.ok(app.elements.get('explorer').innerHTML.includes(expected), hash);
+    }
+  }
+});
+
+test('decoding proceeds directly to evaluation and reverses by keyboard', async () => {
+  const app = await start({ hash: '#decode', search: '?motion=reduce' });
+  assert.equal(app.document.body.dataset.scene, 'decode');
+  app.key('ArrowDown');
+  assert.equal(app.document.body.dataset.scene, 'performance');
+  assert.equal(app.elements.get('chapter').value, 'performance');
+  assert.equal(app.context.location.hash, '#performance');
+  app.key('ArrowUp');
+  assert.equal(app.document.body.dataset.scene, 'decode');
+  assert.equal(app.elements.get('chapter').value, 'table');
+  assert.equal(app.context.location.hash, '#decode');
+  assert.deepEqual(app.errors, []);
 });
 
 test('attention captions typeset their LaTeX and clear it when leaving the slide', async () => {
@@ -423,7 +471,10 @@ test('section navigation jumps to complete scenes and tracks keyboard and explor
   const chapter = app.elements.get('chapter');
   assert.equal(chapter.value, 'start');
   assert.equal(app.elements.get('scroll-cue').textContent, 'Scroll or use arrow keys');
-  for (const target of ['table', 'shuffle', 'noise', 'ts-start']) {
+  const chapterOptions = [...html.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(chapterOptions.includes('performance'));
+  assert.ok(!chapterOptions.includes('shuffle'));
+  for (const target of ['table', 'performance', 'noise', 'ts-start']) {
     chapter.value = target;
     chapter.dispatch('change');
     app.flush();
@@ -438,8 +489,6 @@ test('section navigation jumps to complete scenes and tracks keyboard and explor
   assert.equal(chapter.value, 'noise');
   chapter.value = 'explore';
   chapter.dispatch('change');
-  // The fixture does not dispatch the browser scroll event from scrollIntoView.
-  app.context.scrollTo({ top: app.context.scrollY });
   app.flush();
   assert.equal(chapter.value, 'explore');
   assert.equal(app.context.location.hash, '#explore');

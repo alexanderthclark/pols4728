@@ -157,14 +157,16 @@ document the protocol, model settings, checks, and reproduction commands.
 
 The main captions identify in-context learning: the labeled context changes,
 while the pretrained parameters stay fixed. A quiet header selector jumps to
-the model walkthrough, label interventions, noise experiment, time-series
+the model walkthrough, held-out performance, noise experiment, time-series
 extension, and explorer; scrolling and arrow keys remain the default route.
 
-Label comparisons reveal recorded changed coordinates, then coordinate
-differences, then the recorded probability. Reversing the scroll reverses
-that reveal; intermediate states do not invent new model predictions. The
-attention comparison identifies its lower strips as head outputs, weighted
-sums of values, and reveals the changed output after its weights.
+The main sequence moves directly from the four predictions to held-out
+performance. A brief sentence in the prediction caption explains that changing
+the labeled context can change predictions without updating the parameters.
+Label interventions are available only in the optional explorer, with the
+recorded embeddings, differences, attention weights, values, and probabilities.
+Old links to `#shuffle`, `#embeddings`, `#flip`, `#zero`, `#zero-vector`, and
+`#attention-changes` open the corresponding condition and view in that explorer.
 
 Benchmark tooltips report the Monte Carlo standard error of each mean test
 AUC across the twelve contexts. This is uncertainty in the mean for one model
