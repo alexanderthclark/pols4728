@@ -19,7 +19,7 @@ export const scenes=[
  {id:'check-extra-column',title:'One more column?',caption:'',view:'checkColumn',section:'check',reveal:'check-extra-column-answer',note:'Comprehension check'},
  {id:'check-extra-column-answer',title:'One more column?',caption:'Three predictors + target:',equation:String.raw`A_h \in \mathbb{R}^{4\times4}`,view:'checkColumn',section:'check',answer:true,note:'Feature attention per row · same 96 coordinates per cell'},
  {id:'noise',title:'Add irrelevant columns.',caption:'Same encounters. Same outcomes. More inputs.',view:'noiseInputs',note:'Independent random noise · frozen model'},
- {id:'noise-output',title:'The answer can change.',caption:'The original cells start with the same embeddings.',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
+ {id:'noise-output',title:'Predicted survival probability',caption:'',view:'noiseOutputs',note:'Brown · lie down query · one fixed noise draw'},
  {id:'noise-performance',title:'Test with noise.',caption:'With many noise columns, ROC AUC is near 0.5.',view:'noisePerformance',note:'nanoTabPFN · 16 context rows · 2,000 test rows · 64 seeds'},
  {id:'noise-benchmark',title:'Adding noise columns.',caption:'',view:'noiseBenchmark',note:'All models: 16 labeled encounters · 2,000 test rows · 12 seeds'},
  {id:'ts-start',title:'TabPFN-TS.',caption:'TabPFN-TS constructs time features, then calls a pretrained TabPFN regressor.',view:'tsArchitecture',section:'timeseries',note:'Extension · the paper’s TabPFN-v2 method'},
