@@ -54,18 +54,18 @@ body[data-scene="bear-rule"] .visual svg{position:absolute;inset:0;width:100%;he
 body[data-scene="bear-rule"] .stage-foot{height:auto;min-height:30px}
 
 /* Let the noise comparisons use the full slide width beneath a centered heading. */
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1250px;justify-items:center}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .copy{padding:18px 0 0;text-align:center;width:100%}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .copy h1{max-width:none;font-size:clamp(42px,4.5vw,62px);line-height:1.1;letter-spacing:-.035em}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .copy p{display:none}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .visual{max-width:1100px;position:relative;align-self:stretch;height:auto}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .visual svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0}
-body:is([data-scene="noise-benchmark"],[data-scene="noise-output"]) .stage-foot{height:auto;min-height:30px}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1250px;justify-items:center}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .copy{padding:18px 0 0;text-align:center;width:100%}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .copy h1{max-width:none;font-size:clamp(42px,4.5vw,62px);line-height:1.1;letter-spacing:-.035em}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .copy p{display:none}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .visual{max-width:1100px;position:relative;align-self:stretch;height:auto}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .visual svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0}
+body:is([data-section="noise-benchmark"],[data-scene="noise-output"]) .stage-foot{height:auto;min-height:30px}
 
 .context-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px 0 4px;font:17px/1.4 var(--sans);color:var(--muted)}
 .context-controls[hidden]{display:none}
-.context-controls button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px 2px;min-width:35px;font-variant-numeric:tabular-nums}
-.context-controls button[aria-pressed="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+.context-controls [data-context-size]{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px 2px;min-width:35px;font-variant-numeric:tabular-nums}
+.context-controls [aria-current="step"]{color:var(--blue);border-bottom-color:var(--blue)}
 
 /* Keep the target-cell mixture illustration and one caption. */
 body[data-scene="values"] .composition{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0;max-width:1250px;justify-items:center}
@@ -78,3 +78,6 @@ body[data-scene="values"] .visual svg{position:absolute;inset:0;width:100%;heigh
 /* Keep section jumps available during a lecture without adding story steps. */
 .lesson-nav{margin-left:auto}
 .lesson-nav select{font:14px/1.4 var(--sans);border:0;color:var(--muted);padding-block:6px;max-width:190px}
+
+/* Reserve the takeaway height so axes stay pinned across context sizes. */
+body[data-section="noise-benchmark"] .copy h1{font-size:clamp(32px,3.6vw,48px);min-height:2.2em;max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:center}

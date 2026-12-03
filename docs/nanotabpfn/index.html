@@ -7,7 +7,7 @@
   <meta name="description" content="Follow a trained nanoTabPFN through sixteen bear encounters. Change the labels. Add noise columns. Watch the representations and predictions change.">
   <title>nanoTabPFN · POLS 4728</title>
 <link rel="stylesheet" href="../neural-networks/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body data-scene="start">
   <a class="skip" href="#explore">Skip to exploration</a>
@@ -19,9 +19,9 @@
           <div class="copy"><h1 id="headline">nanoTabPFN</h1><p id="caption"></p>
             <div id="context-controls" class="context-controls" role="group" aria-label="Number of labeled context rows" hidden>
               <span>Context rows</span>
-              <button type="button" data-context-size="16" aria-pressed="true">16</button>
-              <button type="button" data-context-size="256" aria-pressed="false">256</button>
-              <button type="button" data-context-size="1024" aria-pressed="false">1,024</button>
+              <span data-context-size="16" aria-current="step">16</span>
+              <span data-context-size="256" aria-current="false">256</span>
+              <span data-context-size="1024" aria-current="false">1,024</span>
             </div>
             <button id="check-reveal" class="text-button" hidden>Show answer</button></div>
           <figure class="visual"><svg id="graphic" role="img" aria-label="Loading the recorded model run" viewBox="0 0 900 620"><title id="graphic-title">Loading the recorded model run.</title></svg></figure>
@@ -31,7 +31,7 @@
       </section>
     </div>
     <section id="explore" class="explore" aria-labelledby="explore-title">
-      <div class="explore-heading"><h2 id="explore-title">Look closer.</h2><p>Change the context labels while keeping the trained model fixed.</p></div>
+      <div class="explore-heading"><h2 id="explore-title">Full nanoTabPFN example</h2><p>Change the context labels while keeping the trained model fixed.</p></div>
       <div class="controls">
         <div class="tabs" aria-label="View"><button data-view="embeddings" aria-pressed="true">Embeddings</button><button data-view="attention" aria-pressed="false">Attention</button><button data-view="values" aria-pressed="false">Values</button></div>
         <label><span class="sr-only">Context labels</span><select id="condition"><option value="shuffled">Shuffled labels</option><option value="flipped">Flipped labels</option><option value="allzero">All-zero labels</option><option value="original">Original labels</option></select></label>
@@ -46,6 +46,6 @@
   <dialog id="methods" aria-labelledby="methods-title"><div class="dialog-top"><h2 id="methods-title">About this model</h2><button id="methods-close" aria-label="Close model information">Close</button></div><div id="methods-content"><p>Model information is loading.</p></div></dialog>
   <div id="tooltip" role="status" hidden></div>
   <noscript><p class="noscript">This lesson needs JavaScript to display recorded tensors. <a href="data/nano-traces.json">Download the recorded data.</a></p></noscript>
-<script type="module" src="app.mjs?v=42"></script>
+<script type="module" src="app.mjs?v=43"></script>
 </body>
 </html>
