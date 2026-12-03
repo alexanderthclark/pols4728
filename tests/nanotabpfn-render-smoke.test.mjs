@@ -94,11 +94,80 @@ test('every story scene renders at start, middle, and end; existing scenes also 
     if (mobile && (scene.view.startsWith('noise') || scene.view.startsWith('ts') || ['informationFlow'].includes(scene.view))) continue;
     const svg = renderScene(data, scene, phase, mobile);
     validSvg(svg, `${scene.id}/phase ${phase}/mobile ${mobile}`);
-    if (scene.view === 'comparison') actualPrediction(svg, scene.condition, 3);
+    if (scene.view === 'comparison' && phase === 1) actualPrediction(svg, scene.condition, 3);
     checked++;
   }
   assert.equal(checked, scenes.length * 3 + scenes.filter(s => !s.view.startsWith('noise') && !s.view.startsWith('ts') && !['informationFlow'].includes(s.view)).length * 3);
   assert.ok(rasterCalls > 0, 'Canvas strips must actually be exercised');
+});
+
+function markedGroup(svg, attribute, value) {
+  const match = svg.match(new RegExp(`<g ${attribute}="${value}">([\\s\\S]*?)<\\/g>`));
+  assert.ok(match, `${attribute}=${value}: missing group`);
+  return match[1];
+}
+
+function coordinateRects(fragment) {
+  return [...fragment.matchAll(/<rect\b[^>]*data-tip="[^"]* · coordinate \d+: [^"]*"[^>]*\/>/g)].map(m => m[0]);
+}
+
+test('label comparisons reveal recorded coordinates, then differences, then the exact prediction', () => {
+  for (const scene of scenes.filter(s => s.view === 'comparison')) {
+    const phases = [0, .3, .5, 1];
+    const renders = phases.map(phase => renderScene(data, scene, phase, false));
+    const rows = renders.map(svg => [0, 1, 2].map(i => coordinateRects(markedGroup(svg, 'data-comparison-row', i))));
+    assert.deepEqual(rows[0].map(row => row.length), [96, 0, 0]);
+    assert.ok(rows[1][1].length > 0 && rows[1][1].length < 96);
+    assert.equal(rows[1][2].length, 0, 'Differences wait for the changed vector');
+    assert.equal(rows[2][1].length, 96);
+    assert.ok(rows[2][2].length > 0 && rows[2][2].length < 96);
+    assert.deepEqual(rows[3].map(row => row.length), [96, 96, 96]);
+
+    const original = data.conditions.original.stages.at(-1).embeddings[19][2];
+    const changed = data.conditions[scene.condition].stages.at(-1).embeddings[19][2];
+    const recorded = [original, changed, original.map((v, i) => changed[i] - v)];
+    for (let i = 0; i < 3; i++) {
+      for (const phaseRows of rows) {
+        assert.deepEqual(phaseRows[i], rows[3][i].slice(0, phaseRows[i].length), 'Reveals preserve exact colors, positions, and coordinate values');
+        phaseRows[i].forEach((rect, j) => assert.ok(rect.includes(`coordinate ${j + 1}: ${recorded[i][j].toFixed(5)}`)));
+      }
+    }
+    for (const svg of renders.slice(0, -1)) assert.doesNotMatch(svg, /data-comparison-prediction="changed"/);
+    const prediction = markedGroup(renders.at(-1), 'data-comparison-prediction', 'changed');
+    actualPrediction(prediction, scene.condition, 3);
+    assert.equal(renderScene(data, scene, .5, false), renders[2], 'Backward scrolling restores the same partial reveal');
+    assert.equal(renderScene(data, scene, 0, false), renders[0]);
+
+    const explorer = renderExplore(data, { view: 'embeddings', condition: scene.condition, query: 3, mobile: false });
+    for (let i = 0; i < 3; i++) assert.equal(markedGroup(explorer, 'data-comparison-row', i), markedGroup(renders.at(-1), 'data-comparison-row', i));
+    assert.equal(markedGroup(explorer, 'data-comparison-prediction', 'changed'), prediction);
+  }
+});
+
+test('changed head output is revealed only after its attention bars reach their measured lengths', () => {
+  const scene = scenes.find(s => s.view === 'attentionComparison');
+  const phases = [0, .3, .5, .65, 1];
+  const renders = phases.map(phase => renderScene(data, scene, phase, false));
+  const output = renders.map(svg => coordinateRects(markedGroup(svg, 'data-attention-output', 'changed')));
+  const bars = renders.map(svg => [...svg.matchAll(/<rect\b[^>]*data-attention-condition="changed"[^>]*\/>/g)].map(m => m[0]));
+  const width = rect => Number(rect.match(/\bwidth="([^"]+)"/)[1]);
+  assert.ok(bars.every(values => values.length === 16));
+  assert.ok(bars[0].every(rect => width(rect) === 0));
+  assert.deepEqual(output.slice(0, 3).map(values => values.length), [0, 0, 0]);
+  assert.ok(output[3].length > 0 && output[3].length < 24);
+  assert.equal(output[4].length, 24);
+  assert.deepEqual(bars[3], bars[4], 'Every source weight is complete before head-output coordinates appear');
+  for (const rects of output) assert.deepEqual(rects, output[4].slice(0, rects.length));
+  for (const rects of bars.slice(0, 3)) for (const rect of rects) assert.doesNotMatch(rect, /data-tip=/, 'Growing bars must not report endpoint values');
+
+  const attention = data.conditions[scene.condition].stages.find(s => s.id === 'block3-row').attention;
+  const weights = attention.weights[2][0][19], values = attention.values[2][0];
+  const expected = values[0].map((_, k) => weights.reduce((sum, weight, i) => sum + weight * values[i][k], 0));
+  output[4].forEach((rect, i) => assert.ok(rect.includes(`coordinate ${i + 1}: ${expected[i].toFixed(5)}`)));
+  const scales = bars[4].map((rect, i) => width(rect) / weights[i]);
+  assert.ok(scales.every(scale => Math.abs(scale - scales[0]) < 1e-9), 'Completed bars retain the exact relative source weights');
+  assert.equal(renderScene(data, scene, .3, false), renders[1]);
+  assert.equal(renderScene(data, scene, 1, false), renders[4]);
 });
 
 test('every explorer condition, view, query, block, and head renders in both geometries', () => {

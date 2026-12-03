@@ -416,3 +416,36 @@ test('animation fixture: reduced motion snaps to the selected measured endpoint'
   assert.equal(graphic.dataset.contextProgress,'1');assert.match(graphic.innerHTML,/1,024 context rows/);
   assert.equal(app.pendingFrames(),0);assert.deepEqual(app.errors,[]);
 });
+
+
+test('section navigation jumps to complete scenes and tracks keyboard and explorer navigation', async () => {
+  const app = await start();
+  const chapter = app.elements.get('chapter');
+  assert.equal(chapter.value, 'start');
+  assert.equal(app.elements.get('scroll-cue').textContent, 'Scroll or use arrow keys');
+  for (const target of ['table', 'shuffle', 'noise', 'ts-start']) {
+    chapter.value = target;
+    chapter.dispatch('change');
+    app.flush();
+    assert.equal(app.document.body.dataset.scene, target);
+    assert.equal(chapter.value, target);
+    assert.equal(app.context.location.hash, '#' + target);
+    assert.equal(app.scrolls.at(-1).behavior, 'smooth');
+    assert.ok(Number(app.elements.get('graphic').dataset.phase) >= .8);
+  }
+  app.key('ArrowUp');
+  assert.equal(app.document.body.dataset.scene, 'noise-benchmark');
+  assert.equal(chapter.value, 'noise');
+  chapter.value = 'explore';
+  chapter.dispatch('change');
+  // The fixture does not dispatch the browser scroll event from scrollIntoView.
+  app.context.scrollTo({ top: app.context.scrollY });
+  app.flush();
+  assert.equal(chapter.value, 'explore');
+  assert.equal(app.context.location.hash, '#explore');
+  chapter.value = 'start';
+  chapter.dispatch('change');
+  app.flush();
+  assert.equal(app.document.body.dataset.scene, 'start');
+  assert.deepEqual(app.errors, []);
+});
