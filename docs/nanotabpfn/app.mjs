@@ -1,7 +1,7 @@
 import '../neural-networks/vendor/katex/katex.min.js';
 import {contextSweepResults} from './data/context-sweep-results.mjs?v=38';
 import {contextSweepSummary,blendContextSummaries} from './noise.mjs?v=38';
-import{scenes}from'./scenes.mjs?v=38';
+import{scenes}from'./scenes.mjs?v=39';
 import{configure,renderScene,renderExplore}from'./render.mjs?v=38';
 import{clamp,escape}from'./math.mjs';
 const $=id=>document.getElementById(id),story=$('story'),graphic=$('graphic'),headline=$('headline'),caption=$('caption');
