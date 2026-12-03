@@ -12,7 +12,7 @@ export const scenes=[
  {id:'attention-product',title:'What does attention multiply?',caption:'The value vectors from eligible source cells.',view:'attentionProduct',note:'Across columns instead: (3 × 3)(3 × 24) = 3 × 24 · per row and head'},
  {id:'residual-update',title:'One complete block.',caption:'',view:'residualBlock',note:'LayerNorm acts on each cell’s 96 coordinates. Each attention module has its own learned projections.'},
  {id:'repeat',title:'',caption:'The table passes through three transformer blocks. Each applies feature attention, row attention, and an MLP.',view:'repeat',note:'Feature attention · row attention · MLP'},
- {id:'decode',title:'Read the four answers.',caption:'A classifier reads each final query-target vector to predict survival.',view:'decode',note:'These vectors began as placeholder embeddings.'},
+ {id:'decode',title:'',caption:'A classifier reads each final query-target vector to predict survival.',view:'decode',note:'These vectors began as placeholder embeddings.'},
  {id:'shuffle',title:'Shuffle the labels.',caption:'In-context learning: change the evidence; keep the trained parameters fixed.',view:'intervention',condition:'shuffled',note:'The number of survivors stays the same'},
  {id:'embeddings',title:'The final vector changes.',caption:'Follow the same query through both runs.',view:'comparison',condition:'shuffled',note:'Brown bear · lie down'},
  {id:'flip',title:'Reverse the labels.',caption:'Same encounters. Opposite outcomes.',view:'comparison',condition:'flipped',note:'The network weights stay fixed'},
