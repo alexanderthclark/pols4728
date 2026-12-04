@@ -75,7 +75,8 @@ export function createIntuitionScenes({m, line, rect, C}) {
       +label('The upper west side is',54,340,30,ink,'start')
       +sentenceLine('a taco bell ','.',54,381)
       +label('A place where something is scarce',54,437,23,teal,'start')+'</g>'
-      +label('The spelling alone does not choose the sense.',320,518,23,muted);
+      +label('Both uses of “desert” start with the same',320,501,23,muted)
+      +label('token ID and lookup embedding.',320,530,23,muted);
   }
   function sharedLookup(t) {
     const routes=[[[160,176],[160,218],[265,258]],[[480,176],[480,218],[375,258]]];
@@ -200,12 +201,12 @@ export function createIntuitionScenes({m, line, rect, C}) {
       detail:'<span data-math="S"></span> selects tokens with one-hot rows; <span data-math="W"></span> is the learned embedding table; <span data-math="P"></span> adds position information. One block is shown; normalization is omitted.',
       visual:'The residual stream carries token vectors forward while each branch adds an update.',draw:residualOverview},
     {id:'desert-senses',part:'Before attention · Meaning in context',label:'',title:'The same word, used differently.',
-      caption:'At initialization, each “desert” token has the same lookup embedding. Its vector does not yet include the surrounding words that distinguish the two senses.',
+      caption:'Both uses of “desert” start with the same token ID and lookup embedding. The lookup vector does not yet include the surrounding words that distinguish the two senses.',
       equation:'X_0=SW+P',
-      detail:'Adding position can make the rows different, but does not mix in neighboring words.',
+      detail:'Treat “desert” as one token here. Adding position can make the rows different, but does not mix in neighboring words.',
       visual:'Both complete sentences contain desert, with a different intended sense in each.',quotes:DESERT_EXAMPLES,draw:sameWord,discretePhases:true},
     {id:'desert-lookup',part:'Before attention · Meaning in context',label:'',title:'The lookup starts the same way.',
-      caption:'The same token selects the same learned embedding vector in either sentence. That lookup alone does not select the sense of this occurrence.',
+      caption:'The same token ID selects the same learned embedding vector in either sentence. That lookup alone does not select the sense of this occurrence.',
       equation:'e_{\\mathrm{desert}}',
       detail:'Treat “desert” as one token here. The lookup vector is shared; full input rows can differ because position information is added. Models may also normalize or otherwise process those rows.',
       visual:'Both occurrences select one shared lookup row; position information is a separate input.',draw:sharedLookup},

@@ -1,9 +1,9 @@
-import {createIntuitionScenes} from './intuition-scenes.mjs?v=visual-polish-38';
+import {createIntuitionScenes} from './intuition-scenes.mjs?v=architecture-binary-40';
 import {createShapScenes} from './shap-scenes.mjs?v=visual-polish-38';
 import {createGuidedTrainedScenes} from './trained-tour-scenes.mjs?v=visual-polish-38';
 import {buildExplorer} from './trained-explorer.mjs?v=visual-polish-38';
-import {createSocksScenes} from './socks-scenes.mjs?v=pooling-purpose-39';
-import {createExtensionScenes,createDecoderScenes} from './extension-scenes.mjs?v=visual-polish-38';
+import {createSocksScenes} from './socks-scenes.mjs?v=architecture-binary-40';
+import {createExtensionScenes,createDecoderScenes} from './extension-scenes.mjs?v=architecture-binary-40';
 import {createSentenceScenes} from './sentence-scenes.mjs?v=visual-polish-38';
 
 const C={ink:'#242424',blue:'#234e70',rust:'#a54f32',teal:'#007f73',purple:'#7b4f9d',muted:'#606060',rule:'#dededb'};

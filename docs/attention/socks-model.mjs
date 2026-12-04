@@ -25,8 +25,8 @@ export function socksPattern(a, b, { reverse = false } = {}) {
   const coefficient = contrast === 0 ? null : 1 / (2 * contrast);
   return {
     A, U, pooled, coefficient,
-    prediction: coefficient === null ? null : coefficient * pooled - .5,
-    originalPrediction: 2 * pooled - .5,
+    prediction: coefficient === null ? null : coefficient * pooled + .5,
+    originalPrediction: 2 * pooled + .5,
     columnSums: [A[0][0] + A[1][0], A[0][1] + A[1][1]],
   };
 }
@@ -56,9 +56,10 @@ export function socksAttention({ reverse = false, position = true, uniform = fal
   const deltaX = matmul(U, SOCKS_WO);
   const updatedX = X.map((row, i) => row.map((value, j) => value + deltaX[i][j]));
   const pooled = (U[0][0] + U[1][0]) / 2;
-  const prediction = 2 * pooled - .5;
-  // In the default bidirectional construction, the readout gives 0 for
-  // socks→shoes and -1 for shoes→socks. Causal masking changes those outputs.
+  const prediction = 2 * pooled + .5;
+  // In the default bidirectional construction, this chosen linear regression
+  // head gives 1 for socks→shoes and 0 for shoes→socks. Causal masking changes
+  // those scores; the head is not a calibrated probability or bounded output.
   // No residual is needed for the readout: the original position mean is zero.
   return { tokens, X, Q, K, S, maskedScores, A, V, U, AX, deltaX, updatedX, pooled, prediction };
 }

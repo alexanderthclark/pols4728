@@ -48,9 +48,13 @@ the same scene order. The former thirteen-scene film
 classifier has been removed from the live route, navigation, and reading
 version. Its source modules and arithmetic tests remain as an archived example.
 
-Twenty socks-and-shoes scenes are part of the main scroll sequence.
-The first thirteen
-establish the target, show why identity pooling loses order, add explicit position,
+Twenty-one socks-and-shoes scenes are part of the main scroll sequence.
+The architecture is introduced upfront: an attention-only encoder, mean pooling,
+and a linear regression head. Its binary targets are 1 for socks before shoes
+and 0 for shoes before socks. The head produces a regression score, not a
+probability; there is no sigmoid or softmax at the readout.
+The first fourteen scenes
+establish this architecture and target, show why identity pooling loses order, add explicit position,
 show that both full input means still equal [1/2,1/2,0],
 and motivate a chosen retrieval: shoes looks for socks and reads their position.
 The query/key choice explicitly sets d_k=1: WQ and WK are 3×1, while Q and K
@@ -61,19 +65,19 @@ a task readout, order reversal, and ablations complete the calculation.
 Two takeaway scenes then make the non-uniqueness explicit. For socks-first
 A=[[a,1-a],[b,1-b]], position values [1,-1] give pooled h=a+b-1. Reversing
 identities swaps both rows and columns of A, giving -h. Any a+b != 1 separates
-the two orders; a shared recalibrated readout h_current/[2(a+b-1)]-1/2 recovers
-0 and -1. The original readout works exactly when a+b=1.25. Equal column totals
+the two orders; a shared recalibrated readout h_current/[2(a+b-1)]+1/2 recovers
+1 and 0. The original readout works exactly when a+b=1.25. Equal column totals
 (the doubly stochastic family a+b=1) erase the signal, including identity, swap,
 uniform attention, and balanced selective mixing. Biased identical rows can
 work, so rank and invertibility are not the criterion. The scroll shows three
 successful patterns and four failures; the complete-text explanation derives
 the condition and its realization by one-dimensional identity-only Q/K maps.
 
-Five extension scenes keep the same classification task. They generalize scalar
+Five extension scenes keep the same binary-target regression task. They generalize scalar
 query/key products to vector dot products, project an attention output back to
 representation width, add that update, and pool the updated residual rows. Their
-means are [1/2,1/2,1/4] and [1/2,1/2,-1/4]; the shared readout 2*r_3-1/2
-recovers 0 and -1. A final summary closes the classification calculation before
+means are [1/2,1/2,1/4] and [1/2,1/2,-1/4]; the shared readout 2*r_3+1/2
+recovers 1 and 0. A final summary closes the regression calculation before
 the encoder notebook. The three causal-mask scenes retain their calculations in
 the later optional decoder section. The former seventeen-scene four-token
 restart remains removed.
@@ -262,17 +266,18 @@ choose fixed position vectors supported on the third coordinate for this example
 token embeddings have zero in that coordinate. Position is +1 in the first slot
 and -1 in the second. Fixed projections read
 q=shoes, k=log(3)*socks, and v=position. Thus shoes allocates 75% to socks and
-25% to itself; socks allocates 50% to each. With U=AV and readout
-2*mean(U)-0.5, the predictions are 0 for socks→shoes and -1 for shoes→socks.
+25% to itself; socks allocates 50% to each. With U=AV and the linear regression head
+2*mean(U)+0.5, the scores are 1 for socks→shoes and 0 for shoes→socks.
+These match the binary targets; they are not probability estimates.
 No causal mask, feed-forward network, residual, or normalization is needed for
 the initial constructed task. The parameters are chosen, not trained. The later
 update illustration uses WO=[0,0,1], producing deltaX=[[0,0,0],[0,0,0.5]]
 for socks first. The original third coordinate of shoes changes from -1 to -0.5;
 the updated feature is no longer simply the original position indicator.
 Pooling X' gives [1/2,1/2,1/4] for socks first and [1/2,1/2,-1/4] for
-shoes first. The readout 2*r_3-1/2 reproduces the same targets because the
+shoes first. The readout 2*r_3+1/2 reproduces the same targets because the
 original position coordinate has zero mean in both orders.
-Removing position or intervening with uniform attention yields -0.5 for both.
+Removing position or intervening with uniform attention yields +0.5 for both.
 
 The matching preferences survive the swap because Q/K intentionally ignore
 position. This is not a claim that token permutations always conjugate A when
@@ -299,7 +304,7 @@ hash link opens that disclosure automatically.
 `intuition-scenes.mjs` introduces meaning in context; `sentence-scenes.mjs`
 supplies the schematic; `trained-tour-scenes.mjs` displays measured results, `shap-scenes.mjs` inserts
 the exact Shapley explanation after the original predictions; and
-`socks-scenes.mjs` plus `createExtensionScenes` supply the full classifier
+`socks-scenes.mjs` plus `createExtensionScenes` supply the full binary-target regression
 example. `createDecoderScenes` preserves the three causal-mask scenes separately.
 `interpretation-scenes.mjs` is archived and is not imported by the live app. Hash links offer shortcuts; scrolling reaches every main scene. Opening the
 optional decoder section exposes its own three-scene scroll sequence. It derives

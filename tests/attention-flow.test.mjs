@@ -24,7 +24,13 @@ const mainScenes = () => [...createSocksScenes(drawing), ...createExtensionScene
 
 test('the classification route compares pooling before attention and after the residual update', () => {
   const scenes = mainScenes();
-  assert.equal(scenes.length, 20);
+  assert.equal(scenes.length, 21);
+  assert.equal(scenes[1].id, 'socks-architecture', 'the full model follows the target definition');
+  assert.equal(scenes[2].id, 'socks-lookup-pooling', 'pooling is motivated after the model is introduced');
+  const architecture = scenes[1].draw(1);
+  assert.match(architecture, /attention[ -]only/i);
+  assert.match(architecture, /mean pooling/i);
+  assert.match(architecture, /linear regression/i);
   const positionIndex = scenes.findIndex(scene => scene.equation === 'X=E+P');
   assert.ok(positionIndex >= 0, 'the full positional input is introduced');
   assert.equal(scenes[positionIndex + 1].id, 'socks-position-pooling');
