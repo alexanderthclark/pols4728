@@ -135,6 +135,7 @@
 .head-explorer{margin:0}
 .head-explorer>summary{font:400 clamp(25px,3vw,34px)/1.3 var(--serif);letter-spacing:-.025em}
 .trained-weight-details{max-width:50rem;margin:1rem auto 0}
+#mechanics-story[data-scene-id="socks-many-solutions"] .detail{font-size:12px;line-height:1.45}
 @media(max-width:760px){
  .stage-top>a{display:none}
  .lesson-heading{display:flex;align-items:center;gap:12px;margin-bottom:4px}
