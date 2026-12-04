@@ -1,4 +1,4 @@
-import {createIntuitionScenes} from './intuition-scenes.mjs?v=architecture-binary-40';
+import {createIntuitionScenes} from './intuition-scenes.mjs?v=general-first-43';
 import {createShapScenes} from './shap-scenes.mjs?v=visual-polish-38';
 import {createGuidedTrainedScenes} from './trained-tour-scenes.mjs?v=visual-polish-38';
 import {buildExplorer} from './trained-explorer.mjs?v=visual-polish-38';
@@ -32,7 +32,7 @@ const coreScenes=createSentenceScenes(drawing);
 const mechanicsScenes=[...createSocksScenes(drawing),...createExtensionScenes(drawing)];
 const decoderScenes=createDecoderScenes(drawing);
 const projectionNotation=document.querySelector('#projection-notation-body');
-projectionNotation.innerHTML=intuitionScenes.find(scene=>scene.id==='learned-maps').detail;
+projectionNotation.innerHTML=intuitionScenes.find(scene=>scene.id==='learned-maps').notation;
 renderMathNodes(projectionNotation);
 // The complete text remains available independently of visual scene changes.
 const transcript=scenes=>scenes.map((s,i)=>`<section>${s.title?`<h3>${i+1}. ${s.title}</h3>`:""}${s.caption?`<p>${s.caption}</p>`:""}${(s.quotes||[]).map(q=>`<blockquote><p>${esc(q.text)}</p><cite>${esc(q.reading)}</cite></blockquote>`).join('')}${s.equation?`<div class="transcript-eq">${tex(s.equation)}</div>`:""}${s.detail?`<p>${s.detail}</p>`:""}${s.visual?`<p>${esc(s.visual)}</p>`:''}${s.reading||''}</section>`).join('');

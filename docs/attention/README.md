@@ -13,12 +13,12 @@ comparison emphasizes that initial rows do not yet incorporate surrounding words
 position can make the two rows different without contextualizing their meaning. They distinguish a
 shared token lookup vector from positional information and context-dependent
 updates. These are conceptual diagrams, not measured sense disambiguation or
-attention weights. Two further scenes separate learned W_Q, W_K, W_V, W_O
-from computed Q, K, V, and A(X), then follow repeated attention and MLP
-updates to the running token vectors. Q/K determines this head’s attention
-pattern; V/O transforms the mixed content. Parameters are fixed during
-inference and generally differ across heads and layers; the attention weights
-are computed from the current input representations. Refinement need not
+attention weights. Two further scenes show how the same learned rule can produce different
+attention matrices A(X), then follow repeated attention and MLP updates to
+the running token vectors. Parameters are fixed during inference; attention
+weights are computed from the current input representations. Query/key
+projections appear only after the socks-and-shoes argument establishes which
+attention matrices work; dimensions remain available in an optional disclosure. Refinement need not
 mean monotonic improvement: an update can revise or cancel a feature.
 Scrolling then enters the complete socks-and-shoes construction and its encoder
 notebook bridge. All Infinite Jest material follows together: the seven-scene
