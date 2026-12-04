@@ -162,6 +162,7 @@ test('balanced column totals erase the order signal beyond identity and uniform 
     for (const reverse of [false, true]) {
       const result = socksPattern(a, b, { reverse });
       close(result.pooled, 0);
+      close((result.U[0][0] + result.U[1][0]) / 2, 0);
       result.columnSums.forEach(sum => close(sum, 1));
       assert.equal(result.coefficient, null);
       assert.equal(result.prediction, null);
@@ -177,6 +178,11 @@ test('unequal column totals separate both orders even with identical attention r
     // Independently sum the destination mixtures of the two position values.
     close(forward.pooled, ((a - (1 - a)) + (b - (1 - b))) / 2);
     close(reverse.pooled, -forward.pooled);
+    for (const model of [forward, reverse]) {
+      const pooledOutputs = (model.U[0][0] + model.U[1][0]) / 2;
+      close(pooledOutputs, model.pooled);
+      close(pooledOutputs, (model.columnSums[0] - model.columnSums[1]) / 2);
+    }
     close(forward.prediction, 1);
     close(reverse.prediction, 0);
     close(forward.coefficient, reverse.coefficient);

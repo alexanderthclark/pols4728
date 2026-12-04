@@ -48,30 +48,35 @@ the same scene order. The former thirteen-scene film
 classifier has been removed from the live route, navigation, and reading
 version. Its source modules and arithmetic tests remain as an archived example.
 
-Twenty-one socks-and-shoes scenes are part of the main scroll sequence.
+Twenty-five socks-and-shoes scenes are part of the main scroll sequence.
 The architecture is introduced upfront: an attention-only encoder, mean pooling,
 and a linear regression head. Its binary targets are 1 for socks before shoes
 and 0 for shoes before socks. The head produces a regression score, not a
 probability; there is no sigmoid or softmax at the readout.
-The first fourteen scenes
-establish this architecture and target, show why identity pooling loses order, add explicit position,
-show that both full input means still equal [1/2,1/2,0],
-and motivate a chosen retrieval: shoes looks for socks and reads their position.
-The query/key choice explicitly sets d_k=1: WQ and WK are 3×1, while Q and K
-are 2×1. This width is an architecture choice; the map entries are parameters.
-Fixed query/key/value maps implement that rule; softmax, left multiplication,
-a task readout, order reversal, and ablations complete the calculation.
 
-Two takeaway scenes then make the non-uniqueness explicit. For socks-first
-A=[[a,1-a],[b,1-b]], position values [1,-1] give pooled h=a+b-1. Reversing
-identities swaps both rows and columns of A, giving -h. Any a+b != 1 separates
-the two orders; a shared recalibrated readout h_current/[2(a+b-1)]+1/2 recovers
-1 and 0. The original readout works exactly when a+b=1.25. Equal column totals
-(the doubly stochastic family a+b=1) erase the signal, including identity, swap,
-uniform attention, and balanced selective mixing. Biased identical rows can
-work, so rank and invertibility are not the criterion. The scroll shows three
-successful patterns and four failures; the complete-text explanation derives
-the condition and its realization by one-dimensional identity-only Q/K maps.
+The first five scenes establish the target and architecture, show why unchanged
+lookup rows lose order in their mean, add position, and show that both full input
+means still equal [1/2,1/2,0]. Three symbolic scenes then leave the attention weights
+general: A(X)=[[a,1-a],[b,1-b]], with values [1,-1]. Multiplying and pooling gives
+a+b-1. We explicitly restrict matching to token identity; swapping both attention
+axes produces -(a+b-1) for the reverse order. Thus the two inputs can be separated
+exactly when a+b != 1. This is not claimed for arbitrary position-sensitive A(X).
+
+The next two scenes apply that result before choosing Q/K maps. Equal column totals
+(the doubly stochastic family a+b=1) erase the signal: identity, uniform attention,
+a pure swap, and balanced selective mixing all fail. Unequal column totals can
+work; the same readout u_bar/[2(a+b-1)]+1/2 recovers both targets. Identical biased
+rows can work too, so invertibility is not the criterion. Each pattern has its own
+readout, held fixed between its forward/reverse inputs.
+
+Only after those conditions are established do we solve backward for the learned
+maps. A symbolic scroll scene derives an identity-only Q/K realization of every
+strictly positive two-token attention matrix: WQ=[logit(a),logit(b),0]^T and
+WK=[1,0,0]^T. Softmax converts their score rows to the chosen weights. The numerical
+choice a=1/2,b=3/4 then illustrates one successful solution, with an equivalent
+rescaling of Q/K. Fixed maps, softmax, left multiplication, the task readout,
+order reversal, and ablations complete this concrete calculation. The original
+readout works exactly when a+b=1.25; exact zero/one weights are softmax limits.
 
 Five extension scenes keep the same binary-target regression task. They generalize scalar
 query/key products to vector dot products, project an attention output back to
