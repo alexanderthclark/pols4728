@@ -110,12 +110,13 @@ export function createGeneralSocksScenes({m,text,line,rect,C}) {
   }
 
   return [
-    {id:'socks-general-weights',viewBox:'0 0 640 540',part:'02 · Which attention patterns work?',label:'Keep the attention weights general',title:'Start with a general attention matrix.',
-      caption:'For socks first, write the attention matrix as A(X). Its two rows assign nonnegative weights to the socks and shoes sources, with each row summing to one. The values carry the fixed positions +1 and −1.',
+    {id:'socks-general-weights',viewBox:'0 0 640 540',part:'02 · Which attention patterns work?',label:'Keep the attention weights general',title:'Leave the attention weights open.',
+      caption:'Our chosen value map reads only slot position: one scalar per token. That makes V a 2 × 1 matrix, unchanged when the tokens reverse. Leave the attention weights a and b symbolic.',
       equation:'A(X)='+matrix+',\\qquad V='+values+',\\qquad 0\\leq a,b\\leq1',
       detail:'Rows name the destination token and columns name the source token. Thus a is how much the socks destination reads from socks, while b is how much the shoes destination reads from socks. The remaining weight in each row goes to shoes. We impose an identity-based matching rule: the preference attached to each destination–source pair follows those token identities when their order changes. This is a particular construction for the function A(X), not a property of every input-dependent attention matrix. No numerical attention weights or query/key maps have been chosen. Finite unmasked softmax gives strictly interior weights; zero and one can be treated as limiting cases. The position values stay attached to slots: the first value is +1 and the second is −1 in either order.',
       visual:'Scroll highlights each destination row and its sum, then shows the nonnegativity condition. Source columns and destination rows are labeled by token identity; the fixed position-value column sits alongside the matrix.',
-      stage:stage('Let matching follow token identity and let values carry position. Keep the two attention weights symbolic.'),draw:weights,discretePhases:true},
+      reading:'<p>We have fixed <span data-math="W_V=[0,0,1]^\\top"></span>, so <span data-math="V=XW_V=[1,-1]^\\top"></span> in either order. This map discards the token-identity coordinates. Values generally depend on the input; their invariance here follows from this choice. The embedding table, value map, and output map are separate matrices.</p>',
+      stage:stage('Our chosen value map reads only slot position: one scalar per token. That makes V a 2 × 1 matrix, unchanged when the tokens reverse.'),draw:weights,discretePhases:true},
     {id:'socks-general-pooling',viewBox:'0 0 640 540',part:'02 · Which attention patterns work?',label:'Compute before choosing numbers',title:'Mix positions, then average outputs.',
       caption:'Multiply the attention matrix by the position values. The socks destination receives 2a−1, and the shoes destination receives 2b−1. Their mean is a+b−1.',
       equation:'U=A(X)V=\\begin{bmatrix}2a-1\\\\2b-1\\end{bmatrix},\\qquad\\bar u=a+b-1',

@@ -52,7 +52,12 @@ Twenty-five socks-and-shoes scenes are part of the main scroll sequence.
 The architecture is introduced upfront: an attention-only encoder, mean pooling,
 and a linear regression head. Its binary targets are 1 for socks before shoes
 and 0 for shoes before socks. The head produces a regression score, not a
-probability; there is no sigmoid or softmax at the readout.
+probability; there is no sigmoid or softmax at the readout. The architecture
+slide explicitly identifies this as a restricted, hand-built construction: fixed
+embeddings, a one-dimensional value map that reads only position, and matching
+restricted to token identity. Attention weights remain symbolic within those
+choices; the output map and readout are chosen later. The first symbolic-matrix
+scene explains why V is 2×1 and unchanged under token reversal here.
 
 The first five scenes establish the target and architecture, show why unchanged
 lookup rows lose order in their mean, add position, and show that both full input
