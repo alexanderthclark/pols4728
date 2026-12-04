@@ -300,7 +300,7 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
   }
   return [
     {part:'01 · Why order matters',label:'Begin with a small task',title:'Socks before shoes.',caption:'The target is one for “socks, shoes” and zero for the reversed order. The items are identical; their order changes the target.',equation:'[\\text{socks},\\text{shoes}]\\;\\longmapsto\\;1',detail:'This is a deliberately small construction. We will choose every weight and compute every output; nothing here is a claim about a pretrained model.',visual:'Scroll to exchange the two items while their positions stay fixed.',stage:stage("The target is 1 for socks before shoes and 0 for shoes before socks."),draw:task},
-    {id:'socks-architecture',part:'01 · Why order matters',label:'',title:'Fix the prediction architecture.',
+    {id:'socks-architecture',viewBox:'110 0 420 550',part:'01 · Why order matters',label:'',title:'Fix the prediction architecture.',
       caption:'Attention transforms the token rows; mean pooling sends one vector to the same linear regression head for either order.',
       equation:'H=F_{\\theta}(X),\\qquad r=\\tfrac12(h_1+h_2),\\qquad\\hat y=b+r\\beta',
       detail:'The attention-only encoder contains attention blocks, with no MLP or normalization in this construction. Its output H has one row per token; only their mean r reaches the prediction head. The head regresses directly on targets 1 and 0, so its output is a score rather than a calibrated probability. Encoder parameters and the readout are shared across both orders. We first calculate a single head’s scalar output U, then add its projected update to the residual stream and show the equivalent readout from those updated rows.',

@@ -2,7 +2,7 @@ import {createIntuitionScenes} from './intuition-scenes.mjs?v=architecture-binar
 import {createShapScenes} from './shap-scenes.mjs?v=visual-polish-38';
 import {createGuidedTrainedScenes} from './trained-tour-scenes.mjs?v=visual-polish-38';
 import {buildExplorer} from './trained-explorer.mjs?v=visual-polish-38';
-import {createSocksScenes} from './socks-scenes.mjs?v=architecture-binary-40';
+import {createSocksScenes} from './socks-scenes.mjs?v=architecture-binary-41';
 import {createExtensionScenes,createDecoderScenes} from './extension-scenes.mjs?v=architecture-binary-40';
 import {createSentenceScenes} from './sentence-scenes.mjs?v=visual-polish-38';
 
@@ -43,6 +43,7 @@ function makeStory(id,prefix,scenes){
  const story=document.querySelector('#'+id);
  const field=name=>document.getElementById(prefix+name);
  const svg=field('diagram');
+ const defaultViewBox=svg.getAttribute('viewBox');
  story.style.height=`${(scenes.length+1)*100}svh`;
  let last=-1;
  return function renderStory(){
@@ -56,6 +57,7 @@ function makeStory(id,prefix,scenes){
  if(last!==index){
   const display={...s,...s.stage};
   story.dataset.sceneId=s.id||'';
+  svg.setAttribute('viewBox',s.viewBox||defaultViewBox);
   story.dataset.hasNarration=String(Boolean(display.title||display.caption||display.equation||display.detail));
   field('chapter').textContent=s.part;
   field('counter').textContent=`${index+1} / ${scenes.length}`;
