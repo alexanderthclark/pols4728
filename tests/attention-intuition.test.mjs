@@ -41,3 +41,17 @@ test('intuition scenes render strict mathematics and reverse their scroll-driven
     assert.equal(scene.draw(0),initial,scene.id);
   }
 });
+
+test('reduced motion preserves both learned-map input phases without continuous animation',()=>{
+  const scene=createIntuitionScenes(drawing).find(scene=>scene.id==='learned-maps');
+  assert.equal(scene.discretePhases,true);
+  const reduced={reducedMotion:true};
+  const first=scene.draw(.05,reduced);
+  const second=scene.draw(.55,reduced);
+  for(const t of [.05,.2,.45]) assert.equal(scene.draw(t,reduced),first);
+  for(const t of [.55,.8,.95]) assert.equal(scene.draw(t,reduced),second);
+  assert.notEqual(second,first,'the active input still changes between phases');
+  assert.equal(scene.draw(.2,reduced),first,'scrolling backward restores the first phase');
+  assert.notEqual(scene.draw(.05,{reducedMotion:false}),scene.draw(.2,{reducedMotion:false}),
+    'normal motion still animates within a phase');
+});

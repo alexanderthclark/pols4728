@@ -121,7 +121,7 @@ export function createIntuitionScenes({m, line, rect, C}) {
     return out;
   }
 
-  function learnedMaps(t) {
+  function learnedMaps(t,{reducedMotion=false}={}) {
     const active=clamp(t)<.5?0:1;
     let out=label('Attention is recomputed for each input.',320,30,26,ink)
       +box(173,205,294,90,blue,'#fff',2)
@@ -138,7 +138,7 @@ export function createIntuitionScenes({m, line, rect, C}) {
         +path(route,selected?color:rule,selected?2:1.3)
         +path(write,selected?color:rule,selected?2:1.3)
         +math(`A(X_${sub})`,x,387,260,66,36,selected?color:muted);
-      if(selected){
+      if(selected&&!reducedMotion){
         const local=clamp(t*2-i),points=local<.5?route:write;
         if(local>0&&local<1)out+=dot(...pointOnPath(points,ease((local% .5)*2)),color);
       }
