@@ -13,12 +13,12 @@ comparison emphasizes that initial rows do not yet incorporate surrounding words
 position can make the two rows different without contextualizing their meaning. They distinguish a
 shared token lookup vector from positional information and context-dependent
 updates. These are conceptual diagrams, not measured sense disambiguation or
-attention weights. Two further scenes separate learned W_Q, W_K, W_V, W_O
-from computed Q, K, V, and A(X), then follow repeated attention and MLP
-updates to the running token vectors. Q/K determines this head’s attention
-pattern; V/O transforms the mixed content. Parameters are fixed during
-inference and generally differ across heads and layers; the attention weights
-are computed from the current input representations. Refinement need not
+attention weights. Two further scenes show how the same learned rule can produce different
+attention matrices A(X), then follow repeated attention and MLP updates to
+the running token vectors. Parameters are fixed during inference; attention
+weights are computed from the current input representations. Query/key
+projections appear only after the socks-and-shoes argument establishes which
+attention matrices work; dimensions remain available in an optional disclosure. Refinement need not
 mean monotonic improvement: an update can revise or cancel a feature.
 Scrolling then enters the complete socks-and-shoes construction and its encoder
 notebook bridge. All Infinite Jest material follows together: the seven-scene
@@ -48,32 +48,49 @@ the same scene order. The former thirteen-scene film
 classifier has been removed from the live route, navigation, and reading
 version. Its source modules and arithmetic tests remain as an archived example.
 
-Twenty socks-and-shoes scenes are part of the main scroll sequence.
-The first thirteen
-establish the target, show why identity pooling loses order, add explicit position,
-show that both full input means still equal [1/2,1/2,0],
-and motivate a chosen retrieval: shoes looks for socks and reads their position.
-The query/key choice explicitly sets d_k=1: WQ and WK are 3×1, while Q and K
-are 2×1. This width is an architecture choice; the map entries are parameters.
-Fixed query/key/value maps implement that rule; softmax, left multiplication,
-a task readout, order reversal, and ablations complete the calculation.
+Twenty-five socks-and-shoes scenes are part of the main scroll sequence.
+The architecture is introduced upfront: an attention-only encoder, mean pooling,
+and a linear regression head. Its binary targets are 1 for socks before shoes
+and 0 for shoes before socks. The head produces a regression score, not a
+probability; there is no sigmoid or softmax at the readout. The architecture
+slide explicitly identifies this as a restricted, hand-built construction: fixed
+embeddings, a one-dimensional value map that reads only position, and matching
+restricted to the identities of the reading and source tokens, regardless of
+position. The slide explains that shoes gives socks the same weight in either
+order, while a general transformer can use token and positional information in
+both matching and values. Attention weights remain symbolic within those
+choices; the output map and readout are chosen later. The first symbolic-matrix
+scene explains why V is 2×1 and unchanged under token reversal here.
 
-Two takeaway scenes then make the non-uniqueness explicit. For socks-first
-A=[[a,1-a],[b,1-b]], position values [1,-1] give pooled h=a+b-1. Reversing
-identities swaps both rows and columns of A, giving -h. Any a+b != 1 separates
-the two orders; a shared recalibrated readout h_current/[2(a+b-1)]-1/2 recovers
-0 and -1. The original readout works exactly when a+b=1.25. Equal column totals
-(the doubly stochastic family a+b=1) erase the signal, including identity, swap,
-uniform attention, and balanced selective mixing. Biased identical rows can
-work, so rank and invertibility are not the criterion. The scroll shows three
-successful patterns and four failures; the complete-text explanation derives
-the condition and its realization by one-dimensional identity-only Q/K maps.
+The first five scenes establish the target and architecture, show why unchanged
+lookup rows lose order in their mean, add position, and show that both full input
+means still equal [1/2,1/2,0]. Three symbolic scenes then leave the attention weights
+general: A(X)=[[a,1-a],[b,1-b]], with values [1,-1]. Multiplying and pooling gives
+a+b-1. We explicitly restrict matching to token identity; swapping both attention
+axes produces -(a+b-1) for the reverse order. Thus the two inputs can be separated
+exactly when a+b != 1. This is not claimed for arbitrary position-sensitive A(X).
 
-Five extension scenes keep the same classification task. They generalize scalar
+The next two scenes apply that result before choosing Q/K maps. Equal column totals
+(the doubly stochastic family a+b=1) erase the signal: identity, uniform attention,
+a pure swap, and balanced selective mixing all fail. Unequal column totals can
+work; the same readout u_bar/[2(a+b-1)]+1/2 recovers both targets. Identical biased
+rows can work too, so invertibility is not the criterion. Each pattern has its own
+readout, held fixed between its forward/reverse inputs.
+
+Only after those conditions are established do we solve backward for the learned
+maps. A symbolic scroll scene derives an identity-only Q/K realization of every
+strictly positive two-token attention matrix: WQ=[logit(a),logit(b),0]^T and
+WK=[1,0,0]^T. Softmax converts their score rows to the chosen weights. The numerical
+choice a=1/2,b=3/4 then illustrates one successful solution, with an equivalent
+rescaling of Q/K. Fixed maps, softmax, left multiplication, the task readout,
+order reversal, and ablations complete this concrete calculation. The original
+readout works exactly when a+b=1.25; exact zero/one weights are softmax limits.
+
+Five extension scenes keep the same binary-target regression task. They generalize scalar
 query/key products to vector dot products, project an attention output back to
 representation width, add that update, and pool the updated residual rows. Their
-means are [1/2,1/2,1/4] and [1/2,1/2,-1/4]; the shared readout 2*r_3-1/2
-recovers 0 and -1. A final summary closes the classification calculation before
+means are [1/2,1/2,1/4] and [1/2,1/2,-1/4]; the shared readout 2*r_3+1/2
+recovers 1 and 0. A final summary closes the regression calculation before
 the encoder notebook. The three causal-mask scenes retain their calculations in
 the later optional decoder section. The former seventeen-scene four-token
 restart remains removed.
@@ -262,17 +279,18 @@ choose fixed position vectors supported on the third coordinate for this example
 token embeddings have zero in that coordinate. Position is +1 in the first slot
 and -1 in the second. Fixed projections read
 q=shoes, k=log(3)*socks, and v=position. Thus shoes allocates 75% to socks and
-25% to itself; socks allocates 50% to each. With U=AV and readout
-2*mean(U)-0.5, the predictions are 0 for socks→shoes and -1 for shoes→socks.
+25% to itself; socks allocates 50% to each. With U=AV and the linear regression head
+2*mean(U)+0.5, the scores are 1 for socks→shoes and 0 for shoes→socks.
+These match the binary targets; they are not probability estimates.
 No causal mask, feed-forward network, residual, or normalization is needed for
 the initial constructed task. The parameters are chosen, not trained. The later
 update illustration uses WO=[0,0,1], producing deltaX=[[0,0,0],[0,0,0.5]]
 for socks first. The original third coordinate of shoes changes from -1 to -0.5;
 the updated feature is no longer simply the original position indicator.
 Pooling X' gives [1/2,1/2,1/4] for socks first and [1/2,1/2,-1/4] for
-shoes first. The readout 2*r_3-1/2 reproduces the same targets because the
+shoes first. The readout 2*r_3+1/2 reproduces the same targets because the
 original position coordinate has zero mean in both orders.
-Removing position or intervening with uniform attention yields -0.5 for both.
+Removing position or intervening with uniform attention yields +0.5 for both.
 
 The matching preferences survive the swap because Q/K intentionally ignore
 position. This is not a claim that token permutations always conjugate A when
@@ -299,14 +317,20 @@ hash link opens that disclosure automatically.
 `intuition-scenes.mjs` introduces meaning in context; `sentence-scenes.mjs`
 supplies the schematic; `trained-tour-scenes.mjs` displays measured results, `shap-scenes.mjs` inserts
 the exact Shapley explanation after the original predictions; and
-`socks-scenes.mjs` plus `createExtensionScenes` supply the full classifier
+`socks-scenes.mjs` plus `createExtensionScenes` supply the full binary-target regression
 example. `createDecoderScenes` preserves the three causal-mask scenes separately.
 `interpretation-scenes.mjs` is archived and is not imported by the live app. Hash links offer shortcuts; scrolling reaches every main scene. Opening the
 optional decoder section exposes its own three-scene scroll sequence. It derives
 scene state directly from native scroll position. There are no
 autoplay timers or required clicks in the main classification sequence. Reversing the scroll restores earlier states.
 Mathematics uses self-hosted KaTeX with MathML output, including SVG labels.
-The reading version contains all scene explanations and equations.
+The reading version contains all scene explanations, equations, and visual
+descriptions. Optional `stage` overrides supply concise on-stage copy without
+mutating that complete text. Equations already drawn in a diagram are omitted
+from its narration. The learned-projection diagram occupies the full stage;
+its dimensions and indexing conventions remain in the expandable notation
+section immediately after the primer. The 72-head explorer and its exact-weight
+table use separate native disclosures.
 
 `prefers-reduced-motion: reduce` shows completed diagram states at scroll
 thresholds. The addition, softmax, and masking calculations retain discrete exact stages.

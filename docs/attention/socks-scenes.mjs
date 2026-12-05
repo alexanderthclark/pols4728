@@ -1,6 +1,7 @@
-import { socksAttention, socksPattern } from './socks-model.mjs?v=socks-takeaway-21';
+import { socksAttention, socksPattern } from './socks-model.mjs?v=architecture-binary-40';
+import { createGeneralSocksScenes } from './socks-general-scenes.mjs?v=simple-matching-47';
 
-// Introductory construction: chosen weights, exact arithmetic, and no causal mask.
+// Derive the successful attention family before constructing one finite-softmax example.
 // The supplied drawing helpers keep math in the lesson's shared LaTeX renderer.
 export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}) {
   const forward=socksAttention();
@@ -9,6 +10,9 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
   const uniform=socksAttention({uniform:true});
   const blue=C.blue, rust=C.rust;
   const identityColor=token=>token==='socks'?blue:rust;
+  // Keep complete explanations in the reading version; the diagram carries the calculation.
+  const stage=(caption,keepEquation=false)=>({caption,detail:'',visual:'',...(!keepEquation?{equation:''}:{})});
+  const identifiabilityNote='<a href="https://arxiv.org/abs/1908.04211">Brunner et al. (2020)</a> show something stronger: under suitable conditions, different attention matrices produce the same entire head output, with value and output transformations held fixed.';
   const svgGroup=(content,opacity=1)=>`<g opacity="${clamp(opacity)}">${content}</g>`;
   const array=(data)=>`\\begin{bmatrix}${data.map(row=>row.map(value=>typeof value==='string'?value:num(value)).join('&')).join('\\\\')}\\end{bmatrix}`;
   function icon(token,x,y,size=100,opacity=1) {
@@ -50,22 +54,55 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
   function task(t) {
     const p=ease(t);
     let out=text('The same two items. A different order.',320,53,25,C.muted)+sequence(t,{swap:true});
-    if(p<.12)out+=m('y_{\\mathrm{target}}=0',320,475,430,60,34,blue);
-    else if(p>.88)out+=m('y_{\\mathrm{target}}=-1',320,475,430,60,34,rust);
+    if(p<.12)out+=m('y_{\\mathrm{target}}=1',320,475,430,60,34,blue);
+    else if(p>.88)out+=m('y_{\\mathrm{target}}=0',320,475,430,60,34,rust);
     else out+=text('Order is the information we need.',320,475,25,C.muted);
+    return out;
+  }
+  function architecture(t) {
+    const p=clamp(t),mix=ease(clamp((p-.2)/.5));
+    const arrow=(x1,y1,x2,y2)=>line(x1,y1,x2,y2,C.muted,1.5,'marker-end="url(#arrow)"');
+    let out=rect(150,22,340,82,'#fff',C.blue,5,'stroke-width="1.5"')
+      +text('Linear regression head',320,49,26,C.blue)
+      +m('\\hat y=b+r\\beta',320,82,320,48,30,C.blue)
+      +arrow(320,155,320,110)
+      +rect(150,155,340,85,'#fff',C.teal,5,'stroke-width="1.5"')
+      +text('Mean pooling',320,181,26,C.teal)
+      +m('r=\\tfrac12(h_1+h_2)',320,216,330,48,29,C.teal);
+    // Two token-row representations converge into the one shared sentence vector.
+    // Scroll controls the averaging step; reversing scroll separates the rows again.
+    [{x:235,name:'h_1',color:blue},{x:405,name:'h_2',color:rust}].forEach(({x,name,color})=>{
+      out+=rect(x-65,280,130,54,'#fff',color,4,'stroke-width="1.5"')
+        +m(name,x,307,118,48,30,color)
+        +arrow(x,278,320,246);
+      if(p>=.2&&p<=.7){
+        const mx=lerp(x,320,mix),my=lerp(278,246,mix);
+        out+=rect(mx-26,my-5,52,10,color,'none',2,`opacity="${1-mix*.45}"`);
+      }
+    });
+    out+=arrow(320,374,235,339)+arrow(320,374,405,339)
+      +rect(150,374,340,72,'#fff',C.blue,5,'stroke-width="1.5"')
+      +text('Attention-only encoder',320,401,26,C.blue)
+      +m('H=F_{\\theta}(X)',320,430,320,45,28,C.blue)
+      +arrow(320,486,320,452)
+      +m('X=E+P',320,507,330,47,31,C.blue)
+      +text('Token + position embeddings',320,537,21,C.muted);
+    // The outgoing pooled vector feeds the same readout for either token order.
+    if(p>.7){const q=ease((p-.7)/.3);out+=rect(294,lerp(151,112,q),52,10,C.teal,'none',2);}
     return out;
   }
   function identities(t) {
     const p=ease(t),sy=lerp(150,300,p),hy=lerp(300,150,p);
-    let out=text('Transform the lookup embeddings',320,35,27,C.ink);
-    out+=text('so order survives mean pooling.',320,73,27,C.ink);
+    let out=text('Before adding position',320,20,20,C.muted);
+    out+=text('If attention leaves the token rows unchanged,',320,55,25,C.ink);
+    out+=text('mean pooling gives the same vector.',320,93,27,C.ink);
     out+=icon('socks',98,sy,80)+m('[1\\;0]',220,sy,190,55,32,blue);
     out+=icon('shoes',98,hy,80)+m('[0\\;1]',220,hy,190,55,32,rust);
     out+=`<path d="M310 150Q375 150 412 225 M310 300Q375 300 412 225" fill="none" stroke="${C.rule}" stroke-width="2"/>`;
     out+=m('[\\tfrac12\\;\\tfrac12]',495,225,230,90,32,C.ink)+text('same mean',495,300,23,C.muted);
     out+=m('\\tfrac12\\bigl([1\\;0]+[0\\;1]\\bigr)',320,430,590,70,32,C.blue);
-    out+=text('Reordering the rows cannot change their average,',320,490,23,C.muted);
-    out+=text('so we need a non-trivial transformer.',320,524,23,C.muted);
+    out+=text('No readout can distinguish identical vectors.',320,490,23,C.muted);
+    out+=text('Attention must give the two orders different means.',320,524,22,C.ink);
     return out;
   }
   function positionalRows(t) {
@@ -116,15 +153,35 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
     out+=text('The +1 and −1 positions cancel in either order.',320,516,23,C.muted);
     return out;
   }
+  function generalMaps(t) {
+    const phase=t<.32?0:t<.65?1:2;
+    let out=m('\\ell(z)=\\log\\!\\frac{z}{1-z},\\qquad 0<a,b<1',320,43,620,65,29,C.ink);
+    if(phase===0){
+      out+=text('Choose shared maps',320,112,25,C.muted);
+      out+=m('W_Q='+array([['\\ell(a)'],['\\ell(b)'],[0]]),170,245,290,210,32,blue);
+      out+=m('W_K='+array([[1],[0],[0]]),470,245,290,210,32,rust);
+      out+=text('read token identity',320,408,25,C.ink);
+      out+=text('zero weight on the position coordinate',320,456,24,C.muted);
+    } else if(phase===1){
+      out+=text('Socks first: compute queries and keys',320,112,25,C.muted);
+      out+=m('Q='+array([['\\ell(a)'],['\\ell(b)']]),170,213,290,145,32,blue);
+      out+=m('K='+array([[1],[0]]),470,213,290,145,32,rust);
+      out+=m('QK^{\\mathsf T}='+array([['\\ell(a)',0],['\\ell(b)',0]]),320,403,590,150,33,C.ink);
+    } else {
+      out+=m('\\operatorname{softmax}([\\ell(a)\\;0])=[a\\;1-a]',320,144,620,78,28,C.ink);
+      out+=m('\\operatorname{softmax}([\\ell(b)\\;0])=[b\\;1-b]',320,227,620,78,28,C.ink);
+      out+=m('A(X)='+array([['a','1-a'],['b','1-b']]),320,377,590,150,34,C.teal);
+      out+=text('These maps can realize every interior choice.',320,506,23,C.muted);
+    }
+    return out;
+  }
   function queriesKeys(t) {
-    let out=text('Choose one feature for each query and key.',320,35,24,C.ink);
-    out+=m('d_k=1',320,81,240,56,36,C.blue);
+    let out=m('Q=XW_Q',172,81,290,60,36,blue);
+    out+=m('K=XW_K',478,81,290,60,36,rust);
     out+=m('W_Q='+array([[0],[1],[0]]),172,198,280,160,29,blue);
     out+=m('W_K='+array([['\\log 3'],[0],[0]]),478,198,290,160,29,rust);
-    out+=m('W_Q,W_K\\in\\mathbb R^{d\\times d_k}=\\mathbb R^{3\\times1}',320,308,620,52,25,C.muted);
     out+=text('query reads “is shoes”',172,350,23,blue)+text('key reads “is socks”',478,350,23,rust);
     out+=svgGroup(m('Q='+array(forward.Q),172,423,270,124,32,blue)+m('K='+array([['\\log 3'],[0]]),478,423,290,124,32,rust),ease(t));
-    out+=m('Q,K\\in\\mathbb R^{T\\times d_k}=\\mathbb R^{2\\times1}',320,513,620,44,25,C.muted);
     return out;
   }
   function matching(t) {
@@ -160,7 +217,8 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
     return out;
   }
   function allAttention(t) {
-    let out=text('read from',386,42,24,C.muted);
+    let out=text('Source columns',386,42,24,C.muted);
+    out+=text('Destination',116,97,22,C.muted)+text('rows',116,126,22,C.muted);
     out+=text('socks',302,103,27,blue)+text('shoes',436,103,27,rust);
     out+=cellMatrix(forward.A,{x:236,y:141,cw:132,ch:105,rowTokens:forward.tokens,heat:true,reveal:clamp(t*1.6)});
     out+=m('A',367,405,180,60,36,C.blue);
@@ -201,7 +259,7 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
     out+=cellMatrix(forward.U,{x:92,y:139,cw:100,ch:98})+m('U',142,102,100,50,35,C.blue);
     out+=line(223,236,303,236,C.muted,1.5,'marker-end="url(#arrow)"');
     out+=m('\\bar u=\\tfrac14',393,235,240,90,35,C.teal)+text('average the two rows',393,307,23,C.muted);
-    out+=svgGroup(m('\\hat y=2\\bar u-\\tfrac12=0',320,416,600,92,38,C.blue),ease(t));
+    out+=svgGroup(m('\\hat y=2\\bar u+\\tfrac12=1',320,416,600,92,38,C.blue),ease(t));
     out+=text('The task score matches the socks-first target.',320,501,23,C.muted);
     return out;
   }
@@ -214,7 +272,7 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
     out+=m('p_1=+1',175,285,190,50,29,blue)+m('p_2=-1',465,285,190,50,29,rust);
     if(done){
       out+=m('U='+array(reverse.U),170,384,290,128,33,C.rust);
-      out+=m('\\hat y=2(-\\tfrac14)-\\tfrac12=-1',432,402,390,110,28,C.rust);
+      out+=m('\\hat y=2(-\\tfrac14)+\\tfrac12=0',432,402,390,110,28,C.rust);
     } else {
       out+=text('Queries and keys stay tied to identity.',320,380,24,C.muted);
       out+=text('Values stay tied to position.',320,428,24,C.muted);
@@ -235,10 +293,10 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
   function patternComparison(t,balanced=false) {
     const cases=balanced
       ? [{a:1,b:0,name:'Identity: keep each row'},
-         {a:0,b:1,name:'Swap: exchange the rows'},
          {a:.5,b:.5,name:'Uniform: average both sources'},
+         {a:0,b:1,name:'Swap: exchange the rows'},
          {a:.8,b:.2,name:'Selective, but balanced overall'}]
-      : [{a:.5,b:.75,name:'Our worked example'},
+      : [{a:.5,b:.75,name:'One valid choice'},
          {a:.75,b:.75,name:'Identical rows can work too'},
          {a:.25,b:.25,name:'Favoring shoes can also work'}];
     const choice=cases[Math.min(cases.length-1,Math.floor(t*cases.length))];
@@ -259,26 +317,34 @@ export function createSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num
       out+=text('The pooled vectors are identical.',320,458,25,C.ink);
       out+=text('No readout can separate them.',320,501,25,C.ink);
     } else {
-      out+=m(`\\hat y=${num(model.coefficient)}\\bar u-\\tfrac12`,320,458,600,64,33,C.teal);
-      out+=m('\\hat y=0',172,518,260,52,30,blue)+m('\\hat y=-1',468,518,260,52,30,rust);
+      out+=m(`\\hat y=${num(model.coefficient)}\\bar u+\\tfrac12`,320,458,600,64,33,C.teal);
+      out+=m('\\hat y=1',172,518,260,52,30,blue)+m('\\hat y=0',468,518,260,52,30,rust);
     }
     return out;
   }
   return [
-    {part:'01 · Why order matters',label:'Begin with a small task',title:'Socks before shoes.',caption:'Give “socks, shoes” a score of zero and the reversed order a score of minus one. The items are identical; their order changes the target.',equation:'[\\text{socks},\\text{shoes}]\\;\\longmapsto\\;0',detail:'This is a deliberately small construction. We will choose every weight and compute every output; nothing here is a claim about a pretrained model.',visual:'Scroll to exchange the two items while their positions stay fixed.',draw:task},
-    {id:'socks-lookup-pooling',part:'01 · Why order matters',label:'Averaging loses the distinction',title:'Transform the lookup embeddings so order survives mean pooling.',caption:'Represent socks and shoes with two identity coordinates. Averaging those vectors gives the same result in either order.',equation:'\\tfrac12\\bigl([1\\;0]+[0\\;1]\\bigr)=[\\tfrac12\\;\\tfrac12]',detail:'A model that sees only this average cannot give the two sequences different predictions. Reordering the rows cannot change their average, so we need a non-trivial transformer.',visual:'The row vectors move with the tokens, but their mean stays fixed.',draw:identities},
-    {part:'01 · Why order matters',label:'',title:'Let’s take one simple route.',caption:'Position vectors can be learned and added to token embeddings of the same width. Here, we choose fixed vectors that use the third coordinate.',equation:'X=E+P',detail:'Add matching entries. <span data-math="E"></span>, <span data-math="P"></span>, and <span data-math="X"></span> all have two rows and three columns. From here on, <span data-math="X"></span> includes position.',visual:'We’ll use this choice for the rest of the socks-and-shoes example.',draw:positionalRows,discretePhases:true},
-    {id:'socks-position-pooling',part:'01 · Why order matters',label:'Position alone does not survive averaging',title:'Position is present. The mean still ties.',caption:'These are the complete token-plus-position matrices for both orders. Their rows differ, but averaging still gives the same vector: one half, one half, zero.',equation:'\\operatorname{mean}(X)=[\\tfrac12\\;\\tfrac12\\;0]',detail:'The token coordinates average to one half each, while the position coordinates +1 and −1 cancel. A readout of this mean cannot separate the orders. The transformer must first change the representations so order survives pooling.',visual:'Both complete X = E + P matrices are shown side by side. Their equal means appear beneath them.',draw:positionPooling},
-    {part:'02 · Construct one attention head',label:'Choose two feature maps',title:'Let shoes look for socks.',caption:'We choose one feature for each query and key. The query marks shoes as the destination; the key marks socks as the source to favor.',equation:'Q=XW_Q,\\qquad K=XW_K',detail:'The width <span data-math="d_k"></span> is an architecture choice; training learns the entries of the shared maps. Here the chosen factor <span data-math="\\log 3"></span> gives socks three times the weight of shoes.',visual:'Three input features, two token rows, and one feature per query/key.',draw:queriesKeys},
-    {part:'02 · Construct one attention head',label:'The shoes query compares both sources',title:'Compare the query with each key.',caption:'The shoes query is one. Its score against socks is log three; its score against shoes is zero.',equation:'s_{ij}=q_i k_j',detail:'The query/key dimension is one, so division by its square root changes nothing. No causal mask is used here.',visual:'The query belongs to the destination; each key belongs to a possible source.',draw:matching},
-    {part:'02 · Construct one attention head',label:'Turn scores into weights',title:'Three parts socks, one part shoes.',caption:'Exponentiating the two scores gives three and one. Dividing by their total gives the shoes row weights of three quarters and one quarter.',equation:'\\operatorname{softmax}([\\log3\\;0])=[\\tfrac34\\;\\tfrac14]',detail:'The weights sum to one. They describe how much the shoes destination reads from each source.',visual:'The scroll shows exact scores, exponentials, and normalized weights in turn.',draw:softmax,discretePhases:true},
-    {part:'02 · Construct one attention head',label:'Now include the socks destination',title:'Every destination gets a row.',caption:'The socks query is zero, so its scores tie and its weights are equal. Stack both distributions into the attention matrix.',equation:'A='+array([['\\tfrac12','\\tfrac12'],['\\tfrac34','\\tfrac14']]),detail:'Row <span data-math="i"></span> is the token doing the attending; column <span data-math="j"></span> is the token it reads from. Read across a row for that token’s weights. Multiplication from the left mixes input rows.',visual:'The full-row mixture is AX; the next step chooses which feature to carry.',draw:allAttention},
-    {part:'02 · Construct one attention head',label:'Choose what the sources contribute',title:'Carry the position as the value.',caption:'The key identifies which source is socks. The value tells us where that source occurred. Choose a value map that carries only the position coordinate.',equation:'V=XW_V',detail:'Our source preference follows identity, while the information being mixed is position. The same input row supplies both through different maps.',visual:'The attention weights stay fixed while the value map selects the carried feature.',draw:carryPosition},
-    {part:'02 · Construct one attention head',label:'Apply the weighted sum',title:'Shoes receives a trace of where socks was.',caption:'The socks destination averages the two positions to zero. The shoes destination puts more weight on socks and receives one half.',equation:'U=AV',detail:'Each destination row is a weighted sum of source values: <span data-math="u_i=\\sum_j a_{ij}v_j"></span>. Row i reads from column j.',visual:'The highlighted calculation is the shoes destination, which reads 75% from socks.',draw:weightedValues},
-    {part:'03 · Read the task score',label:'A separate, simple readout',title:'Turn the two outputs into one score.',caption:'Average both destination outputs, then apply a fixed scoring rule. For socks before shoes, the resulting prediction is zero.',equation:'\\hat y=2\\bar u-\\tfrac12',detail:'The averaging and scoring rule are the task readout. They are specified separately from the attention operation.',visual:'Attention gives outputs zero and one half; their average is one quarter.',draw:prediction},
-    {part:'03 · Read the task score',label:'Use exactly the same parameters',title:'Reverse the order. Keep the rule.',caption:'Socks now supplies the value minus one. Shoes still reads mostly from socks, so its output becomes minus one half and the final prediction becomes minus one.',equation:'\\hat y=-1',detail:'Queries and keys move with token identity. The position values remain attached to the first and second slots.',visual:'Only the token order changes; all projection maps and the scoring rule remain fixed.',draw:swapped},
-    {part:'03 · Read the task score',label:'What makes the distinction possible',title:'We need position and selective mixing.',caption:'Remove position, or make both attention rows uniform, and the two orders collapse to the same prediction. The useful signal needs both ingredients.',equation:'\\hat y=-\\tfrac12\\quad\\text{for both orders}',detail:'This construction demonstrates how attention can move information that makes order distinguishable. It does not imply that every learned head follows this rule.',visual:'Scroll to compare removing position with replacing attention by uniform weights.',draw:ablations,discretePhases:true},
-    {id:'socks-many-solutions',part:'03 · What makes the example work',label:'The exact weights are not special',title:'Almost any attention pattern can work.',caption:'Unequal column totals preserve an order signal. A suitable linear readout can then recover the two target scores.',equation:'\\begin{gathered}A='+array([['a','1-a'],['b','1-b']])+'\\\\a+b\\ne1\\end{gathered}',detail:'Keep values tied to position and matching tied to token identity. Reversing the tokens swaps both rows and columns of A. Each new pattern may require a new readout, shared by both orders.',visual:'Scroll through three different attention patterns. Even identical attention rows can preserve order.',draw:t=>patternComparison(t),discretePhases:true},
-    {id:'socks-balanced-exception',part:'03 · What makes the example work',label:'Identity is only one failure case',title:'Equal column totals erase the signal.',caption:'Mean pooling cancels the position information when the two sources receive equal total attention. This is the entire exception in our two-token construction.',equation:'a+b=1\\;\\Longrightarrow\\;\\bar u=0',detail:'The rows already sum to one. When the columns also sum to one, A is doubly stochastic. Identity and a pure swap are limiting cases of unmasked softmax.',visual:'Identity, swapping, uniform averaging, and balanced selective mixing all have column totals 1 and 1.',draw:t=>patternComparison(t,true),discretePhases:true}
+    {part:'01 · Why order matters',label:'Begin with a small task',title:'Socks before shoes.',caption:'The target is one for “socks, shoes” and zero for the reversed order. The items are identical; their order changes the target.',equation:'[\\text{socks},\\text{shoes}]\\;\\longmapsto\\;1',detail:'This is a deliberately small construction. We will choose every weight and compute every output; nothing here is a claim about a pretrained model.',visual:'Scroll to exchange the two items while their positions stay fixed.',stage:stage("The target is 1 for socks before shoes and 0 for shoes before socks."),draw:task},
+    {id:'socks-architecture',viewBox:'110 0 420 550',part:'01 · Why order matters',label:'',title:'Fix a simplified model.',
+      caption:'To keep the example simple, we choose the embeddings and value map by hand. Attention weights ignore position: shoes gives socks the same weight in either order. Values carry only position. A general transformer can use both token and positional information in both operations. We leave the attention weights symbolic for now.',
+      equation:'H=F_{\\theta}(X),\\qquad r=\\tfrac12(h_1+h_2),\\qquad\\hat y=b+r\\beta',
+      detail:'This is a deliberately restricted construction, not a fully general transformer. We choose the token and position embeddings, set the value width to one, and fix the value map to extract only position. We also restrict query/key matching to depend only on the identities of the reading and source tokens, without yet choosing numerical attention weights. For example, shoes can give the same weight to socks in either order. This does not mean that tokens attend only to identical tokens: all four token pairs remain possible. The attention-only encoder has one head, with no MLP or normalization. Its output H has one row per token; only their mean r reaches the prediction head. We later choose an output map and a linear readout to complete a successful solution. The head regresses directly on targets 1 and 0, so its output is a score rather than a calibrated probability. All chosen parameters and the readout are shared across both orders. We first derive which mixtures preserve order within these restrictions, then construct query/key maps that realize them and complete the same prediction through the residual stream. In a standard transformer, embeddings and projection maps can be learned jointly; values can carry several features, and matching can use position and contextual features as well as token identity. Learned parameters are still held fixed during inference.',
+      visual:'Read upward: chosen token-plus-position rows, a single attention-only block, transformed token rows, mean pooling, and a linear regression head.',
+      stage:{...stage('To keep the example simple, we choose the embeddings and value map by hand. Attention weights ignore position: shoes gives socks the same weight in either order. Values carry only position. A general transformer can use both token and positional information in both operations. We leave the attention weights symbolic for now.'),detail:'One attention head, mean pooling, and a linear readout; no MLP or normalization.'},draw:architecture},
+    {id:'socks-lookup-pooling',part:'01 · Why order matters',label:'Averaging loses the distinction',title:'Leaving the embeddings unchanged cannot work.',caption:'If the attention encoder returns its input rows unchanged, mean pooling gives the same vector for both orders. The shared prediction head must then return the same score.',equation:'\\tfrac12\\bigl([1\\;0]+[0\\;1]\\bigr)=[\\tfrac12\\;\\tfrac12]',detail:'First consider the lookup embeddings, before adding position. If the encoder returns these rows unchanged, their mean erases the order information needed by the target. In this attention-only construction, attention must transform the representations so order survives pooling. Merely changing the rows is not enough: their pooled representation must differ between the two orders.',visual:'The row vectors move with the tokens, but their mean stays fixed.',stage:stage("Unchanged embeddings give the same mean and therefore the same prediction; here, attention must make order survive pooling."),draw:identities},
+    {part:'01 · Why order matters',label:'',title:'Let’s take one simple route.',caption:'Position vectors can be learned and added to token embeddings of the same width. Here, we choose fixed vectors that use the third coordinate.',equation:'X=E+P',detail:'Add matching entries. <span data-math="E"></span>, <span data-math="P"></span>, and <span data-math="X"></span> all have two rows and three columns. From here on, <span data-math="X"></span> includes position.',visual:'We’ll use this choice for the rest of the socks-and-shoes example.',stage:stage("Add fixed position vectors to embeddings of the same width; here position uses the third coordinate."),draw:positionalRows,discretePhases:true},
+    {id:'socks-position-pooling',part:'01 · Why order matters',label:'Position alone does not survive averaging',title:'Position is present. The mean still ties.',caption:'These are the complete token-plus-position matrices for both orders. Their rows differ, but averaging still gives the same vector: one half, one half, zero.',equation:'\\operatorname{mean}(X)=[\\tfrac12\\;\\tfrac12\\;0]',detail:'The token coordinates average to one half each, while the position coordinates +1 and −1 cancel. A readout of this mean cannot separate the orders. The transformer must first change the representations so order survives pooling.',visual:'Both complete X = E + P matrices are shown side by side. Their equal means appear beneath them.',stage:stage("The position coordinates cancel, so the representations must change before mean pooling."),draw:positionPooling},
+    ...createGeneralSocksScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}),
+    {id:'socks-balanced-exception',part:'02 · Which attention weights work',label:'Identity is only one failure case',title:'Equal column totals erase the signal.',caption:'Mean pooling cancels the position information when the two sources receive equal total attention. This is the entire exception in our two-token construction.',equation:'a+b=1\\;\\Longrightarrow\\;\\bar u=0',detail:'The rows already sum to one. When the columns also sum to one, A is doubly stochastic. Identity and a pure swap are limiting cases of unmasked softmax.',visual:'Identity, swapping, uniform averaging, and balanced selective mixing all have column totals 1 and 1.',stage:stage("Equal column totals cancel the pooled position signal; identity and pure swapping are limiting softmax cases.",true),draw:t=>patternComparison(t,true),discretePhases:true},
+    {id:'socks-many-solutions',part:'02 · Which attention weights work',label:'The exact weights are not special',title:'Many attention patterns work in this example.',caption:'Unequal column totals preserve an order signal. A suitable linear readout can then recover the two target scores.',equation:'\\hat y=\\tfrac12+\\frac{\\bar u}{2(a+b-1)}',detail:'Keep values tied to position and matching tied to token identity. Reversing the tokens swaps both rows and columns of A. Each pattern has a readout shared by both orders: its denominator uses the chosen socks-first a and b and remains fixed when the order reverses. A different pattern can require a different readout.',visual:'Scroll through three different attention patterns. Even identical attention rows can preserve order.',reading:`<p>${identifiabilityNote}</p>`,stage:{...stage("With identity-based matching and position values, unequal column totals work with a suitable readout shared by both orders.",true),detail:identifiabilityNote},draw:t=>patternComparison(t),discretePhases:true},
+    {id:'socks-general-maps',part:'03 · From weights to learned maps',label:'',title:'Which learned maps can produce these weights?',caption:'Every strictly positive two-token attention matrix has an identity-based query/key realization. The successful ones also satisfy a + b ≠ 1.',equation:'',detail:'Let ℓ(z) = log(z/(1−z)). Choose W_Q = [ℓ(a), ℓ(b), 0]ᵀ and W_K = [1, 0, 0]ᵀ with one query/key feature. These maps ignore the position coordinate, so swapping token identities swaps both axes of A. Row softmax maps the score rows [ℓ(a), 0] and [ℓ(b), 0] to the desired weights. Thus for our position-value and mean-pooling construction, any interior a,b with a+b≠1 admits a shared linear head that fits both targets. Exact zero and one weights are limiting cases. These W matrices are one factorization; multiplying W_Q by a nonzero scalar and dividing W_K by that scalar preserves the scores and A.',visual:'Scroll from shared query/key maps to score rows and the general attention matrix.',stage:stage('Now solve backward: find shared maps that produce any chosen interior a and b.'),draw:generalMaps,discretePhases:true},
+    {id:'socks-concrete-qk',part:'03 · One concrete realization',label:'Choose two feature maps',title:'Now choose one valid solution.',caption:'Take a = 1/2 and b = 3/4: the column totals differ, so this matrix works. These shared query/key maps realize that choice.',equation:'Q=XW_Q,\\qquad K=XW_K',detail:'The width <span data-math="d_k"></span> is an architecture choice; training learns the entries of the shared maps. Here the chosen factor <span data-math="\\log 3"></span> gives socks three times the weight of shoes. Both maps have shape 3 × 1; Q and K have shape 2 × 1.',visual:'Three input features, two token rows, and one feature per query/key.',stage:stage("Choose a = 1/2 and b = 3/4. These shared maps realize one matrix that passes our condition."),draw:queriesKeys},
+    {part:'03 · One concrete realization',label:'The shoes query compares both sources',title:'Compare the query with each key.',caption:'The shoes query is one. Its score against socks is log three; its score against shoes is zero.',equation:'s_{ij}=q_i k_j',detail:'The query/key dimension is one, so division by its square root changes nothing. No causal mask is used here.',visual:'The query belongs to the destination; each key belongs to a possible source.',stage:stage("With dₖ = 1 and no causal mask, each score is simply query times key."),draw:matching},
+    {part:'03 · One concrete realization',label:'Turn scores into weights',title:'Three parts socks, one part shoes.',caption:'Exponentiating the two scores gives three and one. Dividing by their total gives the shoes row weights of three quarters and one quarter.',equation:'\\operatorname{softmax}([\\log3\\;0])=[\\tfrac34\\;\\tfrac14]',detail:'The weights sum to one. They describe how much the shoes destination reads from each source.',visual:'The scroll shows exact scores, exponentials, and normalized weights in turn.',stage:stage("Exponentiate the scores, then divide by their total to obtain weights that sum to one."),draw:softmax,discretePhases:true},
+    {part:'03 · One concrete realization',label:'Now include the socks destination',title:'Every destination gets a row.',caption:'The socks query is zero, so its scores tie and its weights are equal. Stack both distributions into the attention matrix.',equation:'A='+array([['\\tfrac12','\\tfrac12'],['\\tfrac34','\\tfrac14']]),detail:'Row <span data-math="i"></span> is the token doing the attending; column <span data-math="j"></span> is the token it reads from. Read across a row for that token’s weights. Multiplication from the left mixes input rows.',visual:'The full-row mixture is AX; the next step chooses which feature to carry.',stage:stage("The socks query is zero, so its two scores tie and its weights are equal."),draw:allAttention},
+    {part:'03 · One concrete realization',label:'Choose what the sources contribute',title:'Carry the position as the value.',caption:'The key identifies which source is socks. The value tells us where that source occurred. Choose a value map that carries only the position coordinate.',equation:'V=XW_V',detail:'Our source preference follows identity, while the information being mixed is position. The same input row supplies both through different maps.',visual:'The attention weights stay fixed while the value map selects the carried feature.',stage:stage("Keys identify socks; values carry its position."),draw:carryPosition},
+    {part:'03 · One concrete realization',label:'Apply the weighted sum',title:'Shoes receives a trace of where socks was.',caption:'The socks destination averages the two positions to zero. The shoes destination puts more weight on socks and receives one half.',equation:'U=AV',detail:'Each destination row is a weighted sum of source values: <span data-math="u_i=\\sum_j a_{ij}v_j"></span>. Row i reads from column j.',visual:'The highlighted calculation is the shoes destination, which reads 75% from socks.',stage:stage("Each destination receives a weighted sum of source values.",true),draw:weightedValues},
+    {part:'04 · Read the task score',label:'A separate, simple readout',title:'Turn the two outputs into one score.',caption:'Average both destination outputs, then apply a fixed scoring rule. For socks before shoes, the resulting prediction is one.',equation:'\\hat y=2\\bar u+\\tfrac12',detail:'This linear regression head fits the binary targets directly; its score is not a calibrated probability. Here we first pool the scalar attention output U. Later, we pool the updated residual rows and recover exactly the same scores.',visual:'Attention gives outputs zero and one half; their average is one quarter.',stage:stage("Mean pooling and the fixed scoring rule form a separate task readout."),draw:prediction},
+    {part:'04 · Read the task score',label:'Use exactly the same parameters',title:'Reverse the order. Keep the rule.',caption:'Socks now supplies the value minus one. Shoes still reads mostly from socks, so its output becomes minus one half and the final prediction becomes zero.',equation:'\\hat y=0',detail:'Queries and keys move with token identity. The position values remain attached to the first and second slots.',visual:'Only the token order changes; all projection maps and the scoring rule remain fixed.',stage:stage("Queries and keys follow identity; values follow position; all parameters stay fixed."),draw:swapped},
+    {part:'04 · Read the task score',label:'What makes the distinction possible',title:'We need position and selective mixing.',caption:'Remove position, or make both attention rows uniform, and the two orders collapse to the same prediction. The useful signal needs both ingredients.',equation:'\\hat y=\\tfrac12\\quad\\text{for both orders}',detail:'This construction demonstrates how attention can move information that makes order distinguishable. It does not imply that every learned head follows this rule.',visual:'Scroll to compare removing position with replacing attention by uniform weights.',stage:stage("In this construction, removing position or imposing uniform attention erases the order signal."),draw:ablations,discretePhases:true},
   ];
 }
