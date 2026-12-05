@@ -56,8 +56,9 @@ probability; there is no sigmoid or softmax at the readout. The architecture
 slide explicitly identifies this as a restricted, hand-built construction: fixed
 embeddings, a one-dimensional value map that reads only position, and matching
 restricted to the identities of the reading and source tokens, regardless of
-position. The slide explicitly contrasts this restriction with a standard,
-flexible transformer. Attention weights remain symbolic within those
+position. The slide explains that shoes gives socks the same weight in either
+order, while a general transformer can use token and positional information in
+both matching and values. Attention weights remain symbolic within those
 choices; the output map and readout are chosen later. The first symbolic-matrix
 scene explains why V is 2×1 and unchanged under token reversal here.
 

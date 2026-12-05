@@ -2,7 +2,7 @@ import {createIntuitionScenes} from './intuition-scenes.mjs?v=general-first-43';
 import {createShapScenes} from './shap-scenes.mjs?v=visual-polish-38';
 import {createGuidedTrainedScenes} from './trained-tour-scenes.mjs?v=visual-polish-38';
 import {buildExplorer} from './trained-explorer.mjs?v=visual-polish-38';
-import {createSocksScenes} from './socks-scenes.mjs?v=matching-scope-46';
+import {createSocksScenes} from './socks-scenes.mjs?v=simple-matching-47';
 import {createExtensionScenes,createDecoderScenes} from './extension-scenes.mjs?v=general-first-42';
 import {createSentenceScenes} from './sentence-scenes.mjs?v=visual-polish-38';
 
