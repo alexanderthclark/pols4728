@@ -22,14 +22,30 @@ const drawing = {
 
 const mainScenes = () => [...createSocksScenes(drawing), ...createExtensionScenes(drawing)];
 
-test('the classification route compares pooling before attention and after the residual update', () => {
+test('the prediction route derives attention conditions before choosing query and key maps', () => {
   const scenes = mainScenes();
-  assert.equal(scenes.length, 20);
+  assert.equal(scenes.length, 25);
+  assert.equal(scenes[1].id, 'socks-architecture', 'the full model follows the target definition');
+  assert.equal(scenes[2].id, 'socks-lookup-pooling', 'pooling is motivated after the model is introduced');
+  const architecture = scenes[1].draw(1);
+  assert.match(architecture, /attention[ -]only/i);
+  assert.match(architecture, /mean pooling/i);
+  assert.match(architecture, /linear regression/i);
   const positionIndex = scenes.findIndex(scene => scene.equation === 'X=E+P');
   assert.ok(positionIndex >= 0, 'the full positional input is introduced');
   assert.equal(scenes[positionIndex + 1].id, 'socks-position-pooling');
+  assert.deepEqual(scenes.slice(positionIndex + 2, positionIndex + 8).map(scene => scene.id), [
+    'socks-general-weights',
+    'socks-general-pooling',
+    'socks-general-reversal',
+    'socks-balanced-exception',
+    'socks-many-solutions',
+    'socks-general-maps',
+  ], 'derive the order contrast, compare patterns, and connect the conditions to learned maps before a numerical construction');
+  const concreteIndex = scenes.findIndex(scene => scene.id === 'socks-concrete-qk');
+  assert.ok(concreteIndex > positionIndex + 7, 'specific Q/K maps realize an already motivated attention pattern');
   const residualIndex = scenes.findIndex(scene => scene.id === 'socks-residual-update');
-  assert.ok(residualIndex > positionIndex + 1, 'attention precedes the residual readout');
+  assert.ok(residualIndex > concreteIndex, 'the concrete attention calculation precedes the residual readout');
   assert.equal(scenes[residualIndex + 1].id, 'socks-residual-readout');
   assert.equal(scenes.at(-1).id, 'socks-attention-summary');
   assert.ok(scenes.every(scene => !scene.id?.startsWith('decoder-')));

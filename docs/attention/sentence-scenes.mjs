@@ -164,6 +164,51 @@ export function createSentenceScenes({m, line, rect, C}) {
     if(total<10)out+=dot(lerp(414,470,p),lerp(100+active*38,275,p),teal,6);
     return out+label('A weighted sum of all ten value vectors.',320,523,25,muted);
   }
+  // Short stage copy; the complete explanations remain in the reading version.
+  const stageCopy={
+  "sentence-contrast": {
+    "caption": "",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-head": {
+    "caption": "The value map reads features; attention mixes them across tokens; the output map returns the mixture to stream width.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-matrix": {
+    "caption": "Rows are destinations; columns are sources, with words treated as tokens in this schematic.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-entry": {
+    "caption": "The outlined weight sends “don’t” into Good’s mixture; the reverse weight can differ.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-row": {
+    "caption": "Each row sums to one; columns generally do not.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-values": {
+    "caption": "Each destination mixes source value vectors, which can already contain context from earlier layers.",
+    "equation": "U=AV",
+    "detail": "",
+    "visual": ""
+  },
+  "sentence-return": {
+    "caption": "Add the projected head updates to the stream, then continue through the MLP and mean-pooled readout.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  }
+};
   return [
     {id:'sentence-contrast',part:'01 · From a sentence to a score',label:'',title:'“Good” is not enough.',
       caption:'Desert showed how context selects a word’s sense. Here, the whole phrase determines sentiment: “don’t belong” rejects good, while “wasn’t just good” introduces emphatic praise.',
@@ -196,5 +241,5 @@ export function createSentenceScenes({m, line, rect, C}) {
       caption:'The output projection maps the mixtures back to stream width; add them to X. After the MLP update, pooling and a readout produce the sentence score.',equation:'X_1=X_0+AX_0W_VW_O',
       detail:'The attention branch supplies an update, not the final score. In a multi-head block, all projected head updates are added.',
       visual:'Final token rows feed the sentence summary and classifier; no numerical sentiment score is claimed here.',draw:t=>architecture(t,{writeUpdate:true})},
-  ];
+  ].map(scene=>({...scene,stage:stageCopy[scene.id]}));
 }

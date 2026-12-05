@@ -75,7 +75,8 @@ export function createIntuitionScenes({m, line, rect, C}) {
       +label('The upper west side is',54,340,30,ink,'start')
       +sentenceLine('a taco bell ','.',54,381)
       +label('A place where something is scarce',54,437,23,teal,'start')+'</g>'
-      +label('The spelling alone does not choose the sense.',320,518,23,muted);
+      +label('Both uses of “desert” start with the same',320,501,23,muted)
+      +label('token ID and lookup embedding.',320,530,23,muted);
   }
   function sharedLookup(t) {
     const routes=[[[160,176],[160,218],[265,258]],[[480,176],[480,218],[375,258]]];
@@ -120,22 +121,30 @@ export function createIntuitionScenes({m, line, rect, C}) {
     return out;
   }
 
-  function learnedMaps(t) {
-    const learned=name=>`\\underbrace{\\color{${rust}}${name}}_{\\text{learned}}`;
-    let out=label('Fixed learned maps; calculations depend on the input.',320,28,23,ink)
-      +math(`Q=X${learned('W_Q')}`,167,103,296,112,30,blue)
-      +math(`K=X${learned('W_K')}`,473,103,296,112,30,blue);
-    const matching=[[[167,161],[272,188]],[[473,161],[368,188]]];
-    matching.forEach(route=>{out+=path(route,blue);if(t<.5)out+=dot(...pointOnPath(route,ease(t*2)),blue);});
-    out+=math('A(X)=\\operatorname{softmax}_{\\mathrm{rows}}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)',320,233,620,110,29,teal)
-      +label('Computed attention coefficients',320,294,23,teal)
-      +line(25,316,615,316,rule,1.3)
-      +math(`V=X${learned('W_V')}`,164,378,300,106,30,blue)
-      +math('A(X)',476,358,220,60,32,teal)
-      +label('computed above',476,402,20,muted);
-    const writes=[[[164,432],[258,450]],[[476,432],[382,450]]];
-    writes.forEach(route=>{out+=path(route,teal);if(t>=.5)out+=dot(...pointOnPath(route,ease((t-.5)*2)),teal);});
-    return out+math(`\\Delta X=A(X)V${learned('W_O')}`,320,492,620,90,31,teal);
+  function learnedMaps(t,{reducedMotion=false}={}) {
+    const active=clamp(t)<.5?0:1;
+    let out=label('Attention is recomputed for each input.',320,30,26,ink)
+      +box(173,205,294,90,blue,'#fff',2)
+      +label('Same learned rule',320,242,26,blue)
+      +label('parameters stay fixed',320,273,20,muted);
+    [{x:160,sub:'1',name:'Jury sentence',color:rust},
+      {x:480,sub:'2',name:'Restaurant sentence',color:teal}].forEach(({x,sub,name,color},i)=>{
+      const selected=active===i;
+      const route=[[x,151],[x,178],[320,178],[320,205]];
+      const write=[[320,295],[320,322],[x,322],[x,354]];
+      out+=label(name,x,80,23,color)
+        +box(x-80,97,160,54,selected?color:rule,'#fff',selected?2.4:1.3)
+        +math(`X_${sub}`,x,124,150,50,32,color)
+        +path(route,selected?color:rule,selected?2:1.3)
+        +path(write,selected?color:rule,selected?2:1.3)
+        +math(`A(X_${sub})`,x,387,260,66,36,selected?color:muted);
+      if(selected&&!reducedMotion){
+        const local=clamp(t*2-i),points=local<.5?route:write;
+        if(local>0&&local<1)out+=dot(...pointOnPath(points,ease((local% .5)*2)),color);
+      }
+    });
+    return out+label('Different inputs can give different attention matrices.',320,458,23,ink)
+      +math('A_{ij}(X)\\geq 0,\\qquad\\sum_j A_{ij}(X)=1',320,513,620,62,28,blue);
   }
   function repeatedUpdates(t) {
     const mlp=clamp(t)>=.5,local=mlp?(clamp(t)-.5)*2:clamp(t)*2;
@@ -158,6 +167,42 @@ export function createIntuitionScenes({m, line, rect, C}) {
       +label('Add the row-wise MLP update',320,510,22,mlp?rust:muted);
   }
 
+  // Short stage copy; the complete explanations remain in the reading version.
+  const stageCopy={
+  "residual-primer": {
+    "caption": "Attention mixes token information; the MLP transforms each row, and both add updates to the residual stream.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-senses": {
+    "caption": "",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-lookup": {
+    "caption": "Treat “desert” as one token: its lookup vector is shared, while position information can differ.",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "desert-context": {
+    "equation": "",
+    "visual": ""
+  },
+  "learned-maps": {
+    "title": "",
+    "caption": "",
+    "equation": "",
+    "detail": "",
+    "visual": ""
+  },
+  "repeated-updates": {
+    "equation": "",
+    "visual": ""
+  }
+};
   return [
     {id:'residual-primer',part:'Before attention · The residual stream',label:'',title:'Start with the running token vectors.',
       caption:'Each token begins with a lookup embedding and position information. Attention and MLP blocks read these running vectors and add updates.',
@@ -165,12 +210,12 @@ export function createIntuitionScenes({m, line, rect, C}) {
       detail:'<span data-math="S"></span> selects tokens with one-hot rows; <span data-math="W"></span> is the learned embedding table; <span data-math="P"></span> adds position information. One block is shown; normalization is omitted.',
       visual:'The residual stream carries token vectors forward while each branch adds an update.',draw:residualOverview},
     {id:'desert-senses',part:'Before attention · Meaning in context',label:'',title:'The same word, used differently.',
-      caption:'At initialization, each “desert” token has the same lookup embedding. Its vector does not yet include the surrounding words that distinguish the two senses.',
+      caption:'Both uses of “desert” start with the same token ID and lookup embedding. The lookup vector does not yet include the surrounding words that distinguish the two senses.',
       equation:'X_0=SW+P',
-      detail:'Adding position can make the rows different, but does not mix in neighboring words.',
+      detail:'Treat “desert” as one token here. Adding position can make the rows different, but does not mix in neighboring words.',
       visual:'Both complete sentences contain desert, with a different intended sense in each.',quotes:DESERT_EXAMPLES,draw:sameWord,discretePhases:true},
     {id:'desert-lookup',part:'Before attention · Meaning in context',label:'',title:'The lookup starts the same way.',
-      caption:'The same token selects the same learned embedding vector in either sentence. That lookup alone does not select the sense of this occurrence.',
+      caption:'The same token ID selects the same learned embedding vector in either sentence. That lookup alone does not select the sense of this occurrence.',
       equation:'e_{\\mathrm{desert}}',
       detail:'Treat “desert” as one token here. The lookup vector is shared; full input rows can differ because position information is added. Models may also normalize or otherwise process those rows.',
       visual:'Both occurrences select one shared lookup row; position information is a separate input.',draw:sharedLookup},
@@ -179,15 +224,16 @@ export function createIntuitionScenes({m, line, rect, C}) {
       equation:'x_i^{(1)}=x_i^{(0)}+\\Delta x_i',
       detail:'',
       visual:'Context can contribute different updates even when the token lookup vector is shared.',draw:contextUpdates},
-    {id:'learned-maps',part:'Before attention · Parameters and calculations',label:'',title:'',
-      caption:'',
-      equation:'\\Delta X=A(X)XW_VW_O',
-      detail:'<span data-math="T"></span> = token count; <span data-math="d"></span> = residual width; <span data-math="d_k"></span> = query/key width; <span data-math="d_v"></span> = value width.<br><br><span data-math="X,\\Delta X:\\ T\\times d"></span><br><span data-math="W_Q,W_K:\\ d\\times d_k;\\quad Q,K:\\ T\\times d_k"></span><br><span data-math="W_V:\\ d\\times d_v;\\quad V:\\ T\\times d_v"></span><br><span data-math="W_O:\\ d_v\\times d;\\quad A:\\ T\\times T"></span><br><br>In <span data-math="X,Q,K,V,\\Delta X"></span>, rows are token positions and columns are features. In each projection matrix, rows index input features and columns index output features. In <span data-math="A"></span>, row <span data-math="i"></span> attends to column <span data-math="j"></span>.',
-      visual:'Every W is a learned parameter. Q, K, V, A and the update are computed for the current representations.',draw:learnedMaps},
+    {id:'learned-maps',part:'Before attention · Attention depends on the input',label:'',title:'',
+      caption:'The learned rule stays fixed during inference, but the attention matrix is recomputed from the current token representations.',
+      equation:'A_{ij}(X)\\geq 0,\\qquad\\sum_j A_{ij}(X)=1',
+      detail:'Each row gives one destination’s weights on the source tokens. Different inputs can produce different matrices. We will first ask which matrices solve the ordering task, then construct learned weights that produce them.',
+      notation:'<span data-math="T"></span> = token count; <span data-math="d"></span> = residual width; <span data-math="d_k"></span> = query/key width; <span data-math="d_v"></span> = value width.<br><br><span data-math="X,\\Delta X:\\ T\\times d"></span><br><span data-math="W_Q,W_K:\\ d\\times d_k;\\quad Q,K:\\ T\\times d_k"></span><br><span data-math="W_V:\\ d\\times d_v;\\quad V:\\ T\\times d_v"></span><br><span data-math="W_O:\\ d_v\\times d;\\quad A:\\ T\\times T"></span><br><br>In <span data-math="X,Q,K,V,\\Delta X"></span>, rows are token positions and columns are features. In each projection matrix, rows index input features and columns index output features. In <span data-math="A"></span>, row <span data-math="i"></span> attends to column <span data-math="j"></span>.',
+      visual:'Two sentence inputs pass through the same learned rule. Their attention matrices can differ even though the parameters stay fixed.',draw:learnedMaps,discretePhases:true},
     {id:'repeated-updates',part:'Before attention · Updating token vectors',label:'',title:'Keep updating the token vectors.',
       caption:'Each token starts with a lookup vector and position information. Attention mixes across positions; the MLP transforms each row separately. Both add updates to the running token representations.',
       equation:"X'=X+\\Delta_{\\mathrm{attn}}X",
       detail:'The full model sums the attention heads’ projected updates. These equations omit normalization and biases.',
       visual:'Attention can connect different token rows. The MLP applies the same function to each row without mixing positions.',draw:repeatedUpdates,discretePhases:true},
-  ];
+  ].map(scene=>({...scene,stage:stageCopy[scene.id]}));
 }

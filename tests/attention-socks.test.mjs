@@ -18,11 +18,11 @@ test('both token orders match an independent finite-softmax hand calculation', (
     { reverse: false, tokens: ['socks', 'shoes'],
       X: [[1, 0, 1], [0, 1, -1]], Q: [[0], [1]], K: [[logThree], [0]],
       S: [[0, 0], [logThree, 0]], A: [[.5, .5], [.75, .25]],
-      U: [[0], [.5]], AX: [[.5, .5, 0], [.75, .25, .5]], pooled: .25, prediction: 0 },
+      U: [[0], [.5]], AX: [[.5, .5, 0], [.75, .25, .5]], pooled: .25, prediction: 1 },
     { reverse: true, tokens: ['shoes', 'socks'],
       X: [[0, 1, 1], [1, 0, -1]], Q: [[1], [0]], K: [[0], [logThree]],
       S: [[0, logThree], [0, 0]], A: [[.25, .75], [.5, .5]],
-      U: [[-.5], [0]], AX: [[.75, .25, -.5], [.5, .5, 0]], pooled: -.25, prediction: -1 },
+      U: [[-.5], [0]], AX: [[.75, .25, -.5], [.5, .5, 0]], pooled: -.25, prediction: 0 },
   ];
   for (const expected of examples) {
     const result = socksAttention({ reverse: expected.reverse });
@@ -46,7 +46,7 @@ test('position removal or uniform attention erases the order contrast', () => {
       const result = socksAttention({ reverse, ...options });
       matrixClose(result.U, [[0], [0]]);
       close(result.pooled, 0);
-      close(result.prediction, -.5);
+      close(result.prediction, 0.5);
       matrixClose(result.Q, original.Q);
       matrixClose(result.K, original.K);
       matrixClose(result.S, original.S);
@@ -86,15 +86,15 @@ test('left mixing carries position into the pooled readout, with zero original p
     }
     close((X[0][2] + X[1][2]) / 2, 0);
     close(pooled, (U[0][0] + U[1][0]) / 2);
-    close(prediction, U[0][0] + U[1][0] - .5);
+    close(prediction, U[0][0] + U[1][0] + .5);
   }
 });
 
 test('the output map writes the one-feature mixture into the position coordinate', () => {
   assert.deepEqual(SOCKS_WO, [[0, 0, 1]]);
   const expected = [
-    { reverse: false, deltaX: [[0, 0, 0], [0, 0, .5]], updatedX: [[1, 0, 1], [0, 1, -.5]], prediction: 0 },
-    { reverse: true, deltaX: [[0, 0, -.5], [0, 0, 0]], updatedX: [[0, 1, .5], [1, 0, -1]], prediction: -1 },
+    { reverse: false, deltaX: [[0, 0, 0], [0, 0, .5]], updatedX: [[1, 0, 1], [0, 1, -.5]], prediction: 1 },
+    { reverse: true, deltaX: [[0, 0, -.5], [0, 0, 0]], updatedX: [[0, 1, .5], [1, 0, -1]], prediction: 0 },
   ];
   for (const example of expected) {
     const result = socksAttention({ reverse: example.reverse });
@@ -106,7 +106,7 @@ test('the output map writes the one-feature mixture into the position coordinate
     matrixClose([meanRows(result.deltaX)], [[0, 0, sign * .25]]);
     const residualMean = meanRows(result.updatedX);
     matrixClose([residualMean], [[.5, .5, sign * .25]]);
-    close(2 * residualMean[2] - .5, example.prediction);
+    close(2 * residualMean[2] + .5, example.prediction);
     result.X.forEach((row, i) => {
       assert.equal(result.U[i].length, 1);
       assert.equal(result.deltaX[i].length, 3);
@@ -117,16 +117,16 @@ test('the output map writes the one-feature mixture into the position coordinate
       close(result.updatedX[i][2] - row[2], result.U[i][0]);
     });
     close(result.prediction, example.prediction);
-    close(result.prediction, result.U[0][0] + result.U[1][0] - .5);
+    close(result.prediction, result.U[0][0] + result.U[1][0] + .5);
   }
 });
 
 test('causal attention masks future scores before softmax while preserving self and past sources', () => {
   const expected = [
     { reverse: false, S: [[0, 0], [logThree, 0]], A: [[1, 0], [.75, .25]],
-      U: [[1], [.5]], deltaX: [[0, 0, 1], [0, 0, .5]], updatedX: [[1, 0, 2], [0, 1, -.5]], prediction: 1 },
+      U: [[1], [.5]], deltaX: [[0, 0, 1], [0, 0, .5]], updatedX: [[1, 0, 2], [0, 1, -.5]], prediction: 2 },
     { reverse: true, S: [[0, logThree], [0, 0]], A: [[1, 0], [.5, .5]],
-      U: [[1], [0]], deltaX: [[0, 0, 1], [0, 0, 0]], updatedX: [[0, 1, 2], [1, 0, -1]], prediction: .5 },
+      U: [[1], [0]], deltaX: [[0, 0, 1], [0, 0, 0]], updatedX: [[0, 1, 2], [1, 0, -1]], prediction: 1.5 },
   ];
   for (const example of expected) {
     const result = socksAttention({ reverse: example.reverse, causal: true });
@@ -148,12 +148,12 @@ test('uniform causal intervention averages only allowed positions', () => {
     const result = socksAttention({ reverse, uniform: true, causal: true });
     matrixClose(result.A, [[1, 0], [.5, .5]]);
     matrixClose(result.U, [[1], [0]]);
-    close(result.prediction, .5);
+    close(result.prediction, 1.5);
     const noPosition = socksAttention({ reverse, uniform: true, causal: true, position: false });
     matrixClose(noPosition.U, [[0], [0]]);
     matrixClose(noPosition.deltaX, [[0, 0, 0], [0, 0, 0]]);
     matrixClose(noPosition.updatedX, noPosition.X);
-    close(noPosition.prediction, -.5);
+    close(noPosition.prediction, 0.5);
   }
 });
 
@@ -162,10 +162,11 @@ test('balanced column totals erase the order signal beyond identity and uniform 
     for (const reverse of [false, true]) {
       const result = socksPattern(a, b, { reverse });
       close(result.pooled, 0);
+      close((result.U[0][0] + result.U[1][0]) / 2, 0);
       result.columnSums.forEach(sum => close(sum, 1));
       assert.equal(result.coefficient, null);
       assert.equal(result.prediction, null);
-      close(result.originalPrediction, -.5);
+      close(result.originalPrediction, 0.5);
     }
   }
 });
@@ -177,8 +178,13 @@ test('unequal column totals separate both orders even with identical attention r
     // Independently sum the destination mixtures of the two position values.
     close(forward.pooled, ((a - (1 - a)) + (b - (1 - b))) / 2);
     close(reverse.pooled, -forward.pooled);
-    close(forward.prediction, 0);
-    close(reverse.prediction, -1);
+    for (const model of [forward, reverse]) {
+      const pooledOutputs = (model.U[0][0] + model.U[1][0]) / 2;
+      close(pooledOutputs, model.pooled);
+      close(pooledOutputs, (model.columnSums[0] - model.columnSums[1]) / 2);
+    }
+    close(forward.prediction, 1);
+    close(reverse.prediction, 0);
     close(forward.coefficient, reverse.coefficient);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
       close(reverse.A[1 - i][1 - j], forward.A[i][j]);
@@ -192,13 +198,13 @@ test('unequal column totals separate both orders even with identical attention r
 
 test('the original readout needs column totals 1.25 and .75 for the exact target scores', () => {
   for (const [a, b] of [[.5, .75], [.75, .5], [1, .25]]) {
-    close(socksPattern(a, b).originalPrediction, 0);
-    close(socksPattern(a, b, { reverse: true }).originalPrediction, -1);
+    close(socksPattern(a, b).originalPrediction, 1);
+    close(socksPattern(a, b, { reverse: true }).originalPrediction, 0);
   }
   const changed = socksPattern(.75, .75);
-  close(changed.originalPrediction, .5);
-  close(socksPattern(.75, .75, { reverse: true }).originalPrediction, -1.5);
-  close(changed.prediction, 0);
+  close(changed.originalPrediction, 1.5);
+  close(socksPattern(.75, .75, { reverse: true }).originalPrediction, -0.5);
+  close(changed.prediction, 1);
   for (const reverse of [false, true]) {
     const pattern = socksPattern(.5, .75, { reverse });
     const worked = socksAttention({ reverse });

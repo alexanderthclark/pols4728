@@ -34,10 +34,24 @@ test('lookup identity is distinguished from position and schematic contextual up
 test('intuition scenes render strict mathematics and reverse their scroll-driven states',()=>{
   for(const scene of createIntuitionScenes(drawing)){
     drawing.m(scene.equation);
-    for(const match of scene.detail.matchAll(/data-math="([^"]+)"/g)) drawing.m(match[1]);
+    for(const match of (scene.detail+(scene.notation||'')).matchAll(/data-math="([^"]+)"/g)) drawing.m(match[1]);
     const initial=scene.draw(0);
     for(const t of [.1,.35,.6,.85,1]) assert.doesNotMatch(scene.draw(t),/NaN|undefined/);
     assert.ok([.1,.35,.6,.85,1].some(t=>scene.draw(t)!==initial),scene.id);
     assert.equal(scene.draw(0),initial,scene.id);
   }
+});
+
+test('reduced motion preserves both learned-map input phases without continuous animation',()=>{
+  const scene=createIntuitionScenes(drawing).find(scene=>scene.id==='learned-maps');
+  assert.equal(scene.discretePhases,true);
+  const reduced={reducedMotion:true};
+  const first=scene.draw(.05,reduced);
+  const second=scene.draw(.55,reduced);
+  for(const t of [.05,.2,.45]) assert.equal(scene.draw(t,reduced),first);
+  for(const t of [.55,.8,.95]) assert.equal(scene.draw(t,reduced),second);
+  assert.notEqual(second,first,'the active input still changes between phases');
+  assert.equal(scene.draw(.2,reduced),first,'scrolling backward restores the first phase');
+  assert.notEqual(scene.draw(.05,{reducedMotion:false}),scene.draw(.2,{reducedMotion:false}),
+    'normal motion still animates within a phase');
 });

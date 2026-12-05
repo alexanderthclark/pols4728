@@ -1,16 +1,17 @@
-import { socksAttention, SOCKS_WO } from './socks-model.mjs?v=attention-notation-8';
+import { socksAttention, SOCKS_WO } from './socks-model.mjs?v=architecture-binary-40';
 
-// Continue the classification construction, then expose the decoder example
+// Continue the binary-target regression construction, then expose the decoder example
 // separately. Every mathematical label uses the shared renderer.
 function createAllScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}) {
   const L=String.raw;
+  const stage=caption=>({caption,detail:'',equation:'',visual:''});
   const forward=socksAttention();
   const reverse=socksAttention({reverse:true});
   const causal=socksAttention({reverse:true,causal:true});
   const color=token=>token==='socks'?C.blue:C.rust;
   const group=(body,opacity=1)=>`<g opacity="${clamp(opacity)}">${body}</g>`;
   const near=(a,b)=>Math.abs(a-b)<1e-10;
-  const value=v=>typeof v==='string'?v:v===-Infinity?L`-\infty`:near(v,Math.log(3))?L`\log3`:near(v,.5)?L`\tfrac12`:near(v,-.5)?L`-\tfrac12`:near(v,.25)?L`\tfrac14`:near(v,-.25)?L`-\tfrac14`:near(v,.75)?L`\tfrac34`:near(v,1.5)?L`\tfrac32`:num(v);
+  const value=v=>typeof v==='string'?v:v===-Infinity?L`-\infty`:near(v,Math.round(v))?num(Math.round(v)):near(v,Math.log(3))?L`\log3`:near(v,.5)?L`\tfrac12`:near(v,-.5)?L`-\tfrac12`:near(v,.25)?L`\tfrac14`:near(v,-.25)?L`-\tfrac14`:near(v,.75)?L`\tfrac34`:near(v,1.5)?L`\tfrac32`:num(v);
   const meanRows=rows=>rows[0].map((_,j)=>rows.reduce((sum,row)=>sum+row[j],0)/rows.length);
   const pooledForward=meanRows(forward.updatedX),pooledReverse=meanRows(reverse.updatedX);
   const rowTex=row=>L`\begin{bmatrix}`+row.map(value).join('&')+L`\end{bmatrix}`;
@@ -36,19 +37,14 @@ function createAllScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}) {
   }
   function vectorHead(t) {
     const p=ease(t);
-    let out=m(L`X\in\mathbb R^{T\times d}`,320,35,460,50,30,C.ink);
+    let out=text('Project each token row',320,35,27,C.muted);
     out+=m(L`Q=XW_Q`,165,100,300,52,32,C.blue)+m(L`K=XW_K`,475,100,300,52,32,C.rust);
-    out+=m(L`Q\in\mathbb R^{T\times d_k}`,165,151,300,45,26,C.blue);
-    out+=m(L`K\in\mathbb R^{T\times d_k}`,475,151,300,45,26,C.rust);
     out+=line(165,179,270,208,C.blue,1.5)+line(475,179,370,208,C.rust,1.5);
     out+=circle(lerp(165,270,p),lerp(179,208,p),5,C.blue)+circle(lerp(475,370,p),lerp(179,208,p),5,C.rust);
-    out+=m(L`S=\frac{QK^{\mathsf T}}{\sqrt{d_k}}\in\mathbb R^{T\times T}`,320,245,600,85,33,C.ink);
+    out+=m(L`S=\frac{QK^{\mathsf T}}{\sqrt{d_k}}`,320,245,600,85,33,C.ink);
     out+=m(L`A=\operatorname{softmax}_{\rm row}(S)`,320,326,590,60,32,C.blue);
-    out+=m(L`A\in\mathbb R^{T\times T}`,320,375,450,45,26,C.muted);
     out+=line(48,411,592,411,C.rule,1.5);
     out+=m(L`V=XW_V`,160,452,300,50,31,C.teal)+m(L`U=AV`,465,452,300,50,31,C.blue);
-    out+=m(L`V\in\mathbb R^{T\times d_v}`,160,502,310,46,26,C.teal);
-    out+=m(L`U\in\mathbb R^{T\times d_v}`,465,502,310,46,26,C.blue);
     return out;
   }
   function projectOutput(t) {
@@ -97,12 +93,12 @@ function createAllScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}) {
       out+=arrow(x,276,x,306,stroke);
       out+=circle(x,lerp(276,306,pool),5,stroke);
       out+=group(m('r='+rowTex(pooled),x,344,306,66,29,stroke),.2+.8*pool);
-      const prediction=2*pooled[2]-.5;
+      const prediction=2*pooled[2]+.5;
       out+=group(m(L`\hat y=`+value(prediction),x,506,260,56,36,stroke),score);
     });
     out+=text('Mean token row',320,300,22,C.muted);
     out+=text('Only the pooled order coordinate changes.',320,399,21,C.muted);
-    out+=m(L`\hat y=2r_3-\tfrac12`,320,444,590,60,34,C.ink);
+    out+=m(L`\hat y=2r_3+\tfrac12`,320,444,590,60,34,C.ink);
     return out;
   }
   function newSetting(t) {
@@ -162,14 +158,14 @@ function createAllScenes({m,text,line,rect,circle,C,ease,lerp,clamp,num}) {
     return out;
   }
   return [
-    {id:'socks-vector-head',part:'04 · From mixtures to updates',label:'Let the matching features be vectors',title:'Queries and keys can be vectors.',caption:'A query can compare several features with each key. A scaled dot product supplies the score; the resulting attention matrix still mixes source rows from the left.',equation:L`s_{ij}=\frac{q_i k_j^{\mathsf T}}{\sqrt{d_k}}`,detail:L`The dot product sums matching-coordinate products; division by <span data-math="\sqrt{d_k}"></span> controls score scale. Our scalar example had <span data-math="d_k=1"></span>.`,visual:'The same matching and mixing, with wider feature vectors.',draw:vectorHead},
-    {id:'socks-output-projection',part:'04 · From mixtures to updates',label:'Map the output back to the input width',title:'Turn a mixture into an update.',caption:'With socks first, the attention output has one coordinate per token. Choose an output projection that maps it back into three coordinates, matching the width of the input.',equation:L`\Delta X=UW_O=AVW_O`,detail:'Here the output projection writes the mixed value into the third coordinate and zero into the other two. The same map applies to every row.',visual:'The shoes output of one half becomes the third coordinate of its update.',draw:projectOutput},
-    {id:'socks-residual-update',part:'04 · From mixtures to updates',label:'Add the projected update',title:'Keep the input, and add what attention found.',caption:'Add the projected output to the original input, coordinate by coordinate. The shoes row receives an update of one half in its third coordinate.',equation:L`X'=X+\Delta X`,detail:'Our earlier task read out U directly. Transformer attention can instead add this projected update. After the update, coordinates need not retain their original meanings.',visual:'The right-hand matrix contains updated features. This illustrates the attention update alone.',draw:residual},
-    {id:'socks-residual-readout',part:'04 · From mixtures to updates',label:'Read the updated representations',title:'Now order survives mean pooling.',caption:'Average the updated token rows. Their identity coordinates still match across the two orders, but the third coordinate retains an order signal.',equation:L`r=\tfrac12\sum_{i=1}^{2}x'_i,\qquad\hat y=2r_3-\tfrac12`,detail:'The original position coordinates average to zero, so the attention update supplies the pooled third coordinate. The same linear readout gives 0 for socks before shoes and −1 for shoes before socks.',visual:'Mean pooling X′ gives [1/2, 1/2, 1/4] for socks before shoes and [1/2, 1/2, −1/4] for the reverse order. Scroll to read out both scores.',draw:residualReadout},
-    {id:'decoder-next-token',part:'Decoder · When the future is unavailable',label:'A different prediction setting',title:'What if the next item is still unknown?',caption:'Now predict the next item after “shoes.” The first prediction may use that token, but it must not read the second token, “socks.”',equation:L`\text{At position }i,\quad j\leq i`,detail:'This is a new use for attention. We return to the original input rows; the earlier task scoring rule is not used here.',visual:'A later token may be present in a training sequence while being unavailable to this prediction.',draw:newSetting},
-    {id:'decoder-mask-scores',part:'Decoder · When the future is unavailable',label:'Exclude future sources before softmax',title:'Mask the score for the future.',caption:'In the reversed sequence, the first query strongly matches the second key. Replace that future score with negative infinity before applying softmax.',equation:L`\widetilde S=S+M`,detail:'The mask adds zero to allowed entries and negative infinity to future entries. A token may still read itself and earlier tokens.',visual:'Only the top-right entry is forbidden. Scroll to replace its score; all allowed scores stay unchanged.',draw:maskScores,discretePhases:true},
-    {id:'decoder-renormalize',part:'Decoder · When the future is unavailable',label:'Recompute each probability row',title:'Remove the future, then renormalize.',caption:'The future source receives zero weight. The first token is now its own only allowed source, so its weight becomes one. The second row stays unchanged.',equation:L`A_{\rm causal}=\operatorname{softmax}_{\rm row}(\widetilde S)`,detail:'Masking changes which sources are available, then softmax normalizes over those sources. These are the complete before-and-after matrices.',visual:'The highlight first follows the forbidden contribution, then the weight that grows to one.',draw:renormalize,discretePhases:true},
-    {id:'socks-attention-summary',part:'05 · The whole attention operation',label:'One operation, three roles',title:'Attention routes information.',caption:'Queries and keys determine the weights. Values supply what is mixed. An output projection can turn the mixture into an update to the input rows.',equation:L`X'=X+AVW_O`,detail:'For this classifier, mean pooling the updated rows retains the order signal used by the readout.',visual:'Where to read. What to carry. How to return the result to the input feature space.',draw:conclusion}
+    {id:'socks-vector-head',part:'05 · From mixtures to updates',label:'Let the matching features be vectors',title:'Queries and keys can be vectors.',caption:'A query can compare several features with each key. A scaled dot product supplies the score; the resulting attention matrix still mixes source rows from the left.',equation:L`s_{ij}=\frac{q_i k_j^{\mathsf T}}{\sqrt{d_k}}`,detail:L`The dot product sums matching-coordinate products; division by <span data-math="\sqrt{d_k}"></span> controls score scale. Our scalar example had <span data-math="d_k=1"></span>. With T token rows and stream width d, X has shape T × d, Q and K have shape T × dₖ, S and A have shape T × T, and V and U have shape T × dᵥ.`,visual:'The same matching and mixing, with wider feature vectors.',stage:stage("The dot product compares dₖ matching features; scaling by √dₖ controls the score scale."),draw:vectorHead},
+    {id:'socks-output-projection',part:'05 · From mixtures to updates',label:'Map the output back to the input width',title:'Turn a mixture into an update.',caption:'With socks first, the attention output has one coordinate per token. Choose an output projection that maps it back into three coordinates, matching the width of the input.',equation:L`\Delta X=UW_O=AVW_O`,detail:'Here the output projection writes the mixed value into the third coordinate and zero into the other two. The same map applies to every row.',visual:'The shoes output of one half becomes the third coordinate of its update.',stage:stage("The same output map writes each one-coordinate mixture into a three-coordinate update."),draw:projectOutput},
+    {id:'socks-residual-update',part:'05 · From mixtures to updates',label:'Add the projected update',title:'Keep the input, and add what attention found.',caption:'Add the projected output to the original input, coordinate by coordinate. The shoes row receives an update of one half in its third coordinate.',equation:L`X'=X+\Delta X`,detail:'Our earlier task read out U directly. Transformer attention can instead add this projected update. After the update, coordinates need not retain their original meanings.',visual:'The right-hand matrix contains updated features. This illustrates the attention update alone.',stage:stage("Add the update coordinate by coordinate; the result need not retain the original feature meanings."),draw:residual},
+    {id:'socks-residual-readout',part:'05 · From mixtures to updates',label:'Read the updated representations',title:'Now order survives mean pooling.',caption:'Average the updated token rows. Their identity coordinates still match across the two orders, but the third coordinate retains an order signal.',equation:L`r=\tfrac12\sum_{i=1}^{2}x'_i,\qquad\hat y=2r_3+\tfrac12`,detail:'The original position coordinates average to zero, so the attention update supplies the pooled third coordinate. The same linear regression head gives 1 for socks before shoes and 0 for shoes before socks. These are scores for the binary targets, not probabilities.',visual:'Mean pooling X′ gives [1/2, 1/2, 1/4] for socks before shoes and [1/2, 1/2, −1/4] for the reverse order. Scroll to read out both scores.',stage:stage("The updated third coordinate preserves order through mean pooling and the shared regression head."),draw:residualReadout},
+    {id:'decoder-next-token',part:'Decoder · When the future is unavailable',label:'A different prediction setting',title:'What if the next item is still unknown?',caption:'Now predict the next item after “shoes.” The first prediction may use that token, but it must not read the second token, “socks.”',equation:L`\text{At position }i,\quad j\leq i`,detail:'This is a new use for attention. We return to the original input rows; the earlier task scoring rule is not used here.',visual:'A later token may be present in a training sequence while being unavailable to this prediction.',stage:stage("For next-token prediction, a token can read itself and earlier tokens, but not future tokens."),draw:newSetting},
+    {id:'decoder-mask-scores',part:'Decoder · When the future is unavailable',label:'Exclude future sources before softmax',title:'Mask the score for the future.',caption:'In the reversed sequence, the first query strongly matches the second key. Replace that future score with negative infinity before applying softmax.',equation:L`\widetilde S=S+M`,detail:'The mask adds zero to allowed entries and negative infinity to future entries. A token may still read itself and earlier tokens.',visual:'Only the top-right entry is forbidden. Scroll to replace its score; all allowed scores stay unchanged.',stage:stage("Before softmax, replace only future-source scores with negative infinity."),draw:maskScores,discretePhases:true},
+    {id:'decoder-renormalize',part:'Decoder · When the future is unavailable',label:'Recompute each probability row',title:'Remove the future, then renormalize.',caption:'The future source receives zero weight. The first token is now its own only allowed source, so its weight becomes one. The second row stays unchanged.',equation:L`A_{\rm causal}=\operatorname{softmax}_{\rm row}(\widetilde S)`,detail:'Masking changes which sources are available, then softmax normalizes over those sources. These are the complete before-and-after matrices.',visual:'The highlight first follows the forbidden contribution, then the weight that grows to one.',stage:stage("Softmax normalizes over the allowed sources; the first token can now read only itself."),draw:renormalize,discretePhases:true},
+    {id:'socks-attention-summary',part:'06 · The whole attention operation',label:'One operation, three roles',title:'Attention routes information.',caption:'Queries and keys determine the weights. Values supply what is mixed. An output projection can turn the mixture into an update to the input rows.',equation:L`X'=X+AVW_O`,detail:'For this predictor, mean pooling the updated rows retains the order signal used by the linear regression head.',visual:'Where to read. What to carry. How to return the result to the input feature space.',stage:stage("Mean pooling the updated rows retains the order signal used by our regression head."),draw:conclusion}
   ];
 }
 
