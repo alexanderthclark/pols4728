@@ -1,0 +1,63 @@
+{
+  "title": "Union membership and racial attitudes: teaching extract",
+  "prepared_date": "2026-12-06",
+  "article_doi": "10.1111/ajps.12537",
+  "replication_doi": "10.7910/DVN/VJUOOV",
+  "replication_version": "2.2",
+  "baseline_period": "December 2011 (paper describes the panel as 2012\u20132016)",
+  "followup_period": "Late 2016",
+  "sample": "White personal nonmembers at baseline in the authors replication extract, with known follow-up membership and complete exported variables",
+  "rows": 3547,
+  "columns": 8,
+  "joined": 104,
+  "remained_nonmembers": 3443,
+  "missing_cells": 0,
+  "row_unit": "respondent",
+  "weights": "Unweighted teaching subset; authors Table 3 uses unweighted lm.",
+  "sources": [
+    {
+      "filename": "vsg_replication.RDS",
+      "url": "https://dataverse.harvard.edu/api/access/datafile/3759511",
+      "dataverse_file_id": 3759511,
+      "bytes": 166034,
+      "md5": "e6d525b30631cd509bfeef3692c41743",
+      "sha256": "e7bc984d964a73fc1674ebf861e0c42f8315bbf5ba09eed4f84829575c662b7b"
+    },
+    {
+      "filename": "VOTER_Survey_December16_Release1.csv",
+      "official_data_page": "https://www.voterstudygroup.org/data/voter-survey/",
+      "retrieval_url": "https://raw.githubusercontent.com/davidwych/VoterDataProject/0e6b847afe8749ade8358041ac580f4f52797aa2/VOTER_Survey_December16_Release1.csv",
+      "bytes": 23570368,
+      "md5": "fe9e92684015580f04c553ec1340bb43",
+      "sha256": "4019e60ae9574a81fdf3cdcac05c01d091c26a492429cc75d84b01bdea6a680b"
+    }
+  ],
+  "files": {
+    "codebook.csv": {
+      "bytes": 1677,
+      "md5": "f6436bfb2e8d5b03a557ec19901ef81c",
+      "sha256": "0e7ae801baed4b0d48a17808741bb814762e510889dbbbe2a9ede421b846783a"
+    },
+    "README.md": {
+      "bytes": 6229,
+      "md5": "3542e37d1f74daa6ff53838c306930b1",
+      "sha256": "5b3483f8cc8c9600e6b07a3b120b02f4a091d59be99b9f63a52c989426325b1c"
+    },
+    "union_membership.csv": {
+      "bytes": 147165,
+      "md5": "3e770b1296ec24afa1e18238c5a4fb91",
+      "sha256": "d699ebc85804a99bc13056455fa2ccddc548bfda1789a07c7e153c6df697c7cd"
+    },
+    "prepare.R": {
+      "bytes": 5523,
+      "md5": "35397024d95b7cba25cb668437a40955",
+      "sha256": "f7edddaf650571fad7645b5d63bdf844d60c40781d6fe0fb0935cfad6a1f0b7e"
+    },
+    "sample_flow.csv": {
+      "bytes": 243,
+      "md5": "f0df25b64450741914139c3bde31b7c3",
+      "sha256": "57139bcae7118ab3f52b7cc0a87012b930f690596e690d6f707d28f415eba4df"
+    }
+  },
+  "license_note": "Original source terms apply; no new license is assigned to the source data."
+}

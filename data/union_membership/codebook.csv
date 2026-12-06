@@ -1,0 +1,9 @@
+variable,role,type,description,coding,source
+union_joined,treatment,binary,Personal union membership gained between baseline and 2016,0=remained personal nonmember; 1=joined,Release 1 labunmemb_baseline and labunmemb_2016; validated against replication union_gained
+racial_resentment_2016,outcome,numeric,Authors' racial resentment index at follow-up,0 to 1; higher values mean greater resentment,vsg_replication.RDS racial_resentment_2016
+racial_resentment_baseline,covariate,numeric,Authors' racial resentment index at baseline,0 to 1; higher values mean greater resentment,vsg_replication.RDS racial_resentment_baseline
+democratic_id_baseline,covariate,numeric,Seven-point baseline party identification rescaled to 0-1,0=strong Republican; 0.5=independent; 1=strong Democrat; increments of 1/6,vsg_replication.RDS dem_id_baseline
+income_bracket_baseline,covariate,ordered category,Annual baseline family income category,1=under $10000; 2=$10000-$19999; 3=$20000-$29999; 4=$30000-$39999; 5=$40000-$49999; 6=$50000-$59999; 7=$60000-$69999; 8=$70000-$79999; 9=$80000-$99999; 10=$100000-$119999; 11=$120000-$149999; 12=$150000 or more,Release 1 faminc_baseline; codes 1-11 unchanged and 31 recoded to 12
+education_baseline,covariate,ordered category,Highest education category recorded at baseline,1=no HS diploma; 2=HS graduate; 3=some college; 4=two-year degree; 5=four-year degree; 6=postgraduate,vsg_replication.RDS educ_baseline
+female,covariate,binary,Gender category recorded at baseline,0=male; 1=female,Release 1 gender_baseline; source 1=male and 2=female
+birth_year,covariate,integer,Reported birth year collected at baseline,Calendar year,Release 1 birthyr_baseline
