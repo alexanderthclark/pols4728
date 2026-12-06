@@ -1,0 +1,137 @@
+{
+  "title": "NYPD Stop, Question and Frisk: 2012 Black/White extract",
+  "data_file": "nyc_stop_frisk_2012.csv.gz",
+  "related_paper": "Roland G. Fryer Jr. (2019), An Empirical Analysis of Racial Differences in Police Use of Force, Journal of Political Economy 127(3):1210-1261",
+  "paper_doi": "10.1086/701423",
+  "source_url": "https://www.nyc.gov/assets/nypd/downloads/zip/analysis_and_planning/stop-question-frisk/sqf-2012-csv.zip",
+  "source_documentation_url": "https://www.nyc.gov/site/nypd/stats/reports-analysis/stopfrisk.page",
+  "source_sha256": "8df0e89d6e895ed7d27cc4b45a22cf8828d454028ac8fe542b906d71a4dfd460",
+  "year": 2012,
+  "unit": "Police stop record; rows need not represent distinct people",
+  "sample_selection": "All 2012 records with race B/P or W, a known any-force outcome, and a known precinct",
+  "sample_flow": [
+    {
+      "step": "Official 2012 NYPD records",
+      "n": 532911
+    },
+    {
+      "step": "Black or Black Hispanic (B/P), or White (W)",
+      "n": 370367
+    },
+    {
+      "step": "Nonmissing any-force outcome",
+      "n": 370367
+    },
+    {
+      "step": "Known precinct (final cleaned sample)",
+      "n": 370367
+    }
+  ],
+  "n": 370367,
+  "n_columns": 44,
+  "precincts": 76,
+  "race_counts_source_codes": {
+    "B": 284229,
+    "W": 50366,
+    "P": 35772
+  },
+  "force_fields": [
+    "pf_hands",
+    "pf_wall",
+    "pf_grnd",
+    "pf_drwep",
+    "pf_ptwep",
+    "pf_baton",
+    "pf_hcuff",
+    "pf_pepsp"
+  ],
+  "columns": [
+    "force",
+    "black",
+    "male",
+    "age",
+    "age_squared",
+    "inside",
+    "daytime",
+    "offunif",
+    "othpers",
+    "ac_incid",
+    "ac_time",
+    "cs_objcs",
+    "cs_descr",
+    "cs_casng",
+    "cs_lkout",
+    "cs_cloth",
+    "cs_drgtr",
+    "cs_furtv",
+    "cs_vcrim",
+    "cs_bulge",
+    "cs_other",
+    "high_crime_area_time",
+    "male_missing",
+    "age_missing",
+    "age_squared_missing",
+    "inside_missing",
+    "daytime_missing",
+    "offunif_missing",
+    "othpers_missing",
+    "ac_incid_missing",
+    "ac_time_missing",
+    "cs_objcs_missing",
+    "cs_descr_missing",
+    "cs_casng_missing",
+    "cs_lkout_missing",
+    "cs_cloth_missing",
+    "cs_drgtr_missing",
+    "cs_furtv_missing",
+    "cs_vcrim_missing",
+    "cs_bulge_missing",
+    "cs_other_missing",
+    "high_crime_area_time_missing",
+    "id_type",
+    "precinct"
+  ],
+  "categorical_columns": [
+    "id_type",
+    "precinct"
+  ],
+  "missing_counts_before_filling": {
+    "male": 2016,
+    "age": 1223,
+    "age_squared": 1223,
+    "inside": 0,
+    "daytime": 0,
+    "offunif": 0,
+    "othpers": 0,
+    "ac_incid": 0,
+    "ac_time": 0,
+    "cs_objcs": 0,
+    "cs_descr": 0,
+    "cs_casng": 0,
+    "cs_lkout": 0,
+    "cs_cloth": 0,
+    "cs_drgtr": 0,
+    "cs_furtv": 0,
+    "cs_vcrim": 0,
+    "cs_bulge": 0,
+    "cs_other": 0,
+    "high_crime_area_time": 0
+  },
+  "age_invalid_initially": 1743,
+  "age_successfully_repaired": 520,
+  "coding_notes": [
+    "Black combines B and P, as the author appendix specifies; White is W.",
+    "Any force is any Y among eight named fields; pf_other is excluded. An all-N record is zero; unresolved records without any Y are excluded.",
+    "All records are from 2012; a year column is not exported.",
+    "Nonnumeric ages and numeric ages outside 10-90 are repaired from birth/stop dates when possible; otherwise missing. Applying the bounds to numeric raw ages is an explicit reconstruction choice.",
+    "Daytime is 06:00 through 17:00 inclusive, following the independent Microsoft Research DS3 implementation. This cutoff is not verified against original author code.",
+    "Missing numeric fields are filled with fixed zero and accompanied by missing indicators. Missing/unrecognized ID has its own category. The age and age-squared missing indicators are identical.",
+    "All force and other binary fields apart from sex were complete in the selected 2012 records.",
+    "The original author replication archive could not be retrieved. This file reconstructs documented variables from public NYPD records; it is not the author's pooled 2003-2013 data file."
+  ],
+  "software": {
+    "pandas": "2.2.3",
+    "numpy": "2.3.5"
+  },
+  "sample_sha256": "8c1b4b12a1fd38751f4b270bd7847c4207ed23135f78f38a50fddccc564e3fcc"
+}

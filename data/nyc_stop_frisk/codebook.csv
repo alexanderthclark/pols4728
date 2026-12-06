@@ -1,0 +1,45 @@
+variable,role,type,description,coding,source_fields,missing_handling
+force,outcome,binary,Any of the eight specified physical-force types reported,0=all eight N; 1=any Y; excludes pf_other,pf_hands; pf_wall; pf_grnd; pf_drwep; pf_ptwep; pf_baton; pf_hcuff; pf_pepsp,Unresolved force with no Y excluded; none in retained race subset
+black,race indicator,binary,Recorded race category,0=White (W); 1=Black (B) or Black Hispanic (P),race,Other race codes excluded
+male,record characteristic,binary,Recorded sex,0=female; 1=male,sex,Missing filled with zero; see male_missing
+age,record characteristic,integer,Age in completed years,10-90 when observed; invalid raw age repaired from dates where possible,age; dob; datestop,Missing filled with zero; see age_missing
+age_squared,record characteristic,integer,Square of age,age squared when observed,age; dob; datestop,Missing filled with zero; see age_squared_missing
+inside,record characteristic,binary,Stop occurred inside,0=outside; 1=inside,inout,Missing filled with zero; see inside_missing
+daytime,record characteristic,binary,Stop occurred from 06:00 through 17:00 inclusive,0=other valid time; 1=06:00-17:00 inclusive,timestop,Missing filled with zero; see daytime_missing
+offunif,record characteristic,binary,Officer in uniform,0=no; 1=yes,offunif,Missing filled with zero; see offunif_missing
+othpers,record characteristic,binary,"Other persons were stopped, questioned, or frisked",0=no; 1=yes,othpers,Missing filled with zero; see othpers_missing
+ac_incid,record characteristic,binary,Officer reported high crime incidence in area,0=no; 1=yes,ac_incid,Missing filled with zero; see ac_incid_missing
+ac_time,record characteristic,binary,Officer reported time of day fit crime incidence,0=no; 1=yes,ac_time,Missing filled with zero; see ac_time_missing
+cs_objcs,record characteristic,binary,Reason for stop: carrying suspicious object,0=no; 1=yes,cs_objcs,Missing filled with zero; see cs_objcs_missing
+cs_descr,record characteristic,binary,Reason for stop: fitting relevant description,0=no; 1=yes,cs_descr,Missing filled with zero; see cs_descr_missing
+cs_casng,record characteristic,binary,Reason for stop: casing a victim or location,0=no; 1=yes,cs_casng,Missing filled with zero; see cs_casng_missing
+cs_lkout,record characteristic,binary,Reason for stop: acting as lookout,0=no; 1=yes,cs_lkout,Missing filled with zero; see cs_lkout_missing
+cs_cloth,record characteristic,binary,Reason for stop: clothes commonly used in crime,0=no; 1=yes,cs_cloth,Missing filled with zero; see cs_cloth_missing
+cs_drgtr,record characteristic,binary,Reason for stop: actions indicative of drug transaction,0=no; 1=yes,cs_drgtr,Missing filled with zero; see cs_drgtr_missing
+cs_furtv,record characteristic,binary,Reason for stop: furtive movements,0=no; 1=yes,cs_furtv,Missing filled with zero; see cs_furtv_missing
+cs_vcrim,record characteristic,binary,Reason for stop: actions of engaging in violent crime,0=no; 1=yes,cs_vcrim,Missing filled with zero; see cs_vcrim_missing
+cs_bulge,record characteristic,binary,Reason for stop: suspicious bulge,0=no; 1=yes,cs_bulge,Missing filled with zero; see cs_bulge_missing
+cs_other,record characteristic,binary,Reason for stop: other,0=no; 1=yes,cs_other,Missing filled with zero; see cs_other_missing
+high_crime_area_time,record characteristic,binary,Both high-crime area and high-crime time reported,ac_incid multiplied by ac_time,ac_incid; ac_time,Missing filled with zero; see high_crime_area_time_missing
+male_missing,missingness indicator,binary,Missingness of male before zero filling,0=observed; 1=missing,sex,No missing indicator values
+age_missing,missingness indicator,binary,Missingness of age before zero filling,0=observed; 1=missing,age; dob; datestop,No missing indicator values
+age_squared_missing,missingness indicator,binary,Missingness of age_squared before zero filling,0=observed; 1=missing,age; dob; datestop,Identical to age_missing
+inside_missing,missingness indicator,binary,Missingness of inside before zero filling,0=observed; 1=missing,inout,No missing indicator values
+daytime_missing,missingness indicator,binary,Missingness of daytime before zero filling,0=observed; 1=missing,timestop,No missing indicator values
+offunif_missing,missingness indicator,binary,Missingness of offunif before zero filling,0=observed; 1=missing,offunif,No missing indicator values
+othpers_missing,missingness indicator,binary,Missingness of othpers before zero filling,0=observed; 1=missing,othpers,No missing indicator values
+ac_incid_missing,missingness indicator,binary,Missingness of ac_incid before zero filling,0=observed; 1=missing,ac_incid,No missing indicator values
+ac_time_missing,missingness indicator,binary,Missingness of ac_time before zero filling,0=observed; 1=missing,ac_time,No missing indicator values
+cs_objcs_missing,missingness indicator,binary,Missingness of cs_objcs before zero filling,0=observed; 1=missing,cs_objcs,No missing indicator values
+cs_descr_missing,missingness indicator,binary,Missingness of cs_descr before zero filling,0=observed; 1=missing,cs_descr,No missing indicator values
+cs_casng_missing,missingness indicator,binary,Missingness of cs_casng before zero filling,0=observed; 1=missing,cs_casng,No missing indicator values
+cs_lkout_missing,missingness indicator,binary,Missingness of cs_lkout before zero filling,0=observed; 1=missing,cs_lkout,No missing indicator values
+cs_cloth_missing,missingness indicator,binary,Missingness of cs_cloth before zero filling,0=observed; 1=missing,cs_cloth,No missing indicator values
+cs_drgtr_missing,missingness indicator,binary,Missingness of cs_drgtr before zero filling,0=observed; 1=missing,cs_drgtr,No missing indicator values
+cs_furtv_missing,missingness indicator,binary,Missingness of cs_furtv before zero filling,0=observed; 1=missing,cs_furtv,No missing indicator values
+cs_vcrim_missing,missingness indicator,binary,Missingness of cs_vcrim before zero filling,0=observed; 1=missing,cs_vcrim,No missing indicator values
+cs_bulge_missing,missingness indicator,binary,Missingness of cs_bulge before zero filling,0=observed; 1=missing,cs_bulge,No missing indicator values
+cs_other_missing,missingness indicator,binary,Missingness of cs_other before zero filling,0=observed; 1=missing,cs_other,No missing indicator values
+high_crime_area_time_missing,missingness indicator,binary,Missingness of high_crime_area_time before zero filling,0=observed; 1=missing,ac_incid; ac_time,No missing indicator values
+id_type,record characteristic,nominal category,Identification type reported,0=other; 1=photo; 2=refused; 3=verbal; 4=missing or unrecognized,typeofid,Missing/unrecognized coded 4
+precinct,location category,nominal category,Precinct of stop,Original integer precinct code; treat as a nominal category,pct,Unknown precinct excluded; none in retained race subset
