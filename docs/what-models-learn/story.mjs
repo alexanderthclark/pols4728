@@ -12,7 +12,7 @@ const links=[...document.querySelectorAll('.chapter-nav a')];
 const states=chapters.map(chapter=>{
   const section=document.getElementById(chapter.id);
   const get=name=>section.querySelector(`[data-field="${name}"]`);
-  return {chapter,section,get,svg:get('diagram'),last:-1,lastMobile:null};
+  return {chapter,section,get,svg:get('diagram'),last:-1,lastMobile:null,lastDrawKey:null};
 });
 let scheduled=false,activeId='';
 document.documentElement.classList.add('js');
@@ -44,6 +44,7 @@ function render(){
       get('detail').textContent=scene.detail||'';
       get('detail').hidden=!scene.detail;
       get('sources').innerHTML=sourcesHTML(scene.sources);
+      get('notes').href=`./reading.html#reading-${scene.id}`;
       get('counter').textContent=`${index+1} / ${chapter.scenes.length}`;
       svg.setAttribute('aria-label',scene.visual);
       section.dataset.sceneId=scene.id;
@@ -51,9 +52,15 @@ function render(){
       state.last=index;
     }
     if(inView||state.lastMobile!==mobile){
-      const ctx={mobile,reducedMotion:reduced.matches,width:mobile?420:720,height:mobile?400:480};
-      svg.setAttribute('viewBox',`0 0 ${ctx.width} ${ctx.height}`);
-      svg.innerHTML=scene.draw(t,ctx);
+      // Holds and reduced motion keep the same geometry across many scroll frames.
+      // Preserve its DOM while progress and narration continue to track scrolling.
+      const drawKey=`${index}:${t}:${mobile}:${reduced.matches}`;
+      if(state.lastDrawKey!==drawKey){
+        const ctx={mobile,reducedMotion:reduced.matches,width:mobile?420:720,height:mobile?400:480};
+        svg.setAttribute('viewBox',`0 0 ${ctx.width} ${ctx.height}`);
+        svg.innerHTML=scene.draw(t,ctx);
+        state.lastDrawKey=drawKey;
+      }
       // Subtle text arrival tracks scroll position, never a timer.
       get('narration').style.opacity=reduced.matches?'1':String(.8+.2*clamp(local/.15));
       get('narration').style.transform=reduced.matches?'none':`translateY(${4*(1-clamp(local/.16))}px)`;

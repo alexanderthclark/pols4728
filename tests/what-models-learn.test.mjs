@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {attentionChapter, attentionExample, alternativeAttention} from '../docs/what-models-learn/attention.mjs';
 import {
-  DIRECTIONS, encode, simpleDecode, reconstructionLoss, sparsityTradeoff,
+  DIRECTIONS, encode, simpleDecode, superpositionRisk, reconstructionLoss, sparsityTradeoff,
   TOY_CODE, TOY_RESIDUAL, TOY_RECONSTRUCTION, TOY_ACTIVATION, ONE_FEATURE_CODE,
   representationChapter, saeChapter
 } from '../docs/what-models-learn/representations.mjs';
@@ -79,6 +79,45 @@ test('dense codes can collide and coactive features interfere with this decoder'
   nearVector(encode([1, 1, 1]), [0, 0], 'dense cancellation');
   nearVector(encode([1, 1, 1]), encode([0, 0, 0]), 'collision with the empty code');
   nearVector(simpleDecode(encode([.4, .8, .2])), [0, .5, 0], 'interference example');
+});
+
+test('expected superposition losses agree with enumeration of all eight binary feature patterns', () => {
+  for (const p of [0, .05, .25, .5, .8, 1]) {
+    let triangle = 0, keepTwo = 0, probabilitySum = 0;
+    for (let pattern = 0; pattern < 8; pattern++) {
+      const z = [0, 1, 2].map(bit => (pattern >> bit) & 1);
+      const active = z.reduce((sum, value) => sum + value, 0);
+      const probability = p ** active * (1 - p) ** (3 - active);
+      const decoded = simpleDecode(encode(z));
+      const error = decoded.reduce((sum, value, j) => sum + (value - z[j]) ** 2, 0);
+      near(error, [0, 0, .5, 3][active], 'triangle pattern error');
+      triangle += probability * error;
+      keepTwo += probability * z[2] ** 2;
+      probabilitySum += probability;
+    }
+    near(probabilitySum, 1, 'binary feature probabilities sum to one');
+    near(superpositionRisk(p).triangle, triangle, 'triangle expected error');
+    near(superpositionRisk(p).keepTwo, keepTwo, 'keep-two expected error');
+  }
+  const sparse = superpositionRisk(.05), dense = superpositionRisk(1);
+  near(sparse.triangle, .0039375, 'displayed sparse error');
+  assert.ok(sparse.triangle < sparse.keepTwo, 'sparse features favor the triangle');
+  assert.ok(dense.triangle > dense.keepTwo, 'dense features favor keeping two');
+  const crossing = (Math.sqrt(11 / 3) - 1) / 2;
+  near(superpositionRisk(crossing).triangle, superpositionRisk(crossing).keepTwo, 'positive crossover');
+});
+
+test('splitting a unit direction preserves reconstruction but increases the L1 code cost', () => {
+  for (const angle of [0, 5, 15, 25]) {
+    const a = angle * Math.PI / 180;
+    const coefficient = 1 / (2 * Math.cos(a));
+    const first = [Math.cos(a), Math.sin(a)], second = [Math.cos(a), -Math.sin(a)];
+    near(dot(first, first), 1, 'first split direction is normalized');
+    near(dot(second, second), 1, 'second split direction is normalized');
+    nearVector(first.map((value, i) => coefficient * (value + second[i])), [1, 0], 'split reconstruction');
+    near(2 * coefficient, 1 / Math.cos(a), 'split L1 cost');
+    if (angle > 0) assert.ok(2 * coefficient > 1, 'split code has strictly greater sparsity cost');
+  }
 });
 
 test('the SAE reconstruction leaves the displayed residual and squared error', () => {

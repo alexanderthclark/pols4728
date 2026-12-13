@@ -50,6 +50,41 @@ def frame(page, chapter):
     })""")
 
 
+def geometry(page, chapter):
+    return page.locator(f"#{chapter}").evaluate("""s => {
+      const n=s.querySelector('.narration').getBoundingClientRect();
+      const f=s.querySelector('.scene-footer').getBoundingClientRect();
+      const v=s.querySelector('.visual').getBoundingClientRect();
+      const svg=s.querySelector('[data-field="diagram"]');
+      const view=svg.viewBox.baseVal, inverse=svg.getScreenCTM().inverse();
+      const visible=e=>{
+        for(let p=e;p&&p!==svg.parentElement;p=p.parentElement){
+          const style=getComputedStyle(p);
+          if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)<=.001)return false;
+        }
+        return true;
+      };
+      const overflow=[...svg.querySelectorAll('text,foreignObject')].flatMap(e=>{
+        if(!visible(e))return [];
+        // Measure visible mathematical content, not its intentionally roomy box
+        // or the visually hidden MathML copy. Screen coordinates include transforms.
+        const content=e.querySelector('.katex-html')||e;
+        const b=content.getBoundingClientRect();
+        const a=new DOMPoint(b.left,b.top).matrixTransform(inverse);
+        const z=new DOMPoint(b.right,b.bottom).matrixTransform(inverse);
+        return a.x < -2 || a.y < -2 || z.x > view.width+2 || z.y > view.height+2
+          ? [{text:content.textContent.slice(0,90),x:a.x,y:a.y,width:z.x-a.x,height:z.y-a.y}] : [];
+      });
+      return {narrationBottom:n.bottom,footerTop:f.top,visualHeight:v.height,overflow};
+    }""")
+
+
+def assert_geometry(bounds, name, scene, phase):
+    assert bounds["narrationBottom"] < bounds["footerTop"], (name, scene, phase, bounds)
+    assert bounds["visualHeight"] >= 140, (name, scene, phase, bounds)
+    assert not bounds["overflow"], ("Visible SVG label overflow", name, scene, phase, bounds["overflow"])
+
+
 def review(browser, base, output, name, viewport, selected_chapters=None):
     context = browser.new_context(viewport=viewport, device_scale_factor=1)
     page = context.new_page()
@@ -65,28 +100,20 @@ def review(browser, base, output, name, viewport, selected_chapters=None):
     observations = []
     for chapter in chapters:
         for index in range(chapter["count"]):
+            # Inspect moving labels too: completed frames alone can miss clipping.
+            wheel_to(page, scene_y(page, chapter["id"], index, .3))
+            moving = frame(page, chapter["id"])
+            moving_bounds = geometry(page, chapter["id"])
+            assert_geometry(moving_bounds, name, moving["scene"], moving["phase"])
             y = scene_y(page, chapter["id"], index, .82)
             wheel_to(page, y)
             current = frame(page, chapter["id"])
             assert float(current["phase"]) == 1, current
             assert page.locator(f"#{chapter['id']}").get_attribute("data-scene") == str(index)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), f"Horizontal overflow: {name}, {current['scene']}"
-            bounds = page.locator(f"#{chapter['id']}").evaluate("""s => {
-              const n=s.querySelector('.narration').getBoundingClientRect();
-              const f=s.querySelector('.scene-footer').getBoundingClientRect();
-              const v=s.querySelector('.visual').getBoundingClientRect();
-              const svg=s.querySelector('[data-field="diagram"]');
-              const view=svg.viewBox.baseVal;
-              const overflow=[...svg.querySelectorAll('text,foreignObject')].flatMap(e=>{
-                const b=e.getBBox();
-                return b.x < -2 || b.y < -2 || b.x+b.width > view.width+2 || b.y+b.height > view.height+2
-                  ? [{text:e.textContent.slice(0,90),x:b.x,y:b.y,width:b.width,height:b.height}] : [];
-              });
-              return {narrationBottom:n.bottom,footerTop:f.top,visualHeight:v.height,overflow};
-            }""")
-            assert bounds["narrationBottom"] < bounds["footerTop"], (name, current["scene"], bounds)
-            assert bounds["visualHeight"] >= 140, (name, current["scene"], bounds)
-            observations.append({"chapter": chapter["id"], "scene": current["scene"], **bounds})
+            bounds = geometry(page, chapter["id"])
+            assert_geometry(bounds, name, current["scene"], current["phase"])
+            observations.append({"chapter": chapter["id"], "scene": current["scene"], "intermediate": moving_bounds, **bounds})
             page.screenshot(path=str(output / f"{name}-{chapter['id']}-{index+1:02d}.png"))
         # Native forward and reverse wheel input must restore the same SVG state.
         y0 = round(scene_y(page, chapter["id"], 0, .20))
@@ -114,9 +141,11 @@ def review(browser, base, output, name, viewport, selected_chapters=None):
     page.emulate_media(reduced_motion="reduce")
     wheel_to(page, scene_y(page, "attention", 0, .2))
     a = frame(page, "attention")
+    page.locator('#attention [data-field="diagram"]').evaluate("svg => window.heldDiagramChild=svg.firstElementChild")
     wheel_to(page, scene_y(page, "attention", 0, .45))
     b = frame(page, "attention")
     assert a["phase"] == b["phase"] == "1.0000" and a["svg"] == b["svg"]
+    assert page.locator('#attention [data-field="diagram"]').evaluate("svg => svg.firstElementChild===window.heldDiagramChild"), "Reduced-motion hold rebuilt identical SVG"
     wheel_to(page, scene_y(page, "attention", 1, .2))
     assert frame(page, "attention")["scene"] != a["scene"]
     # Test a real chapter anchor, then a fresh URL deep link.
@@ -136,7 +165,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://127.0.0.1:8765")
     parser.add_argument("--serve-directory", type=Path, help="Serve this docs directory within the review process")
-    parser.add_argument("--viewports", nargs="+", choices=["desktop", "mobile", "small"], default=["desktop", "mobile", "small"])
+    parser.add_argument("--viewports", nargs="+", choices=["desktop", "mobile", "small", "landscape"], default=["desktop", "mobile", "small"])
     parser.add_argument("--chapters", nargs="+", help="Limit geometry review to named chapter IDs; navigation checks still run")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
@@ -157,17 +186,22 @@ def main():
         result = {}
         for name, viewport in [("desktop", {"width": 1440, "height": 900}),
                                ("mobile", {"width": 390, "height": 844}),
-                               ("small", {"width": 360, "height": 740})]:
+                               ("small", {"width": 360, "height": 740}),
+                               ("landscape", {"width": 844, "height": 390})]:
             if name not in args.viewports:
                 continue
             result[name] = review(browser, args.base_url.rstrip("/"), args.output_dir, name, viewport, args.chapters)
             print(f"PASS {name}: {len(result[name]['scenes'])} scenes; reversible wheel input, keyboard, reduced motion, and anchors", flush=True)
         context = browser.new_context(java_script_enabled=False)
         page = context.new_page()
+        page.goto(f"{args.base_url.rstrip('/')}/what-models-learn/", wait_until="networkidle")
+        scene_count = page.locator(".story").evaluate_all("ss => ss.reduce((n,s)=>n+Number(s.style.getPropertyValue('--scene-count')),0)")
         page.goto(f"{args.base_url.rstrip('/')}/what-models-learn/reading.html", wait_until="networkidle")
-        assert page.locator(".reading h3").count() == 25
-        assert page.locator(".katex").count() > 25
-        assert page.locator("svg.reading-figure-desktop").count() == 25
+        assert scene_count > 0
+        assert page.locator(".reading h3").count() == scene_count
+        assert page.locator(".katex").count() > scene_count
+        assert page.locator("svg.reading-figure-desktop").count() == scene_count
+        assert page.locator("svg.reading-figure-mobile").count() == scene_count
         print("PASS reading view with JavaScript disabled", flush=True)
         browser.close()
     (args.output_dir / "review.json").write_text(json.dumps(result, indent=2))

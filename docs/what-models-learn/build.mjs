@@ -44,7 +44,7 @@ const stages=chapters.map((chapter,chapterIndex)=>{
   const scene=chapter.scenes[0];
   return `<section class="story" id="${chapter.id}" aria-labelledby="${chapter.id}-heading" style="--scene-count:${chapter.scenes.length}">
     <div class="stage">
-      <div class="stage-top"><h2 id="${chapter.id}-heading"><span class="chapter-number">${String(chapterIndex+1).padStart(2,'0')}</span>${esc(chapter.title)}</h2><span data-field="counter">1 / ${chapter.scenes.length}</span></div>
+      <div class="stage-top"><h2 id="${chapter.id}-heading"><span class="chapter-number">${String(chapterIndex+1).padStart(2,'0')}</span>${esc(chapter.title)}</h2><div class="stage-tools"><a data-field="notes" href="./reading.html#reading-${scene.id}">Read as notes</a><span data-field="counter">1 / ${chapter.scenes.length}</span></div></div>
       <div class="scene-layout">
         <div class="narration" data-field="narration">
           <h3 data-field="title">${esc(scene.title)}</h3>
@@ -63,6 +63,7 @@ const index=`${head('What models learn')}
 <body>
 <a class="skip-link" href="#big-ideas">Skip to the lesson</a>
 ${masthead}
+<p class="print-notice">This printout contains only the current scene in each chapter. For the complete lecture, open and print <a href="./reading.html">the reading view</a>.</p>
 <main>
   <section class="hero" aria-labelledby="page-title">
     <div class="hero-copy">

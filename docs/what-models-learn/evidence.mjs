@@ -2,6 +2,7 @@ import {C,ease,lerp,num,m,text,line,rect,circle,arrow,group} from './shared.mjs'
 
 const amnesic={label:'Elazar et al. · Amnesic Probing',url:'https://aclanthology.org/2021.tacl-1.10/'};
 const scaling={label:'Templeton et al. · Scaling Monosemanticity',url:'https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html'};
+const goldenGate={label:'Anthropic · Golden Gate Claude',url:'https://www.anthropic.com/research/golden-gate-claude'};
 const leask={label:'Leask et al. · SAE units of analysis',url:'https://arxiv.org/abs/2502.04878'};
 
 export function probeToy(stance,speaker){return {prediction:stance,probe:speaker};}
@@ -28,7 +29,7 @@ function bridgeDrawing(t,{mobile,width,height}){
   // This is a schematic of published experimental steps. There is no numerical
   // response curve, invented model output, or claim to rerun Claude in this page.
   if(mobile){
-    out+=text('Bridge-related input',cx,31,23);
+    out+=text('Unrelated prompt, held fixed',cx,31,22);
     out+=arrow(cx,48,cx,86,C.muted,2);
     out+=rect(cx-120,96,240,76,C.paper,C.rule);
     out+=text('Discovered SAE feature',cx,124,20,C.blue);
@@ -38,7 +39,7 @@ function bridgeDrawing(t,{mobile,width,height}){
     out+=group(arrow(cx,262,cx,296,C.rust,2.5)+text('More bridge-focused',cx,322,22)+text('generated responses',cx,350,22),q);
   }else{
     const x1=112,x2=360,x3=609;
-    out+=text('Bridge-related',x1,185,24)+text('input',x1,217,24)+arrow(x1+90,201,x2-105,201,C.muted,2);
+    out+=text('Unrelated prompt',x1,185,22)+text('held fixed',x1,217,21,C.muted)+arrow(x1+90,201,x2-105,201,C.muted,2);
     out+=rect(x2-100,145,200,125,C.paper,C.rule)+text('SAE feature',x2,177,25,C.blue);
     out+=line(x2-73,213,x2+73,213,C.light,9)+line(x2-73,213,lerp(x2-43,x2+73,q),213,C.blue,9);
     out+=text('Amplify',x2,247,21,C.rust);
@@ -74,7 +75,7 @@ export const evidenceChapter={
   scenes:[
     {id:'probe',title:'Recoverable information need not be used',body:'Suppose a representation contains stance and speaker information. A probe can recover speaker identity even when the model’s prediction uses only stance. Changing the speaker coordinate leaves this model output fixed.',formula:'h=(h_1,h_2),\\qquad\\widehat y=h_1,\\qquad q(h)=h_2',detail:'Constructed example. A successful probe establishes recoverability by that probe on the tested distribution. Probe capacity, baselines, and held-out evaluation still matter.',visual:'Separate paths run from the stance coordinate to the original model output and from the speaker coordinate to a probe. Only the probe output changes when the speaker coordinate changes.',sources:[amnesic],draw:(t,ctx)=>routeDrawing(t,ctx,false)},
     {id:'intervene',title:'Intervene on the proposed mechanism',body:'Now change the stance coordinate. The output changes because this constructed model uses that coordinate. In a real network, test a specified intervention and check for unintended disruption of other computations.',formula:'h_1\\longmapsto h_1+\\delta\\quad\\Rightarrow\\quad\\widehat y\\longmapsto\\widehat y+\\delta',detail:'This is a causal effect inside the specified model under the specified intervention. It does not establish a causal effect of a political stance on an outcome in society.',visual:'The stance activation and original model score decrease together, while the speaker coordinate and its probe output remain fixed.',sources:[amnesic],draw:(t,ctx)=>routeDrawing(t,ctx,true)},
-    {id:'published-feature',title:'A discovered feature can influence behavior',body:'In Claude 3 Sonnet, researchers identified a feature responsive to the Golden Gate Bridge. Artificially amplifying it shifted generated responses toward the bridge. This provides evidence of influence under that intervention.',detail:'A schematic of a published experiment, not a model run on this page. Strong artificial activation does not by itself explain the model’s ordinary behavior.',visual:'A schematic connects bridge-related input, a discovered SAE feature, an increase in its activation, and more bridge-focused responses. No numerical effect size is claimed.',sources:[scaling],draw:bridgeDrawing},
+    {id:'published-feature',title:'A discovered feature can influence behavior',body:'In Claude 3 Sonnet, researchers identified a feature responsive to the Golden Gate Bridge. Artificially amplifying it shifted responses toward the bridge even for unrelated prompts. This provides evidence of influence under that intervention.',detail:'A schematic of a published experiment, not a model run on this page. Strong artificial activation does not by itself explain the model’s ordinary behavior.',visual:'An unrelated prompt stays fixed while a discovered bridge feature is amplified. Responses become bridge-focused. This schematic reports a published intervention; no numerical effect size is claimed.',sources:[scaling,goldenGate],draw:bridgeDrawing},
     {id:'measurement',title:'A feature label is a hypothesis',body:'All three passages mention military intervention, but they make different statements. A feature called “hawkishness” might detect the topic rather than endorsement. Validate the proposed construct on new examples, including opposition and quotation.',detail:'These passages are invented. A feature’s computational role and its validity as a social-science measure are separate questions. SAE dictionaries also need not be unique or complete.',visual:'Three invented statements share a military-intervention topic. As the scroll advances, they separate into support, opposition, and reported speech.',sources:[leask],draw:stanceDrawing}
   ]
 };

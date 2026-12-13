@@ -27,21 +27,21 @@ function mixing(t,{mobile,width,height}) {
     const xa=100,xb=320,sourceY=77,weightY=166,targetY=316;
     let out=text('Position A',xa,23,21,C.blue)+text('Position B',xb,23,21,C.rust);
     out+=vectorCard(xa,sourceY,'\\begin{bmatrix}1\\\\0\\end{bmatrix}',108,76,C.blue);
-    out+=vectorCard(xb,sourceY,'\\begin{bmatrix}0\\\\10\\end{bmatrix}',108,76,C.rust);
+    out+=vectorCard(xb,sourceY,'\\begin{bmatrix}0\\\\1\\end{bmatrix}',108,76,C.rust);
     out+=m('\\times\\,0.8',xa,weightY,116,44,24,C.blue)+m('\\times\\,0.2',xb,weightY,116,44,24,C.rust);
     out+=arrow(xa,193,lerp(xa,173,arrive),lerp(194,268,arrive),C.blue,3);
     out+=arrow(xb,193,lerp(xb,247,arrive),lerp(194,268,arrive),C.rust,3);
-    out+=group(vectorCard(210,targetY,'h=\\begin{bmatrix}0.8\\\\2\\end{bmatrix}',185,86,C.ink),p);
+    out+=group(vectorCard(210,targetY,'h=\\begin{bmatrix}0.8\\\\0.2\\end{bmatrix}',185,86,C.ink),p);
     return out;
   }
   const xa=120,xb=120,ya=115,yb=325,targetX=585,targetY=220;
   let out=text('Position A',xa,48,23,C.blue)+text('Position B',xb,258,23,C.rust);
   out+=vectorCard(xa,ya,'\\begin{bmatrix}1\\\\0\\end{bmatrix}',130,95,C.blue);
-  out+=vectorCard(xb,yb,'\\begin{bmatrix}0\\\\10\\end{bmatrix}',130,95,C.rust);
+  out+=vectorCard(xb,yb,'\\begin{bmatrix}0\\\\1\\end{bmatrix}',130,95,C.rust);
   out+=m('\\times\\,0.8',280,ya,145,48,28,C.blue)+m('\\times\\,0.2',280,yb,145,48,28,C.rust);
   out+=arrow(357,ya,lerp(358,targetX-94,arrive),lerp(ya,targetY-27,arrive),C.blue,3);
   out+=arrow(357,yb,lerp(358,targetX-94,arrive),lerp(yb,targetY+27,arrive),C.rust,3);
-  out+=group(vectorCard(targetX,targetY,'h=\\begin{bmatrix}0.8\\\\2\\end{bmatrix}',183,104),p);
+  out+=group(vectorCard(targetX,targetY,'h=\\begin{bmatrix}0.8\\\\0.2\\end{bmatrix}',183,104),p);
   out+=group(m('\\text{weighted sum}',targetX,332,214,40,22,C.muted),p);
   return out;
 }
@@ -190,12 +190,12 @@ export const attentionChapter={
       body:'For one attention head, each position supplies a value vector. The head combines those vectors using attention weights. Start with a constructed two-position example: A receives weight 0.8 and B receives weight 0.2.',
       formula:'h=\\sum_j\\alpha_jv_j',
       detail:'The vectors and weights here are chosen for illustration. A weight describes mixing at this head.',
-      visual:'Two value vectors are scaled by 0.8 and 0.2 and combined into the vector with coordinates 0.8 and 2.',
+      visual:'Two unit value vectors are scaled by 0.8 and 0.2 and combined into the vector with coordinates 0.8 and 0.2.',
       sources:[papers.kobayashi],draw:mixing
     },
     {
       id:'attention-values',title:'A small weight can matter more',
-      body:'Let the readout add the two coordinates. B has less attention, but its value points much more strongly in the readout direction. Its direct score contribution grows to 2, compared with A’s 0.8.',
+      body:'Let the readout add the two coordinates, so w=(1,1). Keep both attention weights fixed and increase B’s second coordinate from 1 to 10. Its direct score contribution grows from 0.2 to 2, overtaking A’s 0.8.',
       formula:'s=w^\\top h=\\sum_j\\alpha_jw^\\top v_j',
       detail:'These are additive terms in a simplified score with the internal quantities fixed. They are not total token attributions.',
       visual:'Attention weights stay at 0.8 and 0.2. B’s projected value rises from 1 to 10, so its contribution rises from 0.2 to 2 and the score reaches 2.8.',

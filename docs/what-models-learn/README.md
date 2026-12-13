@@ -26,7 +26,8 @@ copying this directory in isolation; the artwork and math assets are shared.
    nonunique attention maps, and the difference between intervening on weights
    at fixed representations and fitting another model.
 3. Distributed features, three directions in two dimensions, exact sparse
-   recovery, and interference when features coactivate.
+   recovery, interference when features coactivate, and an exact comparison of the
+   expected recovery error under sparse versus dense activity.
 4. Frozen network activations as data for an auxiliary SAE, sparse codes,
    reconstruction, the sparsity objective, and the limits of a learned dictionary.
 5. Probing versus model use, activation interventions, a published large-model
@@ -110,6 +111,9 @@ label fit, and chapter deep links at desktop and narrow mobile sizes. A reading
 view is an additional route rather than a replacement for mobile scrollytelling.
 The browser check in `tests/what-models-learn.browser.py` exercises those routes
 against a local server and writes screenshots to a caller-supplied directory.
+It checks visible label bounds during transitions and holds, preserves SVG DOM
+across reduced-motion holds, and can include landscape with `--viewports landscape`.
+Every pinned scene links directly to its corresponding reading-view section.
 With Python Playwright and Chromium available, it can start its own local server:
 
 ```sh
