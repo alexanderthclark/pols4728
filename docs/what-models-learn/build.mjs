@@ -11,13 +11,27 @@ const require=createRequire(import.meta.url);
 globalThis.katex=require('../attention/vendor/katex/katex.min.js');
 const chapters=[recapChapter,attentionChapter,representationChapter,saeChapter,evidenceChapter];
 const sourcesHTML=sources=>(sources||[]).map(s=>`<a href="${esc(s.url)}">${esc(s.label)}</a>`).join(' ');
+const prose=value=>String(value).split(/(\$[^$]+\$)/g).map(part=>part.startsWith('$')&&part.endsWith('$')?tex(part.slice(1,-1)):esc(part)).join('');
+const sceneContext=scene=>scene.ideaNumber?`Big idea ${scene.ideaNumber} of 9`:(scene.paper||'');
+const firstIdeas=recapChapter.scenes.filter((scene,index,scenes)=>scene.ideaNumber&&!scenes.slice(0,index).some(previous=>previous.ideaNumber===scene.ideaNumber));
+const sceneLink=(scene,reading=false)=>reading?`#reading-${scene.id}`:`./reading.html#reading-${scene.id}`;
+const lectureMap=(reading=false)=>`<section class="lecture-map" id="lecture-map" aria-labelledby="map-title${reading?'-reading':''}">
+  <h2 id="map-title${reading?'-reading':''}">The lecture</h2>
+  <p>The first part follows the nine claims in our Big Ideas chapter, in their original order.</p>
+  <div class="map-columns">
+    <div><h3 class="map-heading">Nine big ideas</h3><ol class="idea-list">${firstIdeas.map(scene=>`<li><a href="${sceneLink(scene,reading)}"${reading?'':` data-scene-link="${scene.id}"`}>${esc(scene.ideaTitle)}</a></li>`).join('')}</ol></div>
+    <div><h3 class="map-heading">Attention as explanation</h3><p>What does an attention map explain? Follow Jain and Wallace’s evidence, Wiegreffe and Pinter’s objections, and the tests proposed in <em>Attention is not not Explanation</em>.</p>
+    <ol class="debate-list">${attentionChapter.scenes.map(scene=>`<li><a href="${sceneLink(scene,reading)}"${reading?'':` data-scene-link="${scene.id}"`}>${esc(scene.title)}</a></li>`).join('')}</ol>
+    <p class="map-following">Then: <a href="#representations">representations and superposition</a>, <a href="#sparse-autoencoders">sparse autoencoders</a>, and <a href="#evidence">the evidence needed to interpret a feature</a>.</p></div>
+  </div>
+</section>`;
 const head=title=>`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="A final lecture in machine learning: objectives, attention as explanation, learned representations, superposition, and sparse autoencoders. POLS 4728.">
+  <meta name="description" content="Nine big ideas in machine learning for social research, the Attention is not Explanation / Attention is not not Explanation debate, superposition, and sparse autoencoders. POLS 4728.">
   <meta name="theme-color" content="#ffffff">
   <title>${esc(title)} · POLS 4728</title>
   <link rel="stylesheet" href="../attention/vendor/katex/katex.min.css">
@@ -28,6 +42,9 @@ const footer=`<footer class="site-footer">POLS 4728 · Machine Learning and Arti
 const readingLinks=chapters.map(c=>`<a href="#${c.id}">${esc(c.label)}</a>`).join('');
 const references=[
   ['Tom Mitchell','Key Ideas in Machine Learning','2017','https://www.cs.cmu.edu/~tom/mlbook/keyIdeas.pdf','The starting point for the course recap.'],
+  ['Lundberg & Lee','A Unified Approach to Interpreting Model Predictions','2017','https://arxiv.org/abs/1705.07874','Shapley allocations of a prediction difference.'],
+  ['Janzing et al.','Feature relevance quantification in explainable AI: A causal problem','2020','https://proceedings.mlr.press/v108/janzing20a.html','The explanatory question encoded by different replacement distributions.'],
+  ['Devlin et al.','BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding','2019','https://aclanthology.org/N19-1423/','Masked-word training and contextual representations used in downstream tasks.'],
   ['Chernozhukov et al.','Double/debiased machine learning for treatment and structural parameters','2018','https://academic.oup.com/ectj/article/21/1/C1/5056401','Orthogonal scores and cross-fitting.'],
   ['Jain & Wallace','Attention is not Explanation','2019','https://aclanthology.org/N19-1357/','Experiments questioning attention as faithful input importance.'],
   ['Wiegreffe & Pinter','Attention is not not Explanation','2019','https://aclanthology.org/D19-1002/','Explanatory claims, model components, and alternative tests.'],
@@ -44,10 +61,12 @@ const readingList=`<ol class="references">${references.map(([author,title,year,u
 const stages=chapters.map((chapter,chapterIndex)=>{
   const scene=chapter.scenes[0];
   return `<section class="story" id="${chapter.id}" aria-labelledby="${chapter.id}-heading" style="--scene-count:${chapter.scenes.length}">
+    ${chapter.scenes.map((s,i)=>`<span class="scene-anchor" id="scene-${s.id}" data-scene-index="${i}" aria-hidden="true"></span>`).join('')}
     <div class="stage">
       <div class="stage-top"><h2 id="${chapter.id}-heading"><span class="chapter-number">${String(chapterIndex+1).padStart(2,'0')}</span>${esc(chapter.title)}</h2><div class="stage-tools"><a data-field="notes" href="./reading.html#reading-${scene.id}">Read as notes</a><span data-field="counter">1 / ${chapter.scenes.length}</span></div></div>
       <div class="scene-layout">
         <div class="narration" data-field="narration">
+          <p class="scene-context" data-field="context"${sceneContext(scene)?'':' hidden'}>${esc(sceneContext(scene))}</p>
           <h3 data-field="title">${esc(scene.title)}</h3>
           <p class="body" data-field="body">${esc(scene.body)}</p>
           <div class="equation" data-field="equation"${scene.formula?'':' hidden'}>${scene.formula?tex(scene.formula,true):''}</div>
@@ -60,7 +79,7 @@ const stages=chapters.map((chapter,chapterIndex)=>{
     </div>
   </section>`;
 }).join('\n');
-const index=`${head('What models learn')}
+const index=`${head('Big ideas and interpretability')}
 <body>
 <a class="skip-link" href="#big-ideas">Skip to the lesson</a>
 ${masthead}
@@ -69,15 +88,16 @@ ${masthead}
   <section class="hero" aria-labelledby="page-title">
     <div class="hero-copy">
       <p class="eyebrow">A final lecture</p>
-      <h1 id="page-title">What models<br>learn</h1>
-      <p>Big ideas, attention, and the features inside a neural network.</p>
+      <h1 id="page-title">Big ideas<span>and interpretability</span></h1>
+      <p>Nine lessons from machine learning, then a closer look at attention, superposition, and sparse autoencoders.</p>
       <div class="hero-links"><a href="#big-ideas">Begin the story ↓</a><a href="./reading.html">Read as notes</a></div>
     </div>
     <figure class="hero-art"><img src="../word2vec/assets/vector-cave.png" width="1536" height="1024" alt="Two round explorers enter a cave of large vector arrows; one holds a lantern to see the directions."></figure>
-    <div class="hero-footer"><span>Prediction · representation · explanation</span><span>Scroll in either direction.</span></div>
+    <div class="hero-footer"><span>Big ideas · attention · representations</span><span>Scroll in either direction.</span></div>
   </section>
   <nav class="chapter-nav" aria-label="Lecture chapters">${readingLinks}</nav>
   <noscript><p class="js-warning">The animated diagrams need JavaScript. The <a href="./reading.html">complete reading view</a> includes every explanation, equation, and final diagram without JavaScript.</p></noscript>
+  ${lectureMap()}
   ${stages}
   <section class="closing" id="readings" aria-labelledby="closing-title">
     <p class="eyebrow">The question determines the evidence</p>
@@ -85,7 +105,7 @@ ${masthead}
     <p>A useful prediction, an interpretable direction, and an explanation of a computation are different achievements. Each can help us ask a better research question.</p>
     <p>For a feature that we call “hawkishness,” we can ask whether it tracks endorsement rather than mere mention, whether the model uses it, and whether it measures the construct we intended. These questions need different tests.</p>
     <h3>Readings</h3>
-    <p>Start with <em>Toy Models of Superposition</em>, the method and examples in <em>Towards Monosemanticity</em>, and the large-model examples in <em>Scaling Monosemanticity</em>.</p>
+    <p>Read <em>Attention is not Explanation</em> alongside <em>Attention is not not Explanation</em>. For the representation argument, continue with <em>Toy Models of Superposition</em>, <em>Towards Monosemanticity</em>, and <em>Scaling Monosemanticity</em>.</p>
     ${readingList}
     <div class="end-links"><a href="./reading.html">Complete lecture notes</a><a href="../attention/">Attention in more detail</a><a href="../">Course home</a></div>
   </section>
@@ -96,16 +116,17 @@ ${footer}
 </body>
 </html>`;
 
-const reading=`${head('What models learn — reading view')}
+const reading=`${head('Big ideas and interpretability — reading view')}
 <body>
 ${masthead}
 <main class="reading" id="top">
   <p class="eyebrow">Final lecture · Reading view</p>
-  <h1>What models learn</h1>
-  <p class="lede">Big ideas, attention, and the features inside a neural network.</p>
-  <p><a href="./index.html">Open the scrollytelling page</a>. This view contains every scene’s explanation and completed diagram, and can be printed or read without JavaScript.</p>
+  <h1>Big ideas and interpretability</h1>
+  <p class="lede">Nine big ideas in machine learning for social research, followed by the attention debate and the interpretation of learned representations.</p>
+  <p><a href="./index.html">Open the scrollytelling page</a>. These notes develop each scene’s argument alongside its completed diagram. They can be printed or read without JavaScript.</p>
   <nav class="reading-nav" aria-label="Lecture chapters">${readingLinks}<a href="#references">Readings</a></nav>
-  ${chapters.map((chapter,index)=>`<section id="${chapter.id}"><h2>${index+1}. ${esc(chapter.title)}</h2>${chapter.intro?`<p>${esc(chapter.intro)}</p>`:''}${chapter.scenes.map(scene=>`<section id="reading-${scene.id}"><h3>${esc(scene.title)}</h3><p>${esc(scene.body)}</p>${scene.formula?`<div class="equation">${tex(scene.formula,true)}</div>`:''}${scene.detail?`<p class="scene-detail">${esc(scene.detail)}</p>`:''}<figure><svg class="reading-figure-desktop" viewBox="0 0 720 480" role="img" aria-label="${esc(scene.visual)}">${scene.draw(1,{mobile:false,reducedMotion:true,width:720,height:480})}</svg><svg class="reading-figure-mobile" viewBox="0 0 420 400" role="img" aria-label="${esc(scene.visual)}">${scene.draw(1,{mobile:true,reducedMotion:true,width:420,height:400})}</svg><figcaption class="scene-description">${esc(scene.visual)}</figcaption></figure><p class="scene-sources">${sourcesHTML(scene.sources)}</p></section>`).join('\n')}<a class="back-top" href="#top">Back to contents ↑</a></section>`).join('\n')}
+  ${lectureMap(true)}
+  ${chapters.map((chapter,index)=>`<section id="${chapter.id}"><h2>${index+1}. ${esc(chapter.title)}</h2>${chapter.intro?`<p>${esc(chapter.intro)}</p>`:''}${chapter.scenes.map(scene=>`<section class="reading-scene" id="reading-${scene.id}">${sceneContext(scene)?`<p class="scene-context">${esc(sceneContext(scene))}</p>`:''}<h3>${esc(scene.title)}</h3><p>${esc(scene.body)}</p>${scene.formula?`<div class="equation">${tex(scene.formula,true)}</div>`:''}${scene.detail?`<p class="scene-detail">${esc(scene.detail)}</p>`:''}${(scene.notes||[]).map(paragraph=>`<p>${prose(paragraph)}</p>`).join('\n')}<figure><svg class="reading-figure-desktop" viewBox="0 0 720 480" role="img" aria-label="${esc(scene.visual)}">${scene.draw(1,{mobile:false,reducedMotion:true,width:720,height:480})}</svg><svg class="reading-figure-mobile" viewBox="0 0 420 400" role="img" aria-label="${esc(scene.visual)}">${scene.draw(1,{mobile:true,reducedMotion:true,width:420,height:400})}</svg><figcaption class="scene-description">${esc(scene.visual)}</figcaption></figure><p class="scene-sources">${sourcesHTML(scene.sources)}</p></section>`).join('\n')}<a class="back-top" href="#top">Back to contents ↑</a></section>`).join('\n')}
   <section id="references"><h2>Readings</h2>${readingList}</section>
 </main>
 ${footer}

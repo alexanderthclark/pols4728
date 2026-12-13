@@ -17,5 +17,31 @@
 /* Keep the full reading route within reach throughout the pinned lesson. */
 .stage-tools{display:flex;align-items:center;gap:20px;white-space:nowrap}.stage-tools a{font-size:11px;text-decoration:none}.print-notice{display:none}
 @media(max-width:760px){.stage-top{align-items:flex-start}.stage-tools{gap:10px}.stage-tools a{font-size:10px}}
-@media(min-width:761px) and (max-height:500px){.stage{padding:8px 3%}.scene-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr);gap:3%;padding:8px 0}.narration h3{font-size:23px;margin-bottom:8px}.narration .body{font-size:14px;line-height:1.4}.equation{font-size:12px;margin:7px 0;padding-bottom:3px}.narration .detail{font-size:10px;line-height:1.35;margin-top:6px;padding-top:6px}.scene-footer{min-height:28px;font-size:9px;padding-top:7px}.stage-top{font-size:10px}}
+@media(min-width:761px) and (max-height:500px){.stage{padding:8px 3%}.scene-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1.05fr);gap:3%;padding:8px 0}.narration h3{font-size:23px;margin-bottom:8px}.narration .body{font-size:14px;line-height:1.4}.equation{font-size:12px;margin:7px 0;padding-bottom:3px}.narration .detail{font-size:10px;line-height:1.35;margin-top:6px;padding-top:6px}.scene-footer{min-height:28px;font-size:9px;padding-top:7px}.stage-top{font-size:10px}}
 @media print{.print-notice{display:block;margin-bottom:20pt;padding:10pt;border:1px solid #767676}.stage-tools{display:none}}
+
+/* The requested chapter is visible in full before its animated argument. */
+.hero h1 span{display:block;font-size:.5em;line-height:1.14;letter-spacing:-.035em;margin-top:.25em}
+.lecture-map{max-width:1300px;margin:auto;padding:65px 5% 75px}
+.lecture-map h2{font-size:42px;line-height:1.2;letter-spacing:-.03em;margin-bottom:36px}
+.map-columns{display:grid;grid-template-columns:1fr 1fr;gap:8%}
+.lecture-map .map-heading{font-size:27px;line-height:1.25;margin:0 0 20px}
+.lecture-map p{font-size:17px;line-height:1.6;margin-bottom:20px}
+.lecture-map ol{padding-left:25px;margin:0}
+.lecture-map li{padding-left:5px;margin:0 0 12px;line-height:1.45}
+.lecture-map li a{text-decoration:none;border-bottom:1px solid var(--line)}
+.lecture-map .debate-list{font-size:15px;line-height:1.5}
+.lecture-map .map-following{margin-top:30px;font-size:15px;color:var(--muted)}
+.scene-context{font:11px/1.4 var(--sans);letter-spacing:.035em;color:var(--blue);margin:0 0 11px}
+.scene-context[hidden]{display:none}
+.scene-anchor{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}
+.reading .lecture-map{padding:20px 0 5px}
+.reading .lecture-map h2{font-size:30px;margin:25px 0;border:0;padding:0}
+.reading .lecture-map .map-heading{font-size:22px;margin:0 0 16px}
+.reading .lecture-map .map-columns{gap:6%}
+.reading .lecture-map ol{font-size:16px}
+.reading .reading-scene>.scene-context{margin-top:42px;margin-bottom:8px}
+.reading .reading-scene>.scene-context+h3{margin-top:0}
+@media(max-width:760px){.lecture-map{padding:42px 7% 50px}.lecture-map h2{font-size:32px;margin-bottom:28px}.map-columns{grid-template-columns:1fr;gap:35px}.lecture-map .map-heading{font-size:24px}.lecture-map li{font-size:16px;margin-bottom:11px}.lecture-map p{font-size:16px}.scene-context{font-size:10px;margin-bottom:7px}.reading .lecture-map .map-columns{gap:30px}}
+@media(max-height:740px){.narration .scene-context{font-size:10px;margin-bottom:5px}}
+@media print{.lecture-map{padding:15pt 0}.lecture-map h2{font-size:20pt}.map-columns{gap:30pt}.lecture-map li,.lecture-map p{font-size:10pt}.scene-context{font-size:9pt}}

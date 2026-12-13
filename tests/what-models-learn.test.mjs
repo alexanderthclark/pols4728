@@ -1,8 +1,9 @@
 // Run with: node --test tests/what-models-learn.test.mjs
 import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {attentionChapter, attentionExample, alternativeAttention} from '../docs/what-models-learn/attention.mjs';
+import {attentionChapter, attentionExample, alternativeAttention, sensitivityExample, seedAttentionMaps} from '../docs/what-models-learn/attention.mjs';
 import {
   DIRECTIONS, encode, simpleDecode, superpositionRisk, reconstructionLoss, sparsityTradeoff,
   TOY_CODE, TOY_RESIDUAL, TOY_RECONSTRUCTION, TOY_ACTIVATION, ONE_FEATURE_CODE,
@@ -10,7 +11,9 @@ import {
 } from '../docs/what-models-learn/representations.mjs';
 import {
   lossSample, squaredLoss, absoluteLoss, bearRows, signal, noiseSample,
-  interpolatingRule, residualToy, residualSlope, recapChapter
+  interpolatingRule, residualToy, residualSlope, recapChapter,
+  optimizationSample, optimalSlope, optimizationLoss, bernoulliLogLoss,
+  binaryEntropy, correlatedShap, reluBottleneck, minShap
 } from '../docs/what-models-learn/recap.mjs';
 import {probeToy, evidenceChapter} from '../docs/what-models-learn/evidence.mjs';
 
@@ -34,6 +37,43 @@ function nearVector(actual, expected, message = '') {
 const dot = (a, b) => a.reduce((total, value, i) => total + value * b[i], 0);
 const l1 = values => values.reduce((total, value) => total + Math.abs(value), 0);
 
+test('the lecture retains all nine requested big ideas in the instructor’s order', () => {
+  const expected = [
+    'Machine learning is optimization',
+    'Optimization requires value judgments',
+    'Optimization has negative side effects',
+    'Optimization has positive side effects',
+    'Interpretability is in the eye of the beholder',
+    'Good deep learning algorithms find good embeddings',
+    'Fancy algorithms still need hints',
+    'Causal ML is war against overfitting and regularization bias',
+    "Double ML isn't very ML after you're done residualizing"
+  ];
+  const first = recapChapter.scenes.filter((scene, index, scenes) =>
+    !scenes.slice(0, index).some(previous => previous.ideaNumber === scene.ideaNumber));
+  assert.deepEqual(first.map(scene => scene.ideaNumber), [1,2,3,4,5,6,7,8,9]);
+  assert.deepEqual(first.map(scene => scene.ideaTitle), expected);
+  first.forEach((scene, index) => {
+    assert.ok(scene.title.includes(expected[index]), `Idea ${index+1} must be a visible scene heading`);
+    assert.ok(scene.notes?.length, `Idea ${index+1} needs a developed reading explanation`);
+  });
+  const numbers = recapChapter.scenes.map(scene => scene.ideaNumber);
+  assert.deepEqual(numbers, [...numbers].sort((a,b) => a-b), 'Continuation scenes preserve the chapter order');
+});
+
+test('every teaching scene has a unique anchor and appears in both entry points', () => {
+  const scenes = [recapChapter, attentionChapter, representationChapter, saeChapter, evidenceChapter].flatMap(chapter => chapter.scenes);
+  assert.equal(new Set(scenes.map(scene => scene.id)).size, scenes.length);
+  const index = readFileSync(new URL('../docs/what-models-learn/index.html', import.meta.url), 'utf8');
+  const reading = readFileSync(new URL('../docs/what-models-learn/reading.html', import.meta.url), 'utf8');
+  for (const scene of scenes) {
+    assert.ok(index.includes(`id="scene-${scene.id}"`), `Scroll anchor missing for ${scene.id}`);
+    assert.ok(reading.includes(`id="reading-${scene.id}"`), `Reading explanation missing for ${scene.id}`);
+  }
+  for (const html of [index, reading]) assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.equal((index.match(/class="idea-list"/g)||[]).length, 1);
+});
+
 test('fixed attention weights can yield larger or negative contributions', () => {
   const positive = attentionExample(10);
   const negative = attentionExample(-10);
@@ -45,6 +85,38 @@ test('fixed attention weights can yield larger or negative contributions', () =>
   nearVector(negative.contributions, [.8, -2], 'signed contributions');
   near(negative.score, -1.2, 'negative readout');
   near(attentionExample(0).score, .8, 'zero projected value');
+});
+
+test('the attention debate develops both objections and all four proposed tests', () => {
+  const scenes = attentionChapter.scenes;
+  assert.equal(scenes[0].debateRole, 'framing');
+  assert.match(scenes[0].body, /Attention is not Explanation/);
+  assert.match(scenes[0].body, /Attention is not not Explanation/);
+  assert.match(scenes[0].detail, /Jain & Wallace/);
+  assert.match(scenes[0].detail, /Wiegreffe & Pinter/);
+  for (const role of ['jain-diagnostics','jain-counterfactuals','not-primitive','nonexclusivity','synthesis']) {
+    assert.ok(scenes.some(scene => scene.debateRole === role), `Missing argument: ${role}`);
+  }
+  const experiments = scenes.filter(scene => scene.debateRole === 'alternative-test');
+  assert.deepEqual(experiments.map(scene => scene.testNumber), [1,2,3,4]);
+  experiments.forEach(scene => assert.ok(scene.notes?.length, `${scene.id} needs a developed experimental explanation`));
+});
+
+test('the sensitivity example distinguishes weights from exact derivatives and ablation effects', () => {
+  const {weights, valueMultipliers, gradients, zeroAblation} = sensitivityExample;
+  const score = x => dot(weights, x.map((value,j) => value * valueMultipliers[j]));
+  const baseline = score([1,1,1]);
+  for(let j=0;j<weights.length;j++) {
+    const removed = [1,1,1]; removed[j] = 0;
+    near(baseline-score(removed),zeroAblation[j],`remove token ${j}`);
+    near(weights[j]*valueMultipliers[j],gradients[j],`derivative ${j}`);
+  }
+  assert.equal(weights.indexOf(Math.max(...weights)),0);
+  assert.equal(gradients.indexOf(Math.max(...gradients)),1);
+  for(const map of seedAttentionMaps) {
+    assert.ok(map.every(weight=>weight>=0));
+    near(map.reduce((a,b)=>a+b,0),1,'schematic seed map is a distribution');
+  }
 });
 
 test('distinct attention maps preserve the scalar mixture along the whole path', () => {
@@ -153,6 +225,52 @@ test('squared and absolute loss select the displayed mean and median', () => {
   }
 });
 
+test('the optimization illustration minimizes its displayed empirical objective', () => {
+  const moment = optimizationSample.reduce((sum,[x,y]) => sum+x*(y-optimalSlope*x),0);
+  near(moment,0,'least-squares first-order condition');
+  const curvature = optimizationSample.reduce((sum,[x])=>sum+x*x,0)/optimizationSample.length;
+  for(const slope of [-1,0,.3,1,2]) {
+    near(optimizationLoss(slope)-optimizationLoss(optimalSlope),curvature*(slope-optimalSlope)**2,'excess squared loss');
+  }
+});
+
+test('log loss decomposes into entropy and a nonnegative distribution mismatch', () => {
+  const q=.7;
+  near(bernoulliLogLoss(q),binaryEntropy(q),'log-loss optimum');
+  for(const p of [.1,.3,.5,.7,.9,.99]) {
+    const divergence=q*Math.log(q/p)+(1-q)*Math.log((1-q)/(1-p));
+    near(bernoulliLogLoss(p)-binaryEntropy(q),divergence,'cross-entropy decomposition');
+    assert.ok(divergence>=-1e-12);
+  }
+});
+
+test('the two SHAP games allocate the same prediction difference differently', () => {
+  for(const rho of [0,.25,.5,.75,1]) {
+    const {interventional,conditional}=correlatedShap(rho);
+    nearVector(interventional,[.5,0],'interventional allocation for f(x)=x1');
+    const vCopy=(1+rho)/2;
+    nearVector(conditional,[.5*(1-.5+1-vCopy),.5*(vCopy-.5+1-1)],'conditional coalition calculation');
+    near(conditional.reduce((a,b)=>a+b,0),.5,'conditional efficiency');
+  }
+  nearVector(correlatedShap(1).conditional,[.25,.25],'perfectly informative copy');
+});
+
+test('two ReLU units implement the outreach bottleneck throughout its domain', () => {
+  for(const x1 of [0,.1,.3,.8,1])for(const x2 of [0,.2,.3,.8,1]) {
+    const state=reluBottleneck(x1,x2);
+    near(state.h1-state.h2,Math.min(x1,x2),'available minus unused capacity');
+    near(state.output,Math.min(x1,x2),'bottleneck output');
+  }
+});
+
+test('the minimum’s positive coalition attribution can coexist with a zero local derivative', () => {
+  for(const x1 of [0,.3,.8,1])for(const x2 of [0,.3,.8,1]) {
+    near(minShap(x1,x2).reduce((a,b)=>a+b,0),Math.min(x1,x2)-1/3,'SHAP efficiency under independent uniforms');
+  }
+  near(minShap(.8,.3)[0],23/240,'nonbinding input attribution');
+  near(Math.min(.81,.3)-Math.min(.8,.3),0,'local outcome change');
+});
+
 test('the product coordinate preserves the bear example truth table and probabilities', () => {
   assert.equal(bearRows.length, 4);
   const highProbability = 1 / (1 + Math.exp(-1));
@@ -199,6 +317,11 @@ for (const chapter of [recapChapter, attentionChapter, representationChapter, sa
         assert.doesNotThrow(() => katex.renderToString(scene.formula, {
           displayMode: true, throwOnError: true, strict: 'error'
         }), `${scene.id}: scene equation`);
+      }
+      for(const paragraph of scene.notes||[]) {
+        for(const match of paragraph.matchAll(/\$([^$]+)\$/g)) {
+          assert.doesNotThrow(()=>katex.renderToString(match[1],{throwOnError:true,strict:'error'}),`${scene.id}: reading-note equation`);
+        }
       }
       for (const ctx of layouts) {
         const description = `${scene.id} (${ctx.mobile ? 'mobile' : 'desktop'})`;

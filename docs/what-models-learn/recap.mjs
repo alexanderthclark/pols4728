@@ -1,9 +1,14 @@
 import {C,clamp,ease,lerp,num,m,text,line,rect,circle,arrow,group} from './shared.mjs';
+import {optimizationDrawing,logLossDrawing,transferDrawing,shapDefinitionsDrawing,reluDrawing,compressionDrawing,embeddingsDrawing,orthogonalityDrawing,crossFittingDrawing,aucTableDrawing} from './big-ideas-visuals.mjs';
+export {optimizationSample,optimalSlope,optimizationLoss,bernoulliLogLoss,binaryEntropy,correlatedShap,reluBottleneck,minShap,mechanismFunctions} from './big-ideas-visuals.mjs';
 
 const mitchell={label:'Mitchell · Key Ideas in Machine Learning',url:'https://www.cs.cmu.edu/~tom/mlbook/keyIdeas.pdf'};
 const tabicl={label:'TabICL documentation',url:'https://tabicl.readthedocs.io/en/latest/'};
 const autogluon={label:'AutoGluon documentation',url:'https://auto.gluon.ai/stable/tutorials/tabular/tabular-quick-start.html'};
 const dml={label:'Chernozhukov et al. · Double/debiased machine learning',url:'https://www.nber.org/papers/w23564'};
+const bert={label:'Devlin et al. · BERT',url:'https://arxiv.org/abs/1810.04805'};
+const shap={label:'Lundberg & Lee · SHAP',url:'https://arxiv.org/abs/1705.07874'};
+const shapDefinitions={label:'Janzing et al. · Feature relevance',url:'https://proceedings.mlr.press/v108/janzing20a.html'};
 
 export const lossSample=Object.freeze([1,1,1,5]);
 export const squaredLoss=a=>lossSample.reduce((s,y)=>s+(y-a)**2,0)/lossSample.length;
@@ -104,14 +109,183 @@ function dmlDrawing(t,{mobile,width,height}){
   return out;
 }
 
+export const BIG_IDEAS=Object.freeze([
+  'Machine learning is optimization',
+  'Optimization requires value judgments',
+  'Optimization has negative side effects',
+  'Optimization has positive side effects',
+  'Interpretability is in the eye of the beholder',
+  'Good deep learning algorithms find good embeddings',
+  'Fancy algorithms still need hints',
+  'Causal ML is war against overfitting and regularization bias',
+  "Double ML isn't very ML after you're done residualizing"
+]);
+const idea=(number,scene)=>({ideaNumber:number,ideaTitle:BIG_IDEAS[number-1],...scene});
+
 export const recapChapter={
-  id:'big-ideas',label:'Big ideas',title:'What did we ask the model to learn?',
-  intro:'An objective defines success. A representation makes some patterns easier to learn. Neither choice disappears when the fitting procedure becomes more powerful.',
+  id:'big-ideas',label:'Big ideas',title:'Nine big ideas in machine learning',
+  intro:'The nine ideas organize the review: what optimization asks for, what it produces, how we interpret its results, and how prediction enters a social-science research design.',
   scenes:[
-    {id:'objective',title:'Choose the target',body:'The same observations can support different optimal predictions. Squared loss favors their mean; absolute loss favors a median. Choosing a loss is part of deciding what a good answer means.',formula:'a_{\\mathrm{squared}}=2,\\qquad a_{\\mathrm{absolute}}=1',detail:'Constructed sample: 1, 1, 1, 5. Both curves show average loss on these four observations, on the same vertical scale.',visual:'Two loss curves. Scrolling moves a candidate prediction toward the mean of 2 under squared loss and the median of 1 under absolute loss.',sources:[mitchell],draw:lossDrawing},
-    {id:'fitting-noise',title:'Training success is evidence about the sample',body:'An increasingly flexible rule can pass through every observed outcome. Its training residuals vanish, including the noise. Generalization asks how the rule performs on new observations from the population we care about.',formula:'\\widehat f(x_i)=y_i\\;\\nRightarrow\\;\\widehat f(x)=\\mathbb E[Y\\mid X=x]',detail:'Constructed illustration: eight outcomes around a known generating mean. The blue curve interpolates the sample; the dashed curve is the generating mean.',visual:'The fitted curve bends toward each of eight observations while the generating mean stays fixed. Vertical training residuals shrink to zero.',sources:[mitchell],draw:fitDrawing},
-    {id:'interaction',title:'A hint can change what is easy to learn',body:'In the simulated bear example, survival is more likely when bear type and response match. Appending their product makes the interaction explicit. It adds a coordinate without adding information.',formula:'\\mathbf 1[B=A]=1-B-A+2BA',detail:'B = 1 for brown, 0 for black. A = 1 for lying down, 0 for fighting. This is a synthetic classification problem.',visual:'Four original bear-type and response combinations remain fixed while a product column is constructed beside them. Conditional survival probabilities do not change.',draw:bearDrawing},
-    {id:'auc',title:'Better coordinates help sophisticated learners',body:'TabICLv2 is a tabular foundation model: pretrained weights use labeled rows as context. AutoGluon automates fitting, selection, and ensembling of candidate models. Both improve when we supply the interaction. Automation still leaves choices about the target and representation.',detail:'Mean test AUC; axis detail 0.50–0.75. Twelve paired datasets: 256 training rows, 2,000 test rows, ten noise features. AutoGluon: medium preset, 30-second CPU budget, no TFM candidates. The oracle already knows the probabilities; stochastic outcomes keep its AUC below one.',visual:'Paired dot plots show unchanged oracle AUC 0.730, forest 0.525 to 0.644, TabICLv2 0.695 to 0.728, and AutoGluon 0.693 to 0.723. Hollow circles mark the original features and filled circles the added interaction.',sources:[tabicl,autogluon],draw:aucDrawing},
-    {id:'dml',title:'Prediction can serve another estimation goal',body:'In partially linear DML, ML predicts the outcome and treatment from covariates. We subtract those predictions and estimate one coefficient from the residuals. The nuisance predictions and the final research target have different jobs.',formula:'\\widehat\\theta=\\frac{\\sum_i\\widetilde D_i\\widetilde Y_i}{\\sum_i\\widetilde D_i^2}',detail:'The geometry is constructed. Both nuisance fits exclude the observation’s fold. Orthogonality reduces first-order sensitivity to nuisance errors; identification and sufficient estimation accuracy remain necessary.',visual:'Four observed points move by subtracting their outcome and treatment predictions. The final residual points enter a scalar regression through the origin.',sources:[dml],draw:dmlDrawing}
+    idea(1,{
+      id:'optimization',title:'1. Machine learning is optimization',
+      body:'Supervised learning begins with a loss function. Training searches a class of prediction rules for one with low loss on the observed data, often with a penalty or constraint. Here a single coefficient moves to reduce the sum of squared prediction errors.',
+      formula:String.raw`\widehat R(f)=\frac1n\sum_{i=1}^nL\!\left(y_i,f(x_i)\right)`,
+      detail:'A constructed regression through the origin. The observations stay fixed while its slope and residuals change. A small training objective is the optimization result; useful predictions are a further question.',
+      visual:'A fitted line rotates toward its least-squares slope. Vertical residuals change and the exact average squared loss decreases.',sources:[mitchell],draw:optimizationDrawing,
+      notes:[
+        String.raw`The training data are $(x_i,y_i)_{i=1}^n$, the prediction rule is $f$, and $L$ assigns a cost to a prediction error. Empirical risk $\widehat R(f)$ averages that cost over the sample. We choose a function class $\mathcal F$ and search within it; many methods also minimize a complexity penalty $\lambda\Omega(f)$. Architecture, regularization, and the optimization procedure therefore affect which solution we obtain.`,
+        'The one-coefficient illustration has an exactly computable least-squares solution. Large neural-network objectives can be nonconvex, so their training procedures need not find a global minimizer. The common idea is still optimization of a specified criterion, rather than an algorithm independently deciding what success should mean.'
+      ]
+    }),
+    idea(2,{
+      id:'objective',title:'2. Optimization requires value judgments',
+      body:'Which mistakes should count, and how much? Squared loss and absolute loss give different answers even for the same observations. Choosing an objective is part of defining the research problem; it cannot be delegated to the optimizer without already supplying a criterion.',
+      formula:String.raw`a_{\rm squared}=2,\qquad a_{\rm absolute}=1`,
+      detail:'Constructed sample: 1, 1, 1, 5. Both curves show average loss on these observations, using the same vertical scale.',
+      visual:'Two loss curves move candidate predictions toward the sample mean of two and median of one under squared and absolute loss respectively.',sources:[mitchell],draw:lossDrawing,
+      notes:[
+        'Squared error emphasizes large deviations and is minimized in the population by a conditional mean. Absolute error is minimized by a conditional median. In the sample shown here, the mean is two and the median is one; the disagreement is entirely due to the objective.',
+        'A target, a unit of prediction, an evaluation population, and a loss function together specify what the learner is being asked to accomplish. The appropriate tradeoff depends on the substantive use of the prediction. Changing the loss or weighting some errors more heavily changes the question.'
+      ]
+    }),
+    idea(2,{
+      id:'log-loss',title:'Log loss asks for probabilities',
+      body:'For seven positive and three negative outcomes, log loss is minimized by predicting probability 0.7. It rewards a probability distribution, rather than only a class label. Confidently assigning little probability to an observed outcome is especially costly.',
+      formula:String.raw`\bar L(p)=-0.7\log p-0.3\log(1-p)`,
+      detail:'The curve is the exact average log loss for seven ones and three zeros. Its minimum is the entropy of that empirical Bernoulli distribution, measured in nats.',
+      visual:'A point moves along a convex log-loss curve toward the empirical success frequency of 0.7. The observed outcomes do not change.',sources:[mitchell],draw:logLossDrawing,
+      notes:[
+        String.raw`For an outcome $y$, logarithmic loss is $-\log p(y)$. The expected loss under a true distribution $q$ is cross-entropy: $H(q,p)=H(q)+D_{\rm KL}(q\Vert p)$. Its minimum occurs at $p=q$, when the remaining expected loss is the entropy $H(q)$. Thus irreducible uncertainty can leave positive optimal loss.`,
+        'A probability estimate, a conditional mean, a conditional median, and a classification decision are distinct outputs. The correct objective depends on which of those outputs the research task requires. Good performance under one loss does not automatically imply good performance under another.'
+      ]
+    }),
+    idea(3,{
+      id:'fitting-noise',title:'3. Optimization has negative side effects',
+      body:'A flexible rule can improve its training objective by fitting accidental features of the sample. Here the fitted curve passes through every observed outcome, including the noise. Regularization and validation help select patterns that generalize to new observations.',
+      formula:String.raw`\widehat f(x_i)=y_i\;\nRightarrow\;\widehat f(x)=\mathbb E[Y\mid X=x]`,
+      detail:'Eight constructed outcomes around a known generating mean. The blue curve interpolates the sample; the dashed curve is the generating mean.',
+      visual:'The fitted curve bends toward each of eight outcomes while the generating mean stays fixed. Every training residual shrinks to zero.',sources:[mitchell],draw:fitDrawing,
+      notes:[
+        'The training objective contains the realized sample, including its noise. Optimizing that objective more successfully can therefore worsen prediction on another sample. Training fit and generalization are different quantities; a sufficiently flexible learner can achieve perfect training fit without learning the population relationship.',
+        'Regularization restricts or penalizes the fit. Validation evaluates the procedure on observations excluded from fitting, and test data should be reserved for the final evaluation rather than reused to choose the procedure. Regularization can introduce bias, which becomes especially consequential when a prediction is later inserted into another estimator.'
+      ]
+    }),
+    idea(4,{
+      id:'positive-side-effects',title:'4. Optimization has positive side effects',
+      body:'Predicting a masked word or the next token can require useful internal distinctions. Training for that immediate objective can therefore produce features that help with other tasks. A later classifier or retrieval system can reuse the learned representation.',
+      formula:String.raw`\text{text}\longmapsto h_\theta(\text{text})\longmapsto\text{prediction}`,
+      detail:'The moving word positions are an illustrative sketch, not measured embeddings. Transfer is a possible benefit of prediction training, not a guarantee for every new task.',
+      visual:'A word-prediction task feeds an internal representation. Illustrative feature points reorganize into groups that a new classifier could use.',sources:[bert],draw:transferDrawing,
+      notes:[
+        'Masked-language modeling predicts a hidden token from its context; next-token prediction predicts the following token from the available prefix. These immediate objectives can encourage representations of syntax, meaning, and relationships useful beyond the pretraining task. The reusable features are a positive side effect of optimizing prediction.',
+        'One can use a pretrained representation as input to a new estimator or adapt the pretrained model through fine-tuning. This does not establish that every direction is meaningful, that every downstream task will benefit, or that an embedding is already a valid measure of a social-science construct. Those are subsequent empirical questions.'
+      ]
+    }),
+    idea(5,{
+      id:'interpretability-definitions',title:'5. Interpretability is in the eye of the beholder',
+      body:'An explanation answers a question. Interventional SHAP asks about the prediction function under a particular replacement rule; conditional SHAP also uses the information carried by correlated inputs. Both are precise calculations, yet they can allocate the same prediction difference differently.',
+      formula:String.raw`\begin{aligned}\phi^{\rm int}&=(0.5,0)\\\phi^{\rm cond}&=(0.5-0.25\rho,\,0.25\rho)\end{aligned}`,
+      detail:'Final state: X₁ = X₂ are balanced binary variables; f(x) = x₁ and x = (1,1). The animation increases their correlation from zero to one. Both allocations sum to 1 − 0.5.',
+      visual:'Interventional attribution remains entirely on the input the function uses. As a second input becomes more correlated with it, conditional SHAP transfers some credit to the informative copy.',sources:[shap,shapDefinitions],draw:shapDefinitionsDrawing,
+      notes:[
+        String.raw`For a coalition $S$, an interventional replacement game can use $v_{\rm int}(S)=\mathbb E[f(x_S,X_{-S})]$, whereas a conditional game uses $v_{\rm cond}(S)=\mathbb E[f(X)\mid X_S=x_S]$. The Shapley allocation rule can be identical while these underlying coalition values differ. Choosing the game is part of specifying the explanatory question.`,
+        String.raw`In the final construction, $X_1=X_2\sim\mathrm{Bernoulli}(1/2)$ and $f(x_1,x_2)=x_1$. At $(1,1)$ the explained difference is $1-1/2=1/2$. Interventional SHAP gives the unused second input zero credit. Conditional SHAP splits the credit because either observed input reveals the first. During the animation, balanced margins and correlation $\rho$ imply $\Pr(X_1=1\mid X_2=1)=(1+\rho)/2$, so the conditional allocation is $(1/2-\rho/4,\rho/4)$.`,
+        'What a reader finds useful or satisfying depends partly on purpose. Whether a summary faithfully preserves the claimed relationship can still be tested objectively. Neither this choice of SHAP game nor the label “interventional” by itself identifies a causal effect in society.'
+      ]
+    }),
+    idea(5,{
+      id:'relu-bottleneck',title:'A neural network can have an exact short explanation',
+      body:'A campaign can make only as many distinct outreach attempts as its volunteer capacity and usable voter records permit. Two ReLU units encode this bottleneck exactly: available capacity minus the capacity left unused when records run out.',
+      formula:String.raw`h_1=[x_1]_+,\quad h_2=[x_1-x_2]_+,\quad f=h_1-h_2`,
+      detail:'Inputs lie in [0,1], in thousands of attempts or records. Capacity stays at 800 while records increase from 300 to 1,000. One attempt consumes one capacity unit and one previously unused record.',
+      visual:'The capacity activation stays fixed. The unused-capacity activation shrinks as records increase, and their difference grows until volunteer capacity becomes the binding constraint.',draw:reluDrawing,
+      notes:[
+        String.raw`Write $[z]_+=\max\{0,z\}$. Because $x_1\geq0$, the first unit passes through available capacity: $h_1=x_1$. The second measures unused capacity: $h_2=[x_1-x_2]_+$. Consequently $f=x_1-[x_1-x_2]_+=\min\{x_1,x_2\}$. At $(0.8,0.3)$ the hidden activations are $0.8$ and $0.5$, leaving $0.3$ thousand outreach attempts.`,
+        'The kink occurs where the binding resource changes. Increasing the nonbinding resource has no local effect; increasing the limiting resource helps one-for-one until the other constraint binds. The computation is transparent, and the bottleneck rule compresses it into a familiar explanation.',
+        'This resembles dimensionality reduction in purpose, even though the number of input variables has not fallen. We replace a list of computations with a manageable representation that preserves the relationships of interest. This constructed network admits an exact summary; it does not establish that every large network has one.'
+      ]
+    }),
+    idea(5,{
+      id:'interpretation-compresses',title:'Compression can discard the mechanism',
+      body:'Minimum, geometric mean, arithmetic mean, and maximum describe different ways inputs combine. Under the same independent uniform input distribution, all four give each input half of total mean-absolute-SHAP importance. That common summary does not recover their different mechanisms.',
+      formula:String.raw`\begin{aligned}&\min\{x_1,x_2\},\quad\sqrt{x_1x_2}\\[4pt]&\frac{x_1+x_2}{2},\quad\max\{x_1,x_2\}\end{aligned}`,
+      detail:'X₁ and X₂ are independent Uniform(0,1), so conditional and interventional SHAP coincide here. The curves hold x₂ = 0.3; the 50/50 shares summarize the full input population.',
+      visual:'A common input moves across four different response curves. Their global relative SHAP importance bars remain identical at fifty percent per input.',sources:[shap],draw:compressionDrawing,
+      notes:[
+        'Symmetry gives the two inputs equal global mean absolute SHAP within each function. This means equal relative shares, not equal absolute importance across all four functions. Minimum and maximum happen also to have the same mean absolute SHAP, about 0.129 per input in the source calculation, despite opposite kinds of limiting behavior.',
+        String.raw`Beeswarm plots can retain variation discarded by the average: the attribution of one input generally depends on the other input. In the additive arithmetic mean, $\phi_j=(x_j-1/2)/2$. Using the unscaled sum $x_1+x_2$ doubles both the attributions and the mean absolute importances.`,
+        String.raw`SHAP is not a local derivative. For the minimum at $(0.8,0.3)$, increasing $x_1$ has no local effect, but $\phi_1=0.095833\ldots$. This attribution averages contributions across coalitions relative to the reference distribution. A summary should therefore be judged against the relationship it claims to preserve, rather than against an unspecified ideal of interpretability.`
+      ]
+    }),
+    idea(6,{
+      id:'good-embeddings',title:'6. Good deep learning algorithms find good embeddings',
+      body:'A useful representation makes relevant similarities and distinctions easier for later computations to use. “Party” can refer to a political organization or a celebration. Attention uses context to build different token representations even when the token itself is the same.',
+      formula:String.raw`h_j=h_\theta(x_1,\ldots,x_n;j)`,
+      detail:'The two-dimensional paths are chosen for illustration, not extracted from a trained model. Good means useful for a specified task; it does not mean every coordinate names a human concept.',
+      visual:'Two occurrences of the same token begin at a shared point. Their contextual representations separate toward political and social meanings as information from their respective sentences is incorporated.',sources:[bert],draw:embeddingsDrawing,
+      notes:[
+        'Representation learning changes the coordinates presented to later parts of a model. Relationships that are difficult to express directly in the original inputs may become easier to detect in the learned space. The benefit depends on which information the representation preserves and on the task performed with it.',
+        'A fixed word embedding assigns the same vector to a token type. A transformer can instead produce a contextual representation for each occurrence by mixing information across the sequence. The attention section develops this operation and asks whether the resulting attention weights can explain a prediction.',
+        'Good predictive representations need not assign a separate coordinate to every meaningful feature. The later superposition and sparse-autoencoder sections ask how more features can share a smaller activation space, and what evidence supports a proposed interpretation.'
+      ]
+    }),
+    idea(7,{
+      id:'interaction',title:'7. Fancy algorithms still need hints',
+      body:'In the simulated bear example, survival is more likely when bear type and response match. Appending their product makes the interaction explicit. It adds a coordinate without adding information, but can change which pattern a learner finds with a small training sample.',
+      formula:String.raw`\mathbf1[B=A]=1-B-A+2BA`,
+      detail:'B = 1 for brown, 0 for black. A = 1 for lying down, 0 for fighting. This is a synthetic classification problem.',
+      visual:'The same four bear-type and response combinations remain fixed while a product column is constructed beside them. Their conditional probabilities do not change.',draw:bearDrawing,
+      notes:[
+        String.raw`The constructed outcome probability is $\Pr(Y=1\mid B,A)=\operatorname{logistic}(-1+2\mathbf1[B=A])$. It is approximately 0.731 when type and response match, and 0.269 otherwise. Since $BA$ is a deterministic function of the existing inputs, it supplies no new information. It changes the representation and makes the relevant interaction explicit.`,
+        'Feature engineering is therefore not limited to recovering information missing from the dataset. It can make an existing relationship easier to express or learn given an algorithm’s inductive bias and a finite sample. Pretraining, fine-tuning, and task-specific adaptation provide other ways to supply useful structure; none eliminates the need to define the task and evaluate it appropriately.'
+      ]
+    }),
+    idea(7,{
+      id:'auc',title:'Automation still leaves choices to the researcher',
+      body:'The interaction helps the forest, the tabular foundation model, and AutoGluon in these paired simulations. TabICLv2 uses a pretrained prediction procedure; AutoGluon automates fitting, model selection, and ensembling. Neither automates the choice of research target or useful representation.',
+      detail:'Mean test AUC across twelve paired datasets: 256 training rows, 2,000 test rows, ten noise features. AutoGluon uses a medium preset, 30-second CPU budget, and no TFM candidates in this comparison.',
+      visual:'A table shows oracle AUC 0.730 to 0.730, forest 0.525 to 0.644, TabICLv2 0.695 to 0.728, and AutoGluon 0.693 to 0.723. Blue lines grow to display the gains on a common scale.',sources:[tabicl,autogluon],draw:(t,ctx)=>aucTableDrawing(t,ctx,bearAuc),
+      notes:[
+        'Both columns retain bear type, response, and ten independent standard-normal noise predictors; the second appends their product. The oracle already knows the true probabilities. Its population AUC is below one because outcomes are stochastic, and the reported 0.730 is a mean empirical test AUC rather than an upper bound on every realized test result.',
+        'The forest has 500 bootstrapped trees. TabICLv2 uses four preprocessing ensemble members with fixed pretrained weights. AutoGluon 1.6.1 uses its medium-quality preset and a 30-second CPU budget per fit, with validation drawn from the 256 training observations. This candidate portfolio excludes TFMs; AutoGluon can include them in other configurations.',
+        'Tabular foundation models provide one route to automating learning across datasets: pretraining learns a prediction procedure that can use labeled examples as context. AutoML systems automate choices within a modeling pipeline. These are overlapping forms of automation, rather than a guarantee that the user can omit problem formulation, feature construction, adaptation, or honest validation.'
+      ]
+    }),
+    idea(8,{
+      id:'orthogonality',title:'8. Causal ML is war against overfitting and regularization bias',
+      body:'A nuisance prediction enters another estimator. Its errors can therefore distort the research target, even when prediction is reasonably accurate. An orthogonal score makes the population moment locally insensitive to first-order nuisance errors. Remaining errors still require sufficient control.',
+      formula:String.raw`\left.\frac{d}{d\varepsilon}\mathbb E[\psi(W;\theta_0,\eta_0+\varepsilon a)]\right|_{\varepsilon=0}=0`,
+      detail:'The curves illustrate local score perturbations ε and ε², not measured estimator biases. Orthogonality addresses sensitivity to nuisance error; identification remains a separate requirement.',
+      visual:'As a nuisance perturbation shrinks, a first-order score error decreases linearly while the illustrative orthogonal score error decreases quadratically.',sources:[dml],draw:orthogonalityDrawing,
+      notes:[
+        String.raw`In partially linear DML, let $m(X)=\mathbb E[D\mid X]$ and $\ell(X)=\mathbb E[Y\mid X]$. The partialling-out score is $\psi(W;\theta,\eta)=(D-m(X))\{Y-\ell(X)-\theta[D-m(X)]\}$, with nuisance functions $\eta=(m,\ell)$. At the truth, its expectation is zero under the identifying assumptions.`,
+        String.raw`Orthogonality concerns a derivative of that population moment with respect to nuisance functions, not whether a particular prediction algorithm is unbiased. Under the partially linear model, perturbations $\delta_m$ and $\delta_\ell$ leave terms of the form $\mathbb E[\delta_m\delta_\ell]-\theta_0\mathbb E[\delta_m^2]$ rather than a general first-order term. Convergence rates and other regularity conditions still matter.`,
+        'Regularization can improve prediction while biasing a nuisance fit. Orthogonalization makes the final target less sensitive to small versions of those errors. It does not identify the causal parameter by itself, remove all finite-sample error, or justify an arbitrary nuisance estimator regardless of its accuracy.'
+      ]
+    }),
+    idea(8,{
+      id:'cross-fitting',title:'Cross-fitting handles a different problem',
+      body:'A flexible nuisance model can learn an observation’s own noise. Cross-fitting excludes that observation’s fold from nuisance training, then uses the resulting predictions to evaluate its score. Rotate the held-out fold so that every observation contributes to the final estimate.',
+      formula:String.raw`\widehat m^{(-k(i))}(X_i),\qquad\widehat\ell^{(-k(i))}(X_i)`,
+      detail:'The superscript −k(i) means that fold k(i), containing observation i, was excluded from the fit. Score evaluation still uses that observation’s measured treatment and outcome.',
+      visual:'Three rows rotate which fold is held out. Nuisance models trained on the other two folds send predictions only to the excluded fold for score evaluation.',sources:[dml],draw:crossFittingDrawing,
+      notes:[
+        'Orthogonality and cross-fitting solve different problems. Orthogonality reduces sensitivity of the moment to nuisance-function error. Cross-fitting limits the own-observation dependence produced when the same outcome is used to fit a flexible nuisance model and evaluate a score with that fitted model.',
+        'Within each split, train and tune nuisance functions without using the held-out observations, then predict their outcomes and treatments. Combine scores or residuals across folds. The observations are reused efficiently across the overall procedure, but no observation trains the particular nuisance functions used in its own score.',
+        'Cross-fitting does not itself remove regularization bias, and orthogonality does not make deliberate leakage harmless. Neither replaces a defensible identification strategy or an evaluation population appropriate to the research question.'
+      ]
+    }),
+    idea(9,{
+      id:'dml',title:"9. Double ML isn't very ML after you're done residualizing",
+      body:'In partially linear DML, ML predicts the outcome and treatment from covariates. We subtract those cross-fitted predictions, then estimate one coefficient by regressing the outcome residuals on the treatment residuals. Most of the machine learning has already happened.',
+      formula:String.raw`\widehat\theta=\frac{\sum_i\widetilde D_i\widetilde Y_i}{\sum_i\widetilde D_i^2}`,
+      detail:'The geometry is constructed. Both nuisance fits exclude the observation’s fold. The final regression is through the origin; a causal interpretation requires the partially linear model’s identifying assumptions.',
+      visual:'Observed treatment-outcome points move by subtracting their nuisance predictions. A single line through the origin is then fitted to the residual points.',sources:[dml],draw:dmlDrawing,
+      notes:[
+        String.raw`Define $\widetilde Y_i=Y_i-\widehat\ell^{(-k(i))}(X_i)$ and $\widetilde D_i=D_i-\widehat m^{(-k(i))}(X_i)$. Ordinary least squares through the origin gives the displayed ratio. Solving that regression’s normal equation is the same as setting the sample partialling-out score to zero.`,
+        String.raw`The partially linear model is $Y=\theta_0D+g_0(X)+U$, with appropriate conditional mean restrictions and nonzero residual variation in treatment. Residualizing removes predictable variation associated with $X$; it does not manufacture exogeneity. The target here is a scalar partially linear coefficient, not a fully flexible function of treatment effects.`,
+        'The headline describes this familiar partially linear DML construction. Other DML settings, including instrumental variables and treatment-specific outcome models, use other scores. The recurring division of labor is flexible nuisance prediction followed by a deliberately chosen estimating equation for the research target.'
+      ]
+    })
   ]
 };
