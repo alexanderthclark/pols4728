@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'tests/**'
+      - 'scripts/prepare-pages.py'
       - 'lesson-sources/lidda/**'
       - '.github/workflows/pages.yml'
   pull_request:
@@ -12,6 +13,7 @@ on:
     paths:
       - 'docs/**'
       - 'tests/**'
+      - 'scripts/prepare-pages.py'
       - 'lesson-sources/lidda/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -44,6 +46,10 @@ jobs:
           npm run publish:static
       - name: Check committed LiDDA export
         run: git diff --exit-code -- docs/lidda
+      - name: Check search indexing policy
+        run: |
+          python3 -m unittest discover -s tests -p 'test_prepare_pages.py'
+          python3 scripts/prepare-pages.py --source docs --output "$RUNNER_TEMP/course-site-check" --site-url https://alexanderthclark.github.io/pols4728/
       - name: Check JavaScript syntax
         run: |
           node --check docs/assets/coronation.js
@@ -125,10 +131,12 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Prepare search indexing policy
+        run: python3 scripts/prepare-pages.py --source docs --output _site --site-url https://alexanderthclark.github.io/pols4728/
       - name: Upload static site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: docs
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

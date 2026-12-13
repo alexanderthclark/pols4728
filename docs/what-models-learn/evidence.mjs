@@ -7,7 +7,7 @@ const leask={label:'Leask et al. · SAE units of analysis',url:'https://arxiv.or
 
 export function probeToy(stance,speaker){return {prediction:stance,probe:speaker};}
 function routeDrawing(t,{mobile,width},intervene=false){
-  const q=ease(t),stance=intervene?lerp(1,0,q):1,speaker=intervene?1:lerp(1,0,q);
+  const q=ease(t),stance=intervene?lerp(1,0,q):1,speaker=intervene?0:lerp(1,0,q);
   const left=mobile?28:70,boxW=mobile?148:190,right=mobile?300:555,top=mobile?92:105,gap=mobile?118:150;
   let out=text('Representation',left+boxW/2,top-42,mobile?19:23,C.muted);
   for(const [i,label,value,color] of [[0,'Stance',stance,C.blue],[1,'Speaker',speaker,C.rust]]){

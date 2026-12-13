@@ -15,6 +15,7 @@ const head=title=>`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A final lecture in machine learning: objectives, attention as explanation, learned representations, superposition, and sparse autoencoders. POLS 4728.">
   <meta name="theme-color" content="#ffffff">

@@ -3,6 +3,11 @@
 A final POLS 4728 lecture connecting objectives and representations to attention,
 superposition, sparse autoencoders, and the evidence needed to interpret them.
 
+The lesson is available by direct URL and is intentionally absent from the course
+homepage. Both entry points carry a static `noindex` directive. The Pages staging
+step also applies `noindex` to every HTML page not directly linked by the homepage;
+linking a lesson does not automatically allow its companion pages to be indexed.
+
 ## Entry points
 
 - `index.html`: the complete scroll-driven lesson. Each chapter keeps a diagram
