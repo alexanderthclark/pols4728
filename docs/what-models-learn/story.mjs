@@ -16,6 +16,22 @@ const states=chapters.map(chapter=>{
 });
 let scheduled=false,activeId='';
 document.documentElement.classList.add('js');
+document.querySelectorAll('[data-scene-link]').forEach(link=>{
+  link.href=`#scene-${link.dataset.sceneLink}`;
+});
+
+function layoutSceneAnchors(){
+  const navHeight=document.querySelector('.chapter-nav').getBoundingClientRect().height;
+  const viewHeight=innerHeight-navHeight;
+  for(const {chapter,section} of states){
+    const range=Math.max(1,section.getBoundingClientRect().height-viewHeight);
+    section.querySelectorAll('[data-scene-index]').forEach(anchor=>{
+      // Contents links arrive in the readable hold of the named scene.
+      const progress=(Number(anchor.dataset.sceneIndex)+.76)/chapter.scenes.length;
+      anchor.style.top=`${progress*range}px`;
+    });
+  }
+}
 
 function render(){
   scheduled=false;
@@ -37,6 +53,9 @@ function render(){
     const inView=r.top<innerHeight&&r.bottom>navHeight;
     if(r.top<=navHeight+2&&r.bottom>navHeight+viewHeight*.45) visible=chapter.id;
     if(state.last!==index){
+      const context=scene.ideaNumber?`Big idea ${scene.ideaNumber} of 9`:(scene.paper||'');
+      get('context').textContent=context;
+      get('context').hidden=!context;
       get('title').textContent=scene.title;
       get('body').textContent=scene.body;
       get('equation').innerHTML=scene.formula?tex(scene.formula,true):'';
@@ -79,11 +98,12 @@ function render(){
 }
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(render)}}
 addEventListener('scroll',schedule,{passive:true});
-addEventListener('resize',schedule);
+addEventListener('resize',()=>{layoutSceneAnchors();schedule();});
 reduced.addEventListener('change',schedule);
 small.addEventListener('change',schedule);
 addEventListener('hashchange',schedule);
 addEventListener('pageshow',schedule);
+layoutSceneAnchors();
 render();
 // Deep links are aligned after enhancement establishes the scroll lengths.
 if(location.hash){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));}

@@ -1,7 +1,15 @@
-# What models learn
+# Big ideas and interpretability
 
-A final POLS 4728 lecture connecting objectives and representations to attention,
-superposition, sparse autoencoders, and the evidence needed to interpret them.
+A final POLS 4728 lecture built around the nine claims in the instructor’s
+`chapter-big-ideas.tex`, followed by the Jain–Wallace / Wiegreffe–Pinter attention
+debate, superposition, sparse autoencoders, and the evidence needed to interpret
+a learned representation. The original URL remains `what-models-learn/`.
+
+Source: `pols4728-2026f`, branch `notes/big-ideas-starter`,
+`notes/articles/chapter-big-ideas.tex` at
+`debd39a45f095bdad27b387b2e573f836fee1986`, including the explicitly referenced
+ReLU, SHAP, and bear-comparison companions. Commented teaching intentions in the
+starter chapter are developed in the lecture rather than omitted.
 
 The lesson is available by direct URL and is intentionally absent from the course
 homepage. Both entry points carry a static `noindex` directive. The Pages staging
@@ -25,11 +33,18 @@ copying this directory in isolation; the artwork and math assets are shared.
 
 ## Teaching sequence
 
-1. Objectives, fitting noise, feature engineering, and a short partially linear
-   DML recap.
-2. Attention coefficients, value vectors, signed output contributions,
-   nonunique attention maps, and the difference between intervening on weights
-   at fixed representations and fitting another model.
+1. The instructor’s nine big ideas, in their original order and wording:
+   optimization; value judgments; negative and positive side effects;
+   purpose-dependent interpretability; embeddings; hints and automated learning;
+   the separate roles of orthogonality and cross-fitting; and the final DML
+   residual regression. The interpretability examples include conditional and
+   interventional SHAP, the exact two-ReLU outreach bottleneck, and information
+   lost when different mechanisms receive equal global importance shares.
+2. The attention debate: Jain and Wallace’s gradient/leave-one-out comparison,
+   permutations and adversarial attention; Wiegreffe and Pinter’s two conceptual
+   objections; then all four proposed tests—trained uniform attention, random-seed
+   variation, a diagnostic noncontextual MLP, and a trained adversary across the
+   dataset. Published comparisons are separated from constructed examples.
 3. Distributed features, three directions in two dimensions, exact sparse
    recovery, interference when features coactivate, and an exact comparison of the
    expected recovery error under sparse versus dense activity.
@@ -92,7 +107,8 @@ problem for teaching prediction.
 ## Editing and rebuilding
 
 Chapter text and SVG construction live in `recap.mjs`, `attention.mjs`,
-`representations.mjs`, and `evidence.mjs`. `shared.mjs` holds drawing and math
+`representations.mjs`, and `evidence.mjs`. `big-ideas-visuals.mjs` contains the
+first chapter’s additional diagrams and mathematical helpers. `shared.mjs` holds drawing and math
 helpers; `story.mjs` maps scroll position to a chapter, scene, and phase.
 
 ```sh
@@ -119,6 +135,10 @@ against a local server and writes screenshots to a caller-supplied directory.
 It checks visible label bounds during transitions and holds, preserves SVG DOM
 across reduced-motion holds, and can include landscape with `--viewports landscape`.
 Every pinned scene links directly to its corresponding reading-view section.
+The opening contents expose all nine big ideas and the full attention sequence.
+With JavaScript they link to individual completed scroll scenes; without it they
+link to the corresponding reading sections. Expanded reading paragraphs preserve
+the assumptions, reasoning, and limits behind the brief animated narration.
 With Python Playwright and Chromium available, it can start its own local server:
 
 ```sh

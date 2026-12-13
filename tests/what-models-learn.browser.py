@@ -155,6 +155,17 @@ def review(browser, base, output, name, viewport, selected_chapters=None):
     page.goto(f"{base}/what-models-learn/#evidence", wait_until="networkidle")
     settle(page)
     assert page.locator('.chapter-nav a[href="#evidence"]').get_attribute("aria-current") == "true"
+    # The lecture outline reaches a specific scene, including from a fresh URL.
+    first_idea = page.locator('.idea-list [data-scene-link]').first
+    target = first_idea.get_attribute('data-scene-link')
+    assert target
+    first_idea.click()
+    page.wait_for_function("id => document.querySelector('#big-ideas').dataset.sceneId === id", arg=target)
+    assert frame(page, 'big-ideas')['phase'] == '1.0000'
+    page.goto(f"{base}/what-models-learn/#scene-{target}", wait_until="networkidle")
+    settle(page)
+    assert frame(page, 'big-ideas')['scene'] == target
+    assert frame(page, 'big-ideas')['phase'] == '1.0000'
     assert not errors, errors
     assert not failed, failed
     context.close()
@@ -198,7 +209,8 @@ def main():
         scene_count = page.locator(".story").evaluate_all("ss => ss.reduce((n,s)=>n+Number(s.style.getPropertyValue('--scene-count')),0)")
         page.goto(f"{args.base_url.rstrip('/')}/what-models-learn/reading.html", wait_until="networkidle")
         assert scene_count > 0
-        assert page.locator(".reading h3").count() == scene_count
+        assert page.locator(".reading-scene h3").count() == scene_count
+        assert page.locator(".reading .idea-list li").count() == 9
         assert page.locator(".katex").count() > scene_count
         assert page.locator("svg.reading-figure-desktop").count() == scene_count
         assert page.locator("svg.reading-figure-mobile").count() == scene_count
